@@ -1,3 +1,5 @@
+![ClearExit logo](https://raw.githubusercontent.com/AndriyAmaro/clearexit/main/docs/logo.png)
+
 # ClearExit
 
 **Tagline:** 24/7 oracle-guarded, clawback-safe RWA redemption vault on Stellar Protocol 30 (Bell)

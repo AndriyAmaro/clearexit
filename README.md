@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="ClearExit logo: shield, checkmark, exit arrow"></p>
+
 # ClearExit
 
 **24/7 Oracle-Guarded, Clawback-Safe RWA Redemption Vault on Stellar Protocol 30 (Bell)**
