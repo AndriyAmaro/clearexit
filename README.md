@@ -24,7 +24,7 @@ guarded oracle price; a custodian can have each client paid by number inside one
 the loss is booked in the open and **every liquidity provider can still leave with its share**, even one the issuer never approved.
 
 <table>
-  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, on a weekend like on a Tuesday (3.8 to 4.7 s in our last four runs; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
+  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (3.8 to 4.8 s in our last four runs; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
   <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
   <tr><td align="right"><b>3</b></td><td>roles you can play: the holder, the LP the issuer never approved, and the issuer who tries to trap an LP</td></tr>
   <tr><td align="right"><b>2&nbsp;/&nbsp;3</b></td><td>price feeds must be fresh and all fresh feeds within 2% of each other, or the vault refuses to price</td></tr>
@@ -33,8 +33,8 @@ the loss is booked in the open and **every liquidity provider can still leave wi
 </table>
 
 <p align="center">
-<a href="https://andriyamaro.github.io/clearexit/"><img src="docs/dashboard.png" width="860" alt="The ClearExit page after a visitor pressed the button: a throwaway account was funded and approved, received 100 tTBILL, and was paid 103.98 tUSDC in 3.9 seconds, each step linked to its transaction."></a>
-<br><sub>A real redemption, run from the page by a visitor with no wallet.</sub>
+<a href="https://andriyamaro.github.io/clearexit/"><img src="docs/dashboard.png" width="860" alt="The ClearExit page after a visitor played the issuer: it deployed its own token and vault, took 200 tokens back, froze the other 300, and the liquidity provider was still paid 480.05 tUSDC. Each step links to its transaction."></a>
+<br><sub>A visitor with no wallet plays the issuer: claws back, freezes, and still cannot trap the liquidity provider. Every line is a real transaction.</sub>
 </p>
 
 ## Check it in 5 minutes
