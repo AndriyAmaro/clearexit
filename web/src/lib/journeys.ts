@@ -2,10 +2,12 @@
 // that lives only in this tab. tools/heartbeat.mjs runs the same code from Node.
 import {
   Account,
+  Address,
   BASE_FEE,
   Contract,
   Keypair,
   MuxedAccount,
+  Operation,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -61,10 +63,22 @@ export async function throwawayAccount(): Promise<Keypair> {
   throw new Error('Friendbot, the Testnet faucet, is not answering. Try again in a minute.');
 }
 
-async function invoke<T>(account: Keypair, contract: string, method: string, ...args: xdr.ScVal[]) {
+function invoke<T>(account: Keypair, contract: string, method: string, ...args: xdr.ScVal[]) {
+  return send<T>(account, method, new Contract(contract).call(method, ...args));
+}
+
+async function deploy(account: Keypair, wasmHash: string) {
+  const operation = Operation.createCustomContract({
+    address: Address.fromString(account.publicKey()),
+    wasmHash: Uint8Array.from(wasmHash.match(/../g)!, (byte) => parseInt(byte, 16)) as Buffer,
+  });
+  return send<string>(account, 'deploy', operation);
+}
+
+async function send<T>(account: Keypair, method: string, operation: xdr.Operation) {
   const source = await server.getAccount(account.publicKey());
   const draft = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(new Contract(contract).call(method, ...args))
+    .addOperation(operation)
     .setTimeout(60)
     .build();
   const tx = await server.prepareTransaction(draft);
@@ -183,4 +197,78 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
     highlight: true,
   });
   return total;
+}
+
+/**
+ * The issuer: deploys a token and a vault of its own, takes 40% of the vault's tokens back and
+ * freezes the rest. The LP is not on its allowlist and the issuer is even the vault's admin:
+ * nothing the issuer can do stops the LP from being paid.
+ */
+export async function issuerJourney(on: Progress): Promise<bigint> {
+  const { tTBILL, clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
+  const text = (v: string) => nativeToScVal(v, { type: 'string' });
+  const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
+  const yes = xdr.ScVal.scvBool(true);
+
+  on.start('Opening three accounts: you, the issuer; an LP; a holder');
+  const [issuer, lp, holder] = await Promise.all([throwawayAccount(), throwawayAccount(), throwawayAccount()]);
+  const [issuerId, lpId, holderId] = [issuer, lp, holder].map((k) => address(k.publicKey()));
+  on.done({ title: 'You are the issuer, with your own keys', detail: issuer.publicKey() });
+
+  on.start('Deploying your own regulated token and a vault for it');
+  const [token, vault] = await Promise.all([
+    (async () => {
+      const { value } = await deploy(issuer, tTBILL.wasm_hash);
+      await invoke(
+        issuer, value, 'initialize', issuerId, u32(7), text('Your Treasury Bill'), text('yTBILL'), yes, yes, i128(1000n * ONE),
+      );
+      return value;
+    })(),
+    (async () => {
+      await invoke(lp, TUSDC, 'faucet', lpId, i128(1000n * ONE));
+      return deploy(lp, clearexit_vault.wasm_hash);
+    })(),
+  ]);
+  const vaultId = address(vault.value);
+  await Promise.all([
+    (async () => {
+      await invoke(
+        issuer, vault.value, 'initialize', issuerId, address(token), address(TUSDC), address(oracle_guard.contract_id),
+        u32(25), u32(500), u32(1000), nativeToScVal(86_400n, { type: 'u64' }),
+      );
+      await Promise.all([
+        invoke(issuer, token, 'set_allowlisted', vaultId, yes),
+        invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE)),
+      ]);
+    })(),
+    (async () => {
+      await invoke(holder, token, 'demo_onboard', holderId);
+      await invoke(holder, token, 'faucet', holderId, i128(500n * ONE));
+    })(),
+  ]);
+  on.done({ title: 'Your vault is live, funded by an LP with 1,000 tUSDC', detail: vault.value, hash: vault.hash });
+
+  on.start('A holder redeems 500 of your tokens');
+  const redeemed = await invoke<bigint>(holder, vault.value, 'redeem', holderId, i128(500n * ONE), i128(0n));
+  on.done({ title: `Holder paid ${money(redeemed.value)} tUSDC`, detail: 'the vault now holds 500 of your tokens', hash: redeemed.hash });
+
+  on.start('You claw 200 of them back');
+  const clawback = await invoke(issuer, token, 'clawback', vaultId, i128(200n * ONE));
+  on.done({ title: 'You took 200 tokens out of the vault', detail: 'nobody asked the vault', hash: clawback.hash });
+
+  on.start('You freeze the vault');
+  const freeze = await invoke(issuer, token, 'set_frozen', vaultId, yes);
+  on.done({ title: 'You froze the other 300', detail: 'your token can no longer leave the vault', hash: freeze.hash });
+
+  on.start('The LP leaves anyway');
+  const shares = await simulateCall<bigint>(vault.value, 'shares_of', [lpId]);
+  const exit = await invoke<[bigint, bigint]>(lp, vault.value, 'withdraw_pro_rata', lpId, i128(shares));
+  const claim = await simulateCall<bigint>(vault.value, 'claim_of', [lpId]);
+  on.done({
+    title: `The LP was paid ${money(exit.value[0])} tUSDC. You could not stop it`,
+    detail: `that is all the cash; its ${money(claim)} frozen tokens stay in its name, and your clawback is booked as a loss`,
+    hash: exit.hash,
+    highlight: true,
+  });
+  return exit.value[0];
 }

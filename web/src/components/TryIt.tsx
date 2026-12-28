@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw } from 'lucide-react';
-import { redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
+import { issuerJourney, redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
 import { EXPLORER_URL, formatUnits, simulatePreviewRedeem, type RedeemPreview } from '../lib/stellar';
 
 const JOURNEYS = {
@@ -13,6 +13,11 @@ const JOURNEYS = {
     tab: 'I am an LP the issuer never approved',
     pitch: 'Fund the vault, then leave. The token refuses to pay you your share of tTBILL, so the vault keeps it in your name and buys it from you.',
     button: (n: number) => `Deposit ${n} tUSDC and leave`,
+  },
+  issuer: {
+    tab: 'I am the issuer, and I want my tokens back',
+    pitch: 'Get your own token and your own vault, deployed for this visit. Claw back 200 tokens, freeze the rest, and see whether you can trap the LP.',
+    button: () => 'Claw back, freeze, and try to trap the LP',
   },
 };
 type JourneyId = keyof typeof JOURNEYS;
@@ -50,7 +55,8 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
     };
     try {
       if (journey === 'holder') await redeemJourney(amount, Number(clientId), on);
-      else await unapprovedLpJourney(amount, on);
+      else if (journey === 'lp') await unapprovedLpJourney(amount, on);
+      else await issuerJourney(on);
       onFinished();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -89,23 +95,27 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
       <div className="tryit-grid">
         <div>
           <p className="tryit-pitch">{JOURNEYS[journey].pitch}</p>
-          <span className="field-label" id="amount-label">
-            Amount ({journey === 'holder' ? 'tTBILL' : 'tUSDC'})
-          </span>
-          <div className="preset-row" role="group" aria-labelledby="amount-label">
-            {AMOUNTS.map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`btn mono ${n === amount ? 'btn-selected' : ''}`}
-                aria-pressed={n === amount}
-                disabled={running}
-                onClick={() => setAmount(n)}
-              >
-                {n.toLocaleString('en-US')}
-              </button>
-            ))}
-          </div>
+          {journey !== 'issuer' && (
+            <>
+            <span className="field-label" id="amount-label">
+              Amount ({journey === 'holder' ? 'tTBILL' : 'tUSDC'})
+            </span>
+            <div className="preset-row" role="group" aria-labelledby="amount-label">
+              {AMOUNTS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className={`btn mono ${n === amount ? 'btn-selected' : ''}`}
+                  aria-pressed={n === amount}
+                  disabled={running}
+                  onClick={() => setAmount(n)}
+                >
+                  {n.toLocaleString('en-US')}
+                </button>
+              ))}
+            </div>
+            </>
+          )}
 
           {journey === 'holder' && (
             <>
@@ -145,7 +155,7 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
         <ol className="steps" aria-live="polite">
           {steps.length === 0 && !running && !error && (
             <li className="steps-empty">
-              Each step will appear here with its transaction on Stellar Expert. Takes about 40 seconds.
+              Each step will appear here with its transaction on Stellar Expert. Takes under a minute.
             </li>
           )}
           {steps.map((s) => (

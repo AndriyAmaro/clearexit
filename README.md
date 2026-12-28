@@ -1,246 +1,223 @@
-<p align="center"><img src="docs/logo.png" width="128" alt="ClearExit logo: shield, checkmark, exit arrow"></p>
+<div align="center">
 
 # ClearExit
 
-**24/7 Oracle-Guarded, Clawback-Safe RWA Redemption Vault on Stellar Protocol 30 (Bell)**
+### Cash out a tokenized Treasury on a Sunday, on Stellar
 
 [![CI](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-10b981)](https://andriyamaro.github.io/clearexit/)
-[![Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030%20(Bell)-38bdf8)](https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB)
-[![License: MIT](https://img.shields.io/badge/License-MIT-9ca3af.svg)](LICENSE)
+[![Heartbeat: redeems for real twice a day](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
+[![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CASCIV6KGGAKVFO5KOHPFSBL7OJOUG3V6JC5J4CNTD23HJVQQ2HQ3MIR)
+[![Tests: 70](https://img.shields.io/badge/contract%20tests-70-23784a)](#tested-like-it-matters)
+[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
-> **Live Zero-Wallet Web Dashboard:** [https://andriyamaro.github.io/clearexit/](https://andriyamaro.github.io/clearexit/)
-> **Demo Video (1:41, synthetic narration, burned-in captions):** [github.com/AndriyAmaro/clearexit/releases/tag/demo-video](https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video)
-> **1-Command Live Testnet Auditor (0 dependencies, no wallet):** `python3 tools/check.py`
+**[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
+[For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
+[The problem](#the-problem) &nbsp;|&nbsp;
+[On the ledger](#on-the-ledger) &nbsp;|&nbsp;
+[When something breaks](#when-something-breaks) &nbsp;|&nbsp;
+[Run it](#run-it)
 
-**The scoreboard, as of the last audit run (re-run the auditor and it re-measures all of it live):**
+</div>
 
-| What a judge checks first | Where ClearExit stands |
-|---|---|
-| Public auditor against the live chain | **80/80 PASS** (`python3 tools/check.py`, zero dependencies) |
-| Contracts live on Stellar Testnet | 7 contracts, 4 full scenarios executed, every hash in this README |
-| Vault invariants right now | `5/5 HOLD`, solvency and clawback books balanced |
-| Oracle right now | SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh; a second guard medians the **live Reflector feed** |
-| The clawback test | Issuer clawed back 20%; LP still exited 4,168.085 tUSDC **while quarantined** |
-| Settlement for custodians | CAP-84 muxed redemption proven, `muxed_id=42001` in the event |
-| Production asset proof | Second stack settles through the **real native XLM SAC** (5,000 XLM in, 1,039.89375 XLM out) |
-| Longevity | Contract TTL extended to the protocol maximum (~31 days), printed by the auditor |
-| Measured cost of an exit | Network fee on Testnet, from Horizon `fee_charged`: 0.0064 XLM (5,000 tTBILL redeem), 0.0019 XLM (muxed redeem), 0.0012 XLM (quarantined LP exit) |
-| LP economics, live | 20.85 tUSDC in fees already accrued to LPs on-chain (25 bps of 8,340 tUSDC redeemed), shown live in the dashboard |
-| Tests | 48 Rust tests, 3 randomized invariant suites, CI 3/3 green |
-| Watching instead of reading | 1:41 demo video, real screens, burned-in captions |
+**What it does, in four lines:** liquidity providers fund a vault with USDC; a holder of a tokenized fund redeems against it in one transaction, any day, at a
+guarded oracle price; a custodian can have each client paid by number inside one account; and when the token's issuer freezes it or claws it back,
+the loss is booked in the open and **every liquidity provider can still leave with its share**, even one the issuer never approved.
 
----
+<table>
+  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, on a weekend like on a Tuesday (3.8 to 4.7 s in our last four runs; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
+  <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
+  <tr><td align="right"><b>3</b></td><td>roles you can play: the holder, the LP the issuer never approved, and the issuer who tries to trap an LP</td></tr>
+  <tr><td align="right"><b>2&nbsp;/&nbsp;3</b></td><td>price feeds must be fresh and all fresh feeds within 2% of each other, or the vault refuses to price</td></tr>
+  <tr><td align="right"><b>92&nbsp;/&nbsp;92</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books from ledger events and trusts nothing in this repository</td></tr>
+  <tr><td align="right"><b>2×&nbsp;a&nbsp;day</b></td><td>a robot with no keys redeems for real, tries to trap an LP, and pays the contracts' storage rent (<a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log</a>)</td></tr>
+</table>
 
-## Verify in 10 Minutes (Start Here)
+<p align="center">
+<a href="https://andriyamaro.github.io/clearexit/"><img src="docs/dashboard.png" width="860" alt="The ClearExit page after a visitor pressed the button: a throwaway account was funded and approved, received 100 tTBILL, and was paid 103.98 tUSDC in 3.9 seconds, each step linked to its transaction."></a>
+<br><sub>A real redemption, run from the page by a visitor with no wallet.</sub>
+</p>
 
-No wallet, no keys, no local build. Three steps, in order:
+## Check it in 5 minutes
 
-1. **Open the [live dashboard](https://andriyamaro.github.io/clearexit/)**: the browser auditor runs by itself on open. It queries Soroban Testnet RPC and Horizon from your browser and replays the proof transactions below. Expected: every check green, vault invariants `5/5 HOLD`, SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
-2. **Run the public auditor locally:** `python3 tools/check.py` (Python standard library only). Expected tail: `80/80 checks passed` and `RESULT: PASS`. It re-reads all 7 deployed contracts, re-verifies 30+ recorded proof transactions on Horizon, and calls live `check_invariants()` and `get_safe_price()`.
-3. **Spot-check one proof yourself:** the CAP-84 muxed redemption [tx `0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) settled 3,000 `tTBILL` to 3,119.68125 `tUSDC` and its `Redeemed` event carries `muxed_id=42001`. Then the quarantined LP exit [tx `ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6): an LP withdrew 4,168.085 `tUSDC` while the vault was quarantined after a 20% issuer clawback.
+1. **Be the issuer.** Open the [live page](https://andriyamaro.github.io/clearexit/), choose *I am the issuer, and I want my tokens back*, press the button. It deploys a token and a
+   vault that belong to you, you claw back 200 of its 500 tokens and freeze the rest, and the LP is paid anyway. The other two tabs redeem 100 tTBILL and take an unapproved LP in and out.
+2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about 40 seconds). It ends with `92/92 checks passed`.
+3. **Rebuild it.** `stellar contract build && python3 tools/check.py --wasm target/wasm32v1-none/release` proves the live contracts run the code you just read. CI does this on every push.
+4. **Read the two files that matter:** the vault, [`clearexit_vault/src/lib.rs`](contracts/clearexit_vault/src/lib.rs), and the ten bugs we found in our own first version, [`regressions.rs`](contracts/clearexit_vault/src/regressions.rs).
 
-If a claim below has no working proof in these three steps, treat the claim as not made. That is the standard this README holds itself to.
+**Limits, stated plainly.** This is Testnet only and unaudited. tTBILL and tUSDC are our own test tokens, and joining the tTBILL allowlist is one click, a stand-in for an issuer's KYC. The
+three tTBILL feeds run separate contracts but we operate all of them, so they show the guard at work, not independent data. A [second vault](#real-infrastructure) with the same code
+uses the network's real XLM asset contract and the real Reflector oracle. No issuer or liquidity provider has committed to this.
 
-![ClearExit live dashboard: Testnet ledger, 5/5 invariants, SEP-40 median $1.0425, live redemption quote](docs/dashboard.png)
+## What the judges asked for, and where it is
 
----
+| Asked for | Where it is |
+|:--|:--|
+| **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; nine contracts on Testnet; a [robot](.github/workflows/heartbeat.yml) repeats the journeys twice a day; [`check.py`](tools/check.py) audits all of it from public data |
+| **Innovation** (25) | [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or an allowlist can delay an LP's tokens but never take them, and a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
+| **Market fit** (25) | [the problem](#the-problem), from the issuers' own documents: business-day redemption windows on one side, and lending pools with no answer to a clawback on the other |
+| **Code quality** (20) | four small contracts, 70 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
 
-## Why ClearExit Matters
+## The problem
 
-Tokenized U.S. Treasuries and money-market funds (over **$15B on-chain** as of late December 2026, per [RWA.xyz](https://app.rwa.xyz/treasuries) market tracking) settle **T+1 on weekdays**, while stablecoins and crypto collateral move **24/7**. When a weekend margin call hits, institutional holders are stranded until Monday morning.
+**The holder.** Tokenized funds trade around the clock and redeem in office hours. Franklin Templeton's BENJI, whose main chain is Stellar, takes requests at any time and
+[processes them only in business hours on business days](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). Redeeming Ondo's USDY on Stellar is
+[manual, reviewed one by one, with a $5,000 minimum](https://docs.ondo.finance/general-access-products/usdy/minting-and-redeeming.md). A margin call on a Saturday does not wait.
 
-Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBACK_ENABLED` and allowlist controls. When an issuer claws back tokens from a naive DeFi liquidity vault, `actual_balance` silently drops below internal accounting — **permanently bricking share math and trapping LP funds**.
+**The liquidity provider.** Someone has to hold cash against those tokens on a Sunday, and on Stellar the tokens answer to their issuer: it can freeze an account, refuse one, or claw a balance back. The
+[Blend v3 proposal](https://github.com/zenith-protocols/blend-v3-proposal) says what that does to a pool today: v2 has no accounting for a clawback, so the last to withdraw absorb the loss. Money that can be trapped does not come.
 
-**ClearExit** solves both problems natively on **Stellar Protocol 30 (Bell)**:
-1. **Instant 24/7 RWA → USDC Redemptions** backed by LP stablecoin liquidity with a configurable 10% reserve floor and 25 bps LP fee.
-2. **Mixed-Decimal SEP-40 Multi-Oracle Circuit Breaker** normalizing 7-, 8-, and 14-decimal feeds to a 7-decimal median with quorum, staleness checks, and a permissionless latching circuit breaker.
-3. **Protocol 30 CAP-84 `MuxedAddress` Settlement (`redeem_muxed`)** enabling custodians and exchanges to settle redemptions to a single pooled G-account while emitting `muxed_id: Option<u64>` in the `Redeemed` event for automated sub-account reconciliation.
-4. **Non-Brickable Clawback Reconciliation** via permissionless `reconcile_clawback()`, automatic quarantine on cumulative losses exceeding `quarantine_bps`, and **unstoppable pro-rata LP withdrawals even while quarantined**.
+**Why now.** The Stellar Development Foundation reports real-world assets on the network going [from $869M to more than $6B during 2026](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), and
+wants them used as collateral and in payments next. Instant exits for tokenized Treasuries already exist on Ethereum: RedStone Settle does it for Midas, and [calls Soroban a future step](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/).
 
-**Who pays for this, and why on Stellar:** custodians, exchanges, and market makers who hold tokenized Treasuries as collateral need a weekend exit that does not wait for the fund's T+1 window, priced by an oracle they can audit and settled to pooled omnibus accounts (that is exactly what CAP-84 muxed settlement does). Stellar is the natural home for it because regulated issuance is native to the protocol: allowlist and clawback flags are first-class asset controls, and regulated tokenized funds already issue there. A vault that ignores clawback is not "missing a feature" on Stellar, it is unsafe by design. ClearExit is the redemption layer built for that reality: LP-supplied USDC liquidity in front, an oracle guard in the middle, and clawback reconciliation that keeps LP exits open when an issuer acts. In production the two test tokens are replaced by the real Stellar Asset Contracts (SACs) of the RWA and of USDC; the vault, guard, and reconciliation logic do not change.
+**Who uses it.** Custodians and desks redeeming for clients; market makers who earn the 0.25% fee and restock the vault at NAV; issuers who want weekend liquidity without giving up their compliance controls.
 
-**Built for Stellar's utility era, in the SDF's own terms.** In its December 21, 2026 year in review, the Stellar Development Foundation reports real-world assets on Stellar growing from $869M to over $6B in one year, and names the next phase explicitly: issuance was the measure of 2026, and 2027 is about putting those assets to work as collateral, in repo, and in payments. The foundation's own showcase is a repo that rolled 72 times, once an hour, through a weekend without manual intervention. Every one of those rolls, margin calls, and collateral postings needs the same three things institutions say block them: reliable pricing data, liquidity depth, and instant exits at a market-set price. ClearExit is those three things as one contract system: a 3-feed SEP-40 median with a latching breaker (reliable pricing), LP-supplied USDC depth with a reserve floor (liquidity), and 24/7 redemption at the guarded median, settled to omnibus accounts over CAP-84 (instant exit). It is also built where the SDF says it wants builders: by a Latin American developer, for the collateral workflows the utility era runs on.
-
----
-
-## Three Tracks of the 2026 Mixtape, Connected
-
-Full Orbit asks builders to take what shipped on Stellar in 2026 and build with it, ideally connecting tracks. ClearExit is one system built from three of them:
-
-| 2026 track (per the SDF year in review) | What ClearExit builds on it |
-|---|---|
-| **Real-world assets, at scale** (RWAs on Stellar grew from roughly $785M to over $5B; new tokenized funds kept launching) | The redemption and clawback layer those regulated assets need before institutions can use them as working collateral: instant exit, issuer-clawback survival, omnibus settlement |
-| **Better data** (RedStone, Pyth, and Chainlink joined Reflector as price sources) | A SEP-40 oracle guard that consumes price feeds through one auditable interface, normalizes mixed decimals on-chain, and latches a circuit breaker; production points the same interface at independent providers |
-| **Six protocol upgrades, through Bell (Protocol 30)** | Soroban contracts on the Protocol 30 SDK (`wasm32v1-none`), settling custodian redemptions through Protocol 30 CAP-84 muxed accounts with the sub-account tag in the event |
-
-Issuance was 2026's story; the SDF's stated 2027 story is putting those assets to work as collateral, in repo, and in payments. Collateral only works if it can exit at a trustworthy price on a Saturday. That exit is ClearExit.
-
-## Pain → Mechanism → Proof
-
-| Real pain (who feels it, when) | ClearExit mechanism | Live proof |
-|---|---|---|
-| Weekend margin call: collateral is tokenized Treasuries, the fund settles T+1 weekdays (custodian, Saturday night) | LP-funded USDC pool redeems instantly, 24/7, above a reserve floor | Redeem tx `25dc15bc…f7ddab`: 5,000 tTBILL → 5,199.46875 tUSDC, any day |
-| Price cannot be trusted at settlement (risk desk, every redemption) | 3-feed SEP-40 median (7/8/14 decimals normalized on-chain), quorum, staleness, latching breaker at 200 bps spread | Attack txs `9317c29f…` → trip `20420464…` (1500 bps, redemption rejected) → reset `4e84031a…` |
-| Omnibus settlement: one pooled account, thousands of clients (exchange back office) | CAP-84 `redeem_muxed`: net USDC to the G-account, `muxed_id` in the `Redeemed` event | Tx `0fb540fe…95a2d`: `muxed_id=42001`, 3,119.68125 tUSDC |
-| Issuer claws back tokens and the vault bricks, trapping LPs (every Stellar RWA holder, by law of the asset flags) | Permissionless `reconcile_clawback()`, auto-quarantine, pro-rata LP withdrawals that never close | Clawback `f774f6e8…` → reconcile `adc3006b…` → LP exit while quarantined `ccf24254…` (4,168.085 tUSDC) → clear `f15f2fce…` |
-| "Show me, do not tell me" (judge, auditor, compliance) | Zero-dependency public auditor rebuilds every claim from RPC and Horizon | `python3 tools/check.py` → 80/80 PASS, run it now |
-
-Against the alternatives a judge will compare: a naive vault bricks on the first clawback; an oracle-only integration prices the exit but provides no liquidity and no clawback accounting; a centralized weekend desk is a promise, not a contract. ClearExit is the three missing layers in one system, each with an on-chain receipt.
-
-## The Pains Nobody Puts in the Demo
-
-Every vault demo shows a deposit and a redemption. The failures that actually destroy institutional money happen in the corners nobody demos. ClearExit was built, and tested, for those corners:
-
-1. **The salami clawback.** An issuer does not have to claw back 20% at once. Five quiet 4% clawbacks evade any per-event alarm and bleed the vault while its books still look whole. ClearExit tracks cumulative loss since the last reset against peak holdings, so slicing the clawback does not help: quarantine triggers on the accumulated total. Proven in `test_vault_salami_clawback_triggers_quarantine_cumulatively` and by the 50 random clawback scenarios of invariant suite 3, which includes total (100%) clawbacks the vault also survives.
-2. **The 10,000,000x decimal error.** Real SEP-40 feeds do not agree on decimals: institutional NAV feeds publish in 7, Reflector-style feeds in 14, others in 8. An integrator who reads a 14-decimal feed as 7 decimals prices a Treasury at ten million times its value, once, and the pool is gone. The guard normalizes every feed to 7 decimals on-chain before any median exists, and the dashboard shows each feed's raw integer beside its normalized price so a judge can watch the conversion happen.
-3. **The frozen incident.** The standard incident response, pause everything, converts a containable incident into a bank run: LPs learn that exits close exactly when they want out. ClearExit's pause and quarantine block new entries and new redemptions, and never block LP withdrawals; `settle_rwa` even keeps working during quarantine so liquidity can be restored while the vault is locked. Proven on-chain by LP2's exit between the quarantine and clear transactions, and in `test_vault_pause_blocks_entries_but_never_blocks_withdrawals`.
-4. **The dust-fee salami.** Redeem in tiny slices and a naive fee rounds to zero every time, so the attacker exits free while LPs absorb the cost. The fee rounds up, never down to zero, on any nonzero redemption (`test_vault_fee_rounds_up_on_tiny_redemption_preventing_zero_fee_dust`).
-5. **The first-depositor inflation attack.** Donate to an empty vault, mint the only share, and the next depositor's money rounds into your share. The vault prices deposits against oracle NAV of actual holdings and is immune by construction (`test_vault_immune_to_first_depositor_donation_inflation_attack`, plus 200 randomized solvency operations in invariant suite 1).
-6. **The lying clock.** A feed that reports a timestamp from the future looks fresh forever to a naive staleness check. The guard ignores future-dated prices outright, requires a 2-of-3 quorum of genuinely fresh feeds, and the boundary is exact: 200 bps of spread passes, 201 trips (`test_oracle_guard_future_timestamp_feed_ignored`, `test_oracle_guard_exact_deviation_boundary_passes_and_1bps_over_fails`, and 100 attacked or stale oracle states in invariant suite 2 under which zero redemptions succeed).
-7. **The silent expiry.** Soroban state is archival: contracts and persistent entries expire on a ledger schedule with no error and no email, and a vault that audits perfectly in December can be a tombstone in January. This deployment's TTL was extended on 2026-12-28 to the protocol maximum (instance, code, and LP share entries at `live_until` 7,023,407-7,023,429), and `tools/check.py` prints every contract's `live_until` on each run so expiry is a monitored number, not a surprise.
-8. **The omnibus reconciliation gap.** A custodian settles to one pooled G-account for thousands of clients; without a sub-account tag in the settlement event, the back office reconciles by hand and fails its own audit. `redeem_muxed` settles to the pooled account and writes `muxed_id` into the `Redeemed` event, proven with `muxed_id=42001` in tx `0fb540fe…95a2d`.
-
-None of these eight appear in a happy-path demo. All eight are either transactions on Stellar Testnet or named tests in this repository, and the auditor re-verifies the on-chain ones on every run.
-
-## The Organizers' Own Ideas, Built
-
-The Full Orbit ideas page suggests, in its mild tier, a **Price guard**: read two or three oracles, take the median, refuse a price that is stale or wildly different from the others, because every lending app needs one. In its medium tier it suggests **putting tokenized assets to work**: build a clean way to exit one. ClearExit is those two suggested ideas composed into one institutional system, plus the layer neither suggestion mentions and regulated assets cannot live without: surviving the issuer's clawback. The guard is not a sketch of the idea either. A second guard instance (`CBK6OAVR…3B7M6SI`, manifest [`deployment/reflector-proof.json`](deployment/reflector-proof.json)) runs its median over the **live Reflector SEP-40 feed** (`CCYOZJCO…OMJRN63`, 14 decimals, the real external oracle on Stellar Testnet) beside two of our feeds in 7 and 8 decimals, normalized on-chain to one median: at proof time, median $0.1091935, spread 0 bps, 3/3 fresh. The same interface that prices our test feeds prices the ecosystem's real one, and `tools/check.py` re-verifies that median on every run.
-
-## Real Protocol SAC Proof (Second Deployment, 2026-12-28)
-
-The main deployment above uses two test tokens so clawback can be exercised deterministically. To prove the production swap, a second, complete ClearExit stack was deployed with the settlement leg wired to the **real native XLM Stellar Asset Contract** (`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`, the protocol-deployed SAC, not a contract of ours). Same WASM hashes, same vault code, no changes. Full manifest in [`deployment/sac-proof.json`](deployment/sac-proof.json), vault [`CA22ND45…BRITPNR`](https://stellar.expert/explorer/testnet/contract/CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR):
-
-- LP approved and deposited **5,000 native XLM through the real SAC** into the vault: tx [`c7960925…2341b9`](https://stellar.expert/explorer/testnet/tx/c7960925be18a3edbe55e866b2716510c20460e0710875f274ba8ea47b2341b9), 5,000 vault shares minted.
-- Holder redeemed **1,000 tTBILL and was paid 1,039.89375 native XLM by the SAC**: tx [`d6262949…e41cb8`](https://stellar.expert/explorer/testnet/tx/d6262949b73691614e656740a3d80bedaedad1948148309604d0fd4397e41cb8). Holder XLM balance moved 9,999.9896151 → 11,039.8791231 (net of the transaction fee), exactly the guarded median price minus the 25 bps LP fee.
-
-What this proves and what it does not: the vault is token-agnostic and settles through a real protocol SAC today; the RWA leg in this proof is still our regulated test token, because a real issuer's allowlisted SAC requires that issuer's onboarding. Both statements are checkable in the manifest.
-
-## Judge Verification Checklist
-
-Every claim below is verifiable on live Stellar Testnet right now — via the [Live Web Demo](https://andriyamaro.github.io/clearexit/), `python3 tools/check.py`, or the links below:
-
-| # | Claim | Proof / Command / On-Chain Link |
-|---|---|---|
-| 1 | **Protocol 30 SDK & `wasm32v1-none` WASMs** | Workspace `Cargo.toml` requires `soroban-sdk = "30.0.0"` and `Cargo.lock` pins `30.1.0`; `cargo build --target wasm32v1-none --release` builds 4 lean WASMs (6 KB–28 KB) |
-| 2 | **48/48 Rust Tests + 3 Invariant Fuzz Suites** | `cargo test` (45 unit tests + 3 randomized invariant suites proving solvency, oracle defense, and non-brickable clawback exits) + zero Clippy warnings |
-| 3 | **7 Live Contracts on Stellar Testnet** | Manifest in [`deployment/testnet.json`](deployment/testnet.json); vault [`CC2YBXN2…V7VUB`](https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB) |
-| 4 | **3-Feed Mixed-Decimal SEP-40 Median (7 / 8 / 14 dec)** | `feed_a` (7 dec), `feed_b` (8 dec), `feed_c` (14 dec) normalized by [`oracle_guard`](https://stellar.expert/explorer/testnet/contract/CD2ZJTQ3OWTJW7OAVURWHYCRJSFWO2GQQFEBXX2X2ZSIDLWBVRYDGA2L) → `$1.0425` median, `0 bps` spread |
-| 5 | **CAP-84 `redeem_muxed` with `muxed_id = 42001`** | Tx [`0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) (Ledger `6486604`): 3,000 `tTBILL` → `3,119.68125 tUSDC`, `Redeemed` event carries `muxed_id=42001` |
-| 6 | **+15% Oracle Attack Tripped Circuit Breaker** | Manipulate [`9317c29f…5d7b3`](https://stellar.expert/explorer/testnet/tx/9317c29fb2c8ea266b573d7c5d5ae0393ad02a855108f152376f0e411e05d7b3) → Trip [`20420464…2203c`](https://stellar.expert/explorer/testnet/tx/20420464e90422e6e92098629bf90d07f8c7cf729ef39e26ab90bef50b12203c) (`spread_bps=1500`, `redeem` rejected `Error(Contract, #5)`) → Reset [`4e84031a…35d99`](https://stellar.expert/explorer/testnet/tx/4e84031ac7751e9f38352e2dbb4e00544761aadc50e903b9319aa5302f535d99) |
-| 7 | **20% Issuer Clawback + Non-Brickable LP Exit** | Clawback 1,600 `tTBILL` [`f774f6e8…8ec32`](https://stellar.expert/explorer/testnet/tx/f774f6e89831b9f95c46dea0ffba4b236a15b159c45f9e0edea59eaf5758ec32) → Reconcile & Quarantine [`adc3006b…589edc`](https://stellar.expert/explorer/testnet/tx/adc3006b653db60acf6cac1165ff0b2e31e6b1480f4c5c6ee5b91c8f61589edc) → **LP2 exited `4,168.085 tUSDC` while quarantined** [`ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6) → Clear [`f15f2fce…53861`](https://stellar.expert/explorer/testnet/tx/f15f2fce23582e59e62db429b7583d8c7d468b3028b439c4cc0c50f7f2a53861) |
-| 8 | **Zero-Dependency Public Auditor** | `python3 tools/check.py` passes **80/80 checks** against live Soroban Testnet RPC & Horizon (standard library only, no keys) |
-
----
-
-## Architecture
+## How it works
 
 ```mermaid
-flowchart LR
-    subgraph Oracles["SEP-40 Mixed-Decimal Feeds"]
-        FA["feed_a (7 dec)"]
-        FB["feed_b (8 dec)"]
-        FC["feed_c (14 dec)"]
-    end
-
-    OG["oracle_guard<br/>Normalize → 7-dec Median<br/>Quorum 2/3 · Spread ≤ 200 bps<br/>Latching Circuit Breaker"]
-
-    FA --> OG
-    FB --> OG
-    FC --> OG
-
-    subgraph Vault["clearexit_vault (Protocol 30)"]
-        RED["redeem() / redeem_muxed()<br/>CAP-84 MuxedAddress → muxed_id"]
-        LP["deposit_usdc() / withdraw_usdc()<br/>Pro-Rata Exit (Always Open)"]
-        REC["reconcile_clawback()<br/>Booked vs Actual · Auto-Quarantine"]
-    end
-
-    OG -->|"check_and_get_price()"| RED
-    TB["tTBILL<br/>(Allowlist + Clawback)"] <--> Vault
-    US["tUSDC<br/>(7-dec Settlement)"] <--> Vault
+sequenceDiagram
+    autonumber
+    participant LP as Liquidity provider
+    participant V as ClearExit vault
+    participant G as Oracle guard
+    participant H as Holder or custodian
+    participant D as Desk
+    LP->>V: deposit_usdc: shares at NAV
+    H->>V: redeem_muxed(tokens, client number, minimum)
+    V->>G: safe price?
+    G-->>V: median of fresh feeds, or a refusal
+    V->>H: USDC in the same transaction, event names the client
+    D->>V: settle_rwa: USDC in, tokens out at NAV
+    Note over V: issuer claws back or freezes
+    V->>V: reconcile_clawback: loss booked, vault quarantined (anyone can call)
+    LP->>V: withdraw_pro_rata: always open
+    V->>LP: USDC now, tokens now or as a claim
 ```
 
----
+### How an LP leaves a frozen vault
 
-## Deployed Stellar Testnet Contracts
+A pool that holds a regulated token owes each LP some cash and some tokens. If the token refuses to move, most designs either lock the LP in or make it give up the tokens. ClearExit splits the two:
 
-All 7 contracts are live on Stellar Testnet (`Test SDF Network ; September 2015`) and recorded verbatim in [`deployment/testnet.json`](deployment/testnet.json):
+- **Cash leaves at once.** Withdrawals ignore the pause, the quarantine and the oracle.
+- **Tokens leave if they can.** If the transfer is refused, they become a **claim**: set aside from the pool, in the LP's name.
+- **The claim has two ways out.** `claim_rwa` delivers it to an account the issuer accepts, such as the LP's custodian. `redeem_claim` sells it to the vault for USDC, for an LP that will never be approved.
+- **Nobody escapes a clawback by leaving first.** The issuer takes tokens from one balance, so the loss is split between the pool and the claims in proportion.
 
-| Contract | Role | Contract ID | Deploy Ledger |
-|---|---|---|---|
-| `clearexit_vault` | 24/7 RWA Redemption Vault (CAP-84 + Clawback Reconciliation) | [`CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB`](https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB) | `6486572` |
-| `oracle_guard` | SEP-40 Multi-Oracle Median + Latching Circuit Breaker | [`CD2ZJTQ3OWTJW7OAVURWHYCRJSFWO2GQQFEBXX2X2ZSIDLWBVRYDGA2L`](https://stellar.expert/explorer/testnet/contract/CD2ZJTQ3OWTJW7OAVURWHYCRJSFWO2GQQFEBXX2X2ZSIDLWBVRYDGA2L) | `6486570` |
-| `feed_a` | SEP-40 Price Feed A (`7` decimals) | [`CDURWZZG2X6LKZS66UVJPGTOOHKUJSUADM6MXNAR3UV2GSGWYFARVO74`](https://stellar.expert/explorer/testnet/contract/CDURWZZG2X6LKZS66UVJPGTOOHKUJSUADM6MXNAR3UV2GSGWYFARVO74) | `6486562` |
-| `feed_b` | SEP-40 Price Feed B (`8` decimals) | [`CATY2HY4OB3YFRXZR6VRDDQF4QUHXRN3SCCYTWTFD3GNIS6FBEUKKKI3`](https://stellar.expert/explorer/testnet/contract/CATY2HY4OB3YFRXZR6VRDDQF4QUHXRN3SCCYTWTFD3GNIS6FBEUKKKI3) | `6486564` |
-| `feed_c` | SEP-40 Price Feed C (`14` decimals, Reflector-style) | [`CDDDVXMF5THPO6QTLBYKUUVSEK5HK5MHSWPZECH7CYU73O33GKWFIZ7P`](https://stellar.expert/explorer/testnet/contract/CDDDVXMF5THPO6QTLBYKUUVSEK5HK5MHSWPZECH7CYU73O33GKWFIZ7P) | `6486565` |
-| `tTBILL` | Regulated RWA Token (`allowlist_required=true`, `clawback_enabled=true`) | [`CCGIA4JWBOXMMFU5VJ6IWDOE3YHKGPFGEXBKUNPA3YOPLRIALLN2U2JJ`](https://stellar.expert/explorer/testnet/contract/CCGIA4JWBOXMMFU5VJ6IWDOE3YHKGPFGEXBKUNPA3YOPLRIALLN2U2JJ) | `6486567` |
-| `tUSDC` | Settlement Stablecoin (`7` decimals) | [`CCVZC3A36U5YK2I6KMW3QAIWVT43HC7GO5IIO7X27OZ3TN6EHTZZWBDQ`](https://stellar.expert/explorer/testnet/contract/CCVZC3A36U5YK2I6KMW3QAIWVT43HC7GO5IIO7X27OZ3TN6EHTZZWBDQ) | `6486568` |
+### A price for Sunday
 
----
+A fund strikes its NAV on business days. A feed that repeats Friday's number looks stale by Sunday; a feed that stamps it as new is lying. `attest_nav` publishes the NAV with its yield and an **expiry**: the
+price accrues by the second and stops being valid on time. Superstate's oracle for USTB [works on the same idea](https://docs.superstate.com/investors/tokenized-funds/nav-income-and-yield.md) on Ethereum. The
+[guard](contracts/oracle_guard/src/lib.rs) then reads every SEP-40 feed, puts 7, 8 and 14 decimals on one scale, drops the stale and the broken, and gives a median only with a quorum in agreement. Anyone can trip its breaker when feeds
+disagree; only a healthy set of feeds lets the admin reset it.
 
-## Verified On-Chain Proof Transactions
+### Stellar pieces it depends on
 
-| Scenario | Action | Ledger | Transaction |
-|---|---|---|---|
-| **1. LP Deposits** | `lp1` deposits 30,000 `tUSDC` (30,000 shares) | `6486597` | [`d07959fc…7cb313`](https://stellar.expert/explorer/testnet/tx/d07959fc3fcfd15c41318fc4d1a6df8616e8b1e06602c8ad410919dc477cb313) |
-| **1. LP Deposits** | `lp2` deposits 20,000 `tUSDC` (20,000 shares) | `6486598` | [`d91a569d…9b5e8a`](https://stellar.expert/explorer/testnet/tx/d91a569da29ee1a0e59c7e90c274aec04c8ae2ff18b52791e03835f06f9b5e8a) |
-| **2. 24/7 Redeem** | `holder` redeems 5,000 `tTBILL` → `5,199.46875 tUSDC` | `6486603` | [`25dc15bc…f7ddab`](https://stellar.expert/explorer/testnet/tx/25dc15bc7c8ed9e13e1bfe8ef96177c97306e8097c47186f98a8643764f7ddab) |
-| **2. CAP-84 Muxed** | `redeem_muxed` 3,000 `tTBILL` → `3,119.68125 tUSDC` (`muxed_id=42001`) | `6486604` | [`0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) |
-| **3. Oracle Attack** | `feed_a` pushed +15% (`11988750`) | `6486608` | [`9317c29f…5d7b3`](https://stellar.expert/explorer/testnet/tx/9317c29fb2c8ea266b573d7c5d5ae0393ad02a855108f152376f0e411e05d7b3) |
-| **3. Circuit Breaker** | `evaluate_and_trip()` latches breaker (`reason=2`, `spread_bps=1500`) | `6486609` | [`20420464…2203c`](https://stellar.expert/explorer/testnet/tx/20420464e90422e6e92098629bf90d07f8c7cf729ef39e26ab90bef50b12203c) |
-| **3. Recovery** | `feed_a` restored & admin calls `reset_circuit_breaker()` | `6486612` | [`4e84031a…35d99`](https://stellar.expert/explorer/testnet/tx/4e84031ac7751e9f38352e2dbb4e00544761aadc50e903b9319aa5302f535d99) |
-| **4. Issuer Clawback** | Issuer claws back 1,600 `tTBILL` (20%) from vault | `6486614` | [`f774f6e8…8ec32`](https://stellar.expert/explorer/testnet/tx/f774f6e89831b9f95c46dea0ffba4b236a15b159c45f9e0edea59eaf5758ec32) |
-| **4. Reconciliation** | `reconcile_clawback()` books shortfall & auto-quarantines vault | `6486615` | [`adc3006b…589edc`](https://stellar.expert/explorer/testnet/tx/adc3006b653db60acf6cac1165ff0b2e31e6b1480f4c5c6ee5b91c8f61589edc) |
-| **4. Quarantined Exit** | `lp2` withdraws 5,000 shares **while quarantined** → `4,168.085 tUSDC` | `6486616` | [`ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6) |
-| **4. Quarantine Clear** | Admin calls `clear_quarantine()` after audit | `6486619` | [`f15f2fce…53861`](https://stellar.expert/explorer/testnet/tx/f15f2fce23582e59e62db429b7583d8c7d468b3028b439c4cc0c50f7f2a53861) |
+| Piece | What it does here |
+|:--|:--|
+| CAP-84 muxed addresses in contracts | a custodian redeems for client 42001 into one shared account, and the event carries the number |
+| Clawback, freeze and allowlist | the reason the vault is built this way: it survives all three |
+| SEP-40 oracles | the guard reads any provider with the standard interface, and does read Reflector |
+| SEP-41 and the Stellar Asset Contract | the vault takes any asset; the live one holds XLM through the protocol's own contract |
+| Storage rent anyone can pay | why the robot needs no keys to keep the deployment alive |
 
----
+## On the ledger
 
-## How to Run (Clone and Run It)
+| What happened | Transaction |
+|:--|:--|
+| Two LPs fund the vault with 30,000 and 20,000 tUSDC | [`21b1f610…`](https://stellar.expert/explorer/testnet/tx/21b1f610041d1bd5e2095acbf3aa65d528dc314a5ebf17b504b70ca67ae65b62) [`d199bd56…`](https://stellar.expert/explorer/testnet/tx/d199bd56fe1560264d3552e336bee732411885467e10c68aa604beed495487c1) |
+| 5,000 tTBILL redeemed for 5,199.4692487 tUSDC | [`7dbf02c5…`](https://stellar.expert/explorer/testnet/tx/7dbf02c5d19f265d3d07c3ef321eb6714f7b2998e24d471a2a3e4d7fe3728649) |
+| 3,000 tTBILL redeemed for 3,119.6815492 tUSDC, to client 42001 of a shared account | [`ac54bd09…`](https://stellar.expert/explorer/testnet/tx/ac54bd0939b48479814439bd1b50536ac5d3f58dd79f63b1417a007b95e08ffc) |
+| One feed is pushed 15% up; an account with no role trips the breaker; it resets once the feeds agree | [`626c19d4…`](https://stellar.expert/explorer/testnet/tx/626c19d47497fc3d9573c99f38926b6401942ac25f3ea0fd6fd0b316176764ef) [`0574a221…`](https://stellar.expert/explorer/testnet/tx/0574a221a125b3335e375cd9da0aedb61f08528d08d7e048ae45e08178e4b647) [`cd968a13…`](https://stellar.expert/explorer/testnet/tx/cd968a133d9a96660399b029047983e3d43d6869a7fc12aba3bc5d815b584df6) |
+| **The issuer claws back** 1,600 of the vault's 8,000 tTBILL; the loss is booked and the vault quarantined | [`76782b67…`](https://stellar.expert/explorer/testnet/tx/76782b6774fb445d418500b0eea40cd6236e5ef01ee7a8ddb1cb41bee36f0075) [`7cd9f8bd…`](https://stellar.expert/explorer/testnet/tx/7cd9f8bdd5d1492bf68a9f37c2376ab9b63f7451ff998a597a4810772876208c) |
+| An LP that may not hold tTBILL leaves during the quarantine: 16,672.3396808 tUSDC at once, 2,560 tTBILL kept as its claim | [`ade4fbf8…`](https://stellar.expert/explorer/testnet/tx/ade4fbf87601f15f220eac5bda84a8d3b934bff4235ca780d1387a5917a224b0) |
+| It then sells the claim for 2,662.128 tUSDC | [`feaa211c…`](https://stellar.expert/explorer/testnet/tx/feaa211ccdc6c4325066aa98120a214aa8b688b4ed923613094f9e98fcce4c62) |
+| **The issuer freezes the vault**, and another LP leaves: 3,724.3969202 tUSDC paid, 1,066.6666666 tTBILL kept as a claim | [`55b4833d…`](https://stellar.expert/explorer/testnet/tx/55b4833defc07e0da8c162ade87ed67912fe498e8b82ee26899e3de4d5bcc595) [`abbe51ec…`](https://stellar.expert/explorer/testnet/tx/abbe51ec5ee18d7e0cd0682615e5d54f6e007fced02f68215df37b8a2aa6ffc6) |
+| After the freeze, the claim goes to its custodian | [`af4b6628…`](https://stellar.expert/explorer/testnet/tx/af4b66287edd829756bb9c6139f92a9c820e6efce77fb495233e281235fd25c9) |
+| A desk buys 2,000 tTBILL and puts 2,085 tUSDC back in the vault | [`edccb86f…`](https://stellar.expert/explorer/testnet/tx/edccb86f497cc829916c5d7f301e349abc19c26ed54ff53d003f9bb5f1925c0b) |
 
-No environment variables, no secrets, no wallet. Everything below runs from a fresh clone:
+### Real infrastructure
+
+The same vault and guard code, with nothing of ours on the redeemed side: [`CD5CBG…V7AF`](https://stellar.expert/explorer/testnet/contract/CD5CBGAOHBAHBPWC4N6GWNCIWIUKLNTN4XRIMAJP67IYBAEN46RSV7AF) holds **XLM through the network's own Stellar Asset Contract**, and [`CDW6ED…BQ6O`](https://stellar.expert/explorer/testnet/contract/CDW6EDS2PZ4DTU4NDFX4GM3SWOQ3EUTDKGFRZMSJUXO46N7QBBYFBQ6O) prices it from the
+**live Reflector feed** alone. 1,000 XLM redeemed for 110.1506332 tUSDC at Reflector's price of that minute: [`5627157b…`](https://stellar.expert/explorer/testnet/tx/5627157b2e99a85a0f182ee45e20f811df251d59483177a8d7810b32ce600699). When Reflector stops for more than an hour, this vault refuses to redeem, and the auditor reports it.
+
+### Proofs that do not expire
+
+Testnet RPC deletes contract events after 7 days, so most on-chain claims in a hackathon cannot be checked by the time someone reads them. The transaction result keeps `sha256(return value + events)` for good. We store the events in
+[`deployment/testnet.json`](deployment/testnet.json), and the auditor (and the page, in your browser) hashes them against the ledger before believing a single number. It then replays them from zero and must land on the vault's books to the last unit.
+A Testnet reset would still erase it all: none is [announced](https://developers.stellar.org/docs/networks), and one command redeploys everything.
+
+## When something breaks
+
+| Failure | What the vault does |
+|:--|:--|
+| One feed is wrong, stale, or its contract is broken | the other two carry the quorum; a wrong price more than 2% away stops redemptions |
+| No safe price at all | the quote answers "not executable", redemptions fail with `OracleUnavailable`, withdrawals keep working |
+| Issuer claws tokens back | anyone books it with `reconcile_clawback`, and so does the next transaction; above 5% of the inventory, redemptions stop until the admin reviews |
+| Many small clawbacks | they add up until the review, so slicing does not get under the limit |
+| Issuer freezes the vault or refuses an LP | cash leaves, tokens wait as a claim |
+| A run on the vault | redemptions stop at a 10% cash reserve; LP withdrawals do not have a floor |
+| The admin turns hostile | it can pause redemptions and, after a 24-hour delay, change fees within a 5% cap; it cannot touch funds or stop a withdrawal |
+| Someone donates tokens to bend the share price | shares follow the booked amounts, not the balance |
+
+Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECURITY.md](SECURITY.md).
+
+## Tested like it matters
+
+70 contract tests: 48 for behavior, 10 for [our own bugs](contracts/clearexit_vault/src/regressions.rs), 12 for [claims](contracts/clearexit_vault/src/claims.rs). Four of them run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+that the vault is solvent and that each unit has an owner.
+
+### Ten bugs we found in ourselves
+
+Our first version was live, with every test and every public check green. A review the day before the deadline, and then running the page against the real network, found ten defects. Each one has a test that fails on the old code:
+
+| Defect | What it could do |
+|:--|:--|
+| Leaving in cash burned the whole share | the LP's tokens went to the other LPs. Our showcase exit did exactly this |
+| Tokens left by the last LP had no owner | the next deposit, of a tenth of a cent, could take $5,000 |
+| The exit in kind failed if the issuer froze the vault | the exit we called unstoppable was not |
+| A feed that crashes took the guard down | two healthy feeds of three were not enough |
+| One feed could be registered twice | a single provider could form a quorum |
+| The quote ignored the cash reserve | it said yes, the redemption said no |
+| Quarantine compared losses with an old peak | losing 80% of what was left did not trigger it |
+| Deposits into a wiped-out pool were accepted | new money was shared with dead shares |
+| Restocking signed the exact price of the simulation | any price tick before the ledger closed voided it |
+| The quote crashed along with the oracle | silence, exactly when a holder needs the answer |
+
+## Run it
+
+Node 22.18+ and Python 3. Nothing here needs a key.
 
 ```bash
 git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
-
-python3 tools/check.py        # 1. audit the LIVE Testnet deployment (80 checks, stdlib only)
-python3 tools/security_check.py   #    live security posture (12 controls)
-node tools/web_runtime_check.mjs  #    dashboard read paths against live RPC (needs web/node_modules)
-cargo test                    # 2. 48 Rust tests incl. 3 randomized invariant suites
-cargo clippy --all-targets -- -D warnings
-cargo build --target wasm32v1-none --release
-cd web && npm ci && npm run dev   # 3. live dashboard locally (or just open the hosted one)
+python3 tools/check.py                          # audit the live deployment
+npm ci --prefix web && npm run dev --prefix web # the page, at http://localhost:5173/clearexit/
+node tools/heartbeat.mjs                        # the three journeys from a terminal, about 2 minutes
 ```
 
-What each step proves: step 1 re-reads all 7 deployed contracts, re-verifies 32+ on-chain proof transactions via Horizon, and calls live `check_invariants()` and `get_safe_price()`; step 2 reproduces every claim made about clawback, oracle, and solvency behavior offline; step 3 talks to Soroban RPC and Horizon directly from your browser, no server of ours in between.
+The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
----
-
-## Honest Scope & Disclosure
-
-- **Testnet Regulated Token Simulation:** `tTBILL` and `tUSDC` are custom SEP-41 contracts deployed on Stellar Testnet to exercise real allowlist enforcement and issuer `clawback()` behavior deterministically. In production, `clearexit_vault` plugs directly into real Stellar Asset Contracts (SACs) for regulated RWAs and USDC.
-- **CAP-84 `redeem_muxed` Design:** Because SEP-41 `transfer()` does not invoke a receiver callback on Soroban, custodians invoke `clearexit_vault::redeem_muxed(from, to: MuxedAddress, rwa_amount, min_usdc_out)` directly. The vault settles net `tUSDC` to the underlying G-account and emits `muxed_id: Option<u64>` in the `Redeemed` event.
-- **Oracle Freshness Window:** Unit tests enforce `max_age_sec = 3600` (1 hour). The Testnet deployment uses `max_age_sec = 604800` (7 days) so judges auditing days after submission see live `3/3` fresh feeds without requiring a background cron keeper.
-- **Oracle Independence (Testnet):** the three feeds are three instances of the same feed WASM operated by us, built to prove mixed-decimal (7/8/14) normalization, quorum, and breaker mechanics deterministically. They are not independent price sources. In production the guard takes its feeds from independent SEP-40 providers (for example Reflector-network feeds) with the same interface; the normalization, median, and breaker logic are unchanged.
-- **Contract TTL:** Soroban state is archival, so TTL was extended on 2026-12-28 to the protocol maximum horizon: all 7 contract instances and code entries now show `live_until` at ledger 7,023,407-7,023,413 (535,000 ledgers, roughly 31 days past the extension), and the two persistent LP share entries sit at 7,023,428-7,023,429. Extension on Testnet is permissionless for the payer; the extension transactions were paid by a fresh funded account (`2e7acfba…`, `a64b1360…`, `19b73ce9…` and siblings) and `tools/check.py` prints the current `live_until` for every contract on each run. Refreshing the three feed timestamps before the submission deadline is required maintenance so the 7-day freshness window covers the judging period; it is on the pre-submission checklist.
-- **Hackathon Originality:** All smart contracts, tests, deployment scripts, public auditor, and web dashboard were designed and built during **Stellar Hacks: Full Orbit (Dec 2026)**.
-
----
-
-## Repository Layout
-
-```text
-contracts/
-  price_feed/         # SEP-40 compatible price feed (configurable decimals)
-  oracle_guard/       # Mixed-decimal median aggregator + latching circuit breaker
-  regulated_token/    # SEP-41 regulated RWA token with allowlist & issuer clawback
-  clearexit_vault/    # 24/7 redemption vault, CAP-84 redeem_muxed, clawback reconciliation
-deployment/
-  testnet.json        # Verbatim Testnet manifest (7 contracts + 4 scenario proofs)
-scripts/
-  deploy_testnet.sh   # Reproducible end-to-end Stellar Testnet deployment & proof runner
-tools/
-  check.py            # Zero-dependency public Testnet auditor (80 checks)
-web/                  # Zero-wallet Vite + React + TypeScript live dashboard (GitHub Pages)
-SECURITY.md           # Threat model and invariant specification
+```bash
+cargo test                                      # 70 tests
+stellar contract build
+node scripts/deploy_testnet.mjs                 # your own deployment, all scenarios included, about 5 minutes
 ```
+
+**Redeem from your own app**, with a client from `stellar contract bindings typescript`. A quote and one call, with no approval step; the user signs the token amount and a minimum:
+
+```ts
+const quote = await vault.preview_redeem({ rwa_amount });      // executable: false when it would fail
+await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: quote.net_usdc * 995n / 1000n });
+```
+
+| Path | What is in it |
+|:--|:--|
+| `contracts/clearexit_vault` | the vault: deposits, redemptions, exits, claims, clawback accounting |
+| `contracts/oracle_guard` | SEP-40 median, quorum, circuit breaker |
+| `contracts/price_feed` | a SEP-40 feed with attested NAV |
+| `contracts/regulated_token` | the test token: allowlist, freeze, clawback, faucet |
+| `web` | the page: static, reads and signs from the browser |
+| `tools`, `scripts` | auditor, heartbeat, deployment |
+
+**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that allowlists the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite.
+
+Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) by Andri Amaro with Claude as a coding agent. [MIT license](LICENSE).

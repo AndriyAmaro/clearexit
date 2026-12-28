@@ -1,0 +1,31 @@
+name: Heartbeat
+
+# Twice a day, weekends included: a holder redeems, an unapproved LP leaves whole, an issuer
+# fails to trap an LP, and the deployment's storage is paid for 30 more days.
+# No secrets: every run uses throwaway accounts funded by Friendbot.
+on:
+  schedule:
+    - cron: '23 5,17 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  redeem:
+    name: Redeem for real on Testnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # Testnet hiccups happen; three failed runs in a row are a real problem.
+      - run: for i in 1 2 3; do node tools/heartbeat.mjs && exit 0; sleep 60; done; exit 1
+      - run: python3 tools/check.py
+        if: always()

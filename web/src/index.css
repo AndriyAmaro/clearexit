@@ -184,6 +184,7 @@ a:hover {
 
 /* Buttons */
 .btn {
+  font-family: inherit;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -559,6 +560,7 @@ a:hover {
 }
 
 .tab {
+  font-family: inherit;
   text-align: left;
   padding: 11px 13px;
   border: none;
@@ -656,6 +658,14 @@ a:hover {
   .audit-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.audit-details > summary {
+  margin-top: 12px;
+  min-height: 32px;
+  cursor: pointer;
+  font-size: 0.86rem;
+  color: var(--sky);
 }
 
 .audit-row {

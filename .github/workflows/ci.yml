@@ -43,7 +43,8 @@ jobs:
         run: |
           stellar contract build
           sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      # The deployed bytes: tools/check.py compares these hashes with the live contracts.
+      - name: Audit Testnet, and prove it runs the bytes built here
+        run: python3 tools/check.py --wasm target/wasm32v1-none/release
       - uses: actions/upload-artifact@v4
         with:
           name: wasm
@@ -67,14 +68,3 @@ jobs:
         run: npm run build
       - name: Redeem for real on Testnet, with the page's own code
         run: node tools/heartbeat.mjs
-
-  testnet-audit:
-    name: Live Stellar Testnet On-Chain Audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Audit deployed Testnet contracts & proofs
-        run: python3 tools/check.py

@@ -3,10 +3,10 @@
 //   node tools/heartbeat.mjs     (Node 22.18+, after npm ci in web/)
 //
 // Runs the page's own code (web/src/lib/journeys.ts) with a throwaway account: a holder redeems,
-// and an LP the issuer never approved leaves with its whole share. Then it pays for 30 more days
-// of storage for everything a redemption touches: on Stellar anyone may extend anyone's TTL.
+// an LP the issuer never approved leaves with its whole share, and an issuer fails to trap an LP
+// in a vault of its own. Then it pays for 30 more days of storage for everything a redemption touches: on Stellar anyone may extend anyone's TTL.
 import { DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
-import { redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
+import { issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
 import { createRequire } from 'node:module';
 
 const { Account, Contract, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } =
@@ -79,6 +79,10 @@ ensure(paid > 1_030_000_000n, `holder was paid ${paid}`);
 console.log('An LP the issuer never approved deposits 100 tUSDC and leaves');
 const out = await unapprovedLpJourney(100, on);
 ensure(out > 997_000_000n && out <= 1_000_000_000n, `LP got ${out} back for 100 tUSDC`);
+
+console.log('An issuer claws back, freezes, and fails to trap the LP');
+const escaped = await issuerJourney(on);
+ensure(escaped > 470_000_000n * 10n, `the LP only got ${escaped}`);
 
 console.log('Storage');
 await extendStorage();

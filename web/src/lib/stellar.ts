@@ -414,7 +414,7 @@ export async function runLiveBrowserAudit(): Promise<{ checks: AuditCheck[]; ela
       category: 'RPC',
       name: 'Soroban Testnet RPC & Protocol 30',
       passed: t.protocolVersion >= 30,
-      detail: `Ledger #${t.latestLedger.toLocaleString()} (protocol v${t.protocolVersion})`,
+      detail: `Ledger #${t.latestLedger.toLocaleString('en-US')} (protocol v${t.protocolVersion})`,
     });
 
     // Check 3 price feeds

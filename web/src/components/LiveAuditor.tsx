@@ -107,6 +107,9 @@ export function LiveAuditor() {
                 )}
               </div>
 
+              {/* Open by itself only when something needs reading. */}
+              <details className="audit-details" open={passedCount !== checks.length}>
+              <summary>Show every check</summary>
               <div className="audit-grid">
                 {checks.map((c) => (
                   <div key={c.id} className="audit-row">
@@ -127,6 +130,7 @@ export function LiveAuditor() {
                   </div>
                 ))}
               </div>
+              </details>
             </>
           )}
         </div>
