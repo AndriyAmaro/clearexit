@@ -12,6 +12,18 @@
 
 ---
 
+## Verify in 10 Minutes (Start Here)
+
+No wallet, no keys, no local build. Three steps, in order:
+
+1. **Open the [live dashboard](https://andriyamaro.github.io/clearexit/)** and click **Run Live Audit**. It queries Soroban Testnet RPC and Horizon from your browser and replays the proof transactions below. Expected: every check green, vault invariants `5/5 HOLD`, SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
+2. **Run the public auditor locally:** `python3 tools/check.py` (Python standard library only). Expected tail: `74/74 checks passed` and `RESULT: PASS`. It re-reads all 7 deployed contracts, re-verifies 30+ recorded proof transactions on Horizon, and calls live `check_invariants()` and `get_safe_price()`.
+3. **Spot-check one proof yourself:** the CAP-84 muxed redemption [tx `0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) settled 3,000 `tTBILL` to 3,119.68125 `tUSDC` and its `Redeemed` event carries `muxed_id=42001`. Then the quarantined LP exit [tx `ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6): an LP withdrew 4,168.085 `tUSDC` while the vault was quarantined after a 20% issuer clawback.
+
+If a claim below has no working proof in these three steps, treat the claim as not made. That is the standard this README holds itself to.
+
+---
+
 ## Why ClearExit Matters
 
 Tokenized U.S. Treasuries and money-market funds (now **$6B+ on-chain**) settle **T+1 on weekdays**, while stablecoins and crypto collateral move **24/7**. When a weekend margin call hits, institutional holders are stranded until Monday morning.
@@ -24,6 +36,8 @@ Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBA
 3. **Protocol 30 CAP-84 `MuxedAddress` Settlement (`redeem_muxed`)** enabling custodians and exchanges to settle redemptions to a single pooled G-account while emitting `muxed_id: Option<u64>` in the `Redeemed` event for automated sub-account reconciliation.
 4. **Non-Brickable Clawback Reconciliation** via permissionless `reconcile_clawback()`, automatic quarantine on cumulative losses exceeding `quarantine_bps`, and **unstoppable pro-rata LP withdrawals even while quarantined**.
 
+**Who pays for this, and why on Stellar:** custodians, exchanges, and market makers who hold tokenized Treasuries as collateral need a weekend exit that does not wait for the fund's T+1 window, priced by an oracle they can audit and settled to pooled omnibus accounts (that is exactly what CAP-84 muxed settlement does). Stellar is the natural home for it because regulated issuance is native to the protocol: allowlist and clawback flags are first-class asset controls, and regulated tokenized funds already issue there. A vault that ignores clawback is not "missing a feature" on Stellar, it is unsafe by design. ClearExit is the redemption layer built for that reality: LP-supplied USDC liquidity in front, an oracle guard in the middle, and clawback reconciliation that keeps LP exits open when an issuer acts. In production the two test tokens are replaced by the real Stellar Asset Contracts (SACs) of the RWA and of USDC; the vault, guard, and reconciliation logic do not change.
+
 ---
 
 ## Judge Verification Checklist
@@ -32,7 +46,7 @@ Every claim below is verifiable on live Stellar Testnet right now — via the [L
 
 | # | Claim | Proof / Command / On-Chain Link |
 |---|---|---|
-| 1 | **Protocol 30 SDK & `wasm32v1-none` WASMs** | `soroban-sdk = "30.0.1"` in `Cargo.toml`; `cargo build --target wasm32v1-none --release` builds 4 lean WASMs (6 KB–28 KB) |
+| 1 | **Protocol 30 SDK & `wasm32v1-none` WASMs** | Workspace `Cargo.toml` requires `soroban-sdk = "30.0.0"` and `Cargo.lock` pins `30.1.0`; `cargo build --target wasm32v1-none --release` builds 4 lean WASMs (6 KB–28 KB) |
 | 2 | **48/48 Rust Tests + 3 Invariant Fuzz Suites** | `cargo test` (45 unit tests + 3 randomized invariant suites proving solvency, oracle defense, and non-brickable clawback exits) + zero Clippy warnings |
 | 3 | **7 Live Contracts on Stellar Testnet** | Manifest in [`deployment/testnet.json`](deployment/testnet.json); vault [`CC2YBXN2…V7VUB`](https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB) |
 | 4 | **3-Feed Mixed-Decimal SEP-40 Median (7 / 8 / 14 dec)** | `feed_a` (7 dec), `feed_b` (8 dec), `feed_c` (14 dec) normalized by [`oracle_guard`](https://stellar.expert/explorer/testnet/contract/CD2ZJTQ3OWTJW7OAVURWHYCRJSFWO2GQQFEBXX2X2ZSIDLWBVRYDGA2L) → `$1.0425` median, `0 bps` spread |

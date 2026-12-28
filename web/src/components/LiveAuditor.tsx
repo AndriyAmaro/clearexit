@@ -128,7 +128,7 @@ export function LiveAuditor() {
         <div className="section-header">
           <div>
             <h2 className="section-title">Deployed Protocol 30 Contracts (Stellar Testnet)</h2>
-            <p className="section-subtitle">All 7 contracts compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.0.1</span>.</p>
+            <p className="section-subtitle">All 7 contracts compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.1.0</span> (pinned in Cargo.lock).</p>
           </div>
         </div>
         <div className="card" style={{ overflowX: 'auto', padding: 0 }}>
