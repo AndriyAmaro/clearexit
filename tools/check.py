@@ -25,7 +25,7 @@ import urllib.error
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEPLOYMENT = os.path.join(ROOT, "deployment", "testnet.json")
+DEPLOYMENT = os.environ.get("CLEAREXIT_DEPLOYMENT", os.path.join(ROOT, "deployment", "testnet.json"))
 UA = {"User-Agent": "clearexit-check/1.0", "Accept": "application/json"}
 
 # ---------------------------------------------------------------- HTTP

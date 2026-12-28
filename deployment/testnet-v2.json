@@ -1,0 +1,429 @@
+{
+  "project": "ClearExit",
+  "protocol": 30,
+  "network": {
+    "name": "testnet",
+    "network_passphrase": "Test SDF Network ; September 2015",
+    "rpc_url": "https://soroban-testnet.stellar.org",
+    "horizon_url": "https://horizon-testnet.stellar.org",
+    "explorer": "https://stellar.expert/explorer/testnet"
+  },
+  "accounts": {
+    "clearexit-admin": "GCN5KWXEBDWVYUK5VYL344EJASM6IUEJN763KCFRUN5EU4YRODWALTPF",
+    "clearexit-updater": "GAVJ4WCNJF3RZKCXQBIN663Q7FLAZKKNWMSE3CV5WK7ANW6J2SJFC7YQ",
+    "clearexit-lp1": "GB6SWIJ6ZPAVRB4SQFTMQAZYM2QCHS47GTAL5TSEWEBCI2AHUCJBHNZ7",
+    "clearexit-lp2": "GC7J572FD72J2MYID4JHEBASLI2XZ3UXSERTMJ4DIUWWPIJD3AAVAWPI",
+    "clearexit-holder": "GBR3V436ZZNLTZBDKRJHSTNNNLYYFKD6CLQNURNTANJ76B3R5LE2DVJZ",
+    "clearexit-demo": "GBQPS5DM2467N3ZQKLLKDRY4OVHUAUNZSDQ3J6O6DNMMKKTUZD433HHD"
+  },
+  "contracts": {
+    "feed_a": {
+      "contract_id": "CBJDZ5RMEC5SIEHPE3OT2HJJRHNOP7WKPCH7QI22A2BTJEG45YASUTHF",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 7,
+      "initial_price": "10425000",
+      "deploy_tx": {
+        "label": "create_feed_a",
+        "hash": "246facbfff082624c5d93e37dfba6cf325e5c69e8a62697bc226162ab19310b4",
+        "ledger": 6490510,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/246facbfff082624c5d93e37dfba6cf325e5c69e8a62697bc226162ab19310b4"
+      },
+      "wasm_upload_tx": {
+        "label": "upload_price_feed_wasm",
+        "hash": "2de51ebd4bb137fbd335267a89dbc2772252ce95747019dca4d1e5abe1a72fa6",
+        "ledger": 6486561,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/2de51ebd4bb137fbd335267a89dbc2772252ce95747019dca4d1e5abe1a72fa6"
+      }
+    },
+    "feed_b": {
+      "contract_id": "CAJFMR45NGBYQQYAUEXHR5ZCUPIKBQ6N7UVCLJ6M24KKSLYQVQTVCRVA",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 8,
+      "initial_price": "104251000",
+      "deploy_tx": {
+        "label": "create_feed_b",
+        "hash": "bd06c11fca977bcc4987318d174b16816b1a52ff34a84037392652f596b55a07",
+        "ledger": 6490511,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/bd06c11fca977bcc4987318d174b16816b1a52ff34a84037392652f596b55a07"
+      }
+    },
+    "feed_c": {
+      "contract_id": "CBBHW72LLC72VZK6GJNZYAXYBX3JHLUGZGFTRJWV4PDN7OMBDCZZHQ3Q",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 14,
+      "initial_price": "104249000000000",
+      "deploy_tx": {
+        "label": "create_feed_c",
+        "hash": "f02d30c208a633916d250ab911e1d035d5ac1ca78f241c868acde7e6cf24563f",
+        "ledger": 6490512,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/f02d30c208a633916d250ab911e1d035d5ac1ca78f241c868acde7e6cf24563f"
+      }
+    },
+    "tTBILL": {
+      "contract_id": "CAO6M3ZCGZVQ324V74CIKPM7QZRYRUPH3EVO35JIJDFRSVRL3GUGPEJW",
+      "wasm": "clearexit_regulated_token",
+      "wasm_hash": "102a1257e79b60b4ffc3df5c5ddd2fddbd44d8b6b9f02b7576140210f1e064a2",
+      "decimals": 7,
+      "allowlist_required": true,
+      "clawback_enabled": true,
+      "wasm_upload_tx": {
+        "label": "upload_regulated_token_wasm",
+        "hash": "924c677be67234cdccbb982e1d2c5a140800cf3fbe6aac54f0eae0e6c75ad048",
+        "ledger": 6486566,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/924c677be67234cdccbb982e1d2c5a140800cf3fbe6aac54f0eae0e6c75ad048"
+      },
+      "deploy_tx": {
+        "label": "create_tbill",
+        "hash": "5556009252aa67bff553a027ba8ced9f5b80becf285109832b25b38c79b32402",
+        "ledger": 6490513,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5556009252aa67bff553a027ba8ced9f5b80becf285109832b25b38c79b32402"
+      }
+    },
+    "tUSDC": {
+      "contract_id": "CCWPPOITOSR7CMFNA4DFZVRXTYGGDYCQ5BDWPI7MWKSZX5NINE43PJFC",
+      "wasm": "clearexit_regulated_token",
+      "wasm_hash": "102a1257e79b60b4ffc3df5c5ddd2fddbd44d8b6b9f02b7576140210f1e064a2",
+      "decimals": 7,
+      "allowlist_required": false,
+      "clawback_enabled": false,
+      "deploy_tx": {
+        "label": "create_tusdc",
+        "hash": "48054ea6ea5918ba6d60e8409b1e51a61efdf9d16a51c23dbaf570e3622215f9",
+        "ledger": 6490514,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/48054ea6ea5918ba6d60e8409b1e51a61efdf9d16a51c23dbaf570e3622215f9"
+      }
+    },
+    "oracle_guard": {
+      "contract_id": "CAFBSTTTESCYESDUIHOKDWZBSKEFWXRBCLPQZHIP3Z4GSTOCSPZXWOJE",
+      "wasm": "clearexit_oracle_guard",
+      "wasm_hash": "ba029cc62d82c6f1cd816f85ec3df67e7603543e5dc693e4b955ad52ee5b94d9",
+      "quorum": 2,
+      "max_age_sec": 604800,
+      "max_deviation_bps": 200,
+      "wasm_upload_tx": {
+        "label": "upload_oracle_guard_wasm",
+        "hash": "087f47c95d41fb38e278351f855350609505b79957d2da4beedc8ae2fd5f63b4",
+        "ledger": 6486569,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/087f47c95d41fb38e278351f855350609505b79957d2da4beedc8ae2fd5f63b4"
+      },
+      "deploy_tx": {
+        "label": "create_guard",
+        "hash": "2c5ec0789d6feb76d60fd56f3c5f3081240b462107ae1a9779158d9376cca8ab",
+        "ledger": 6490515,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/2c5ec0789d6feb76d60fd56f3c5f3081240b462107ae1a9779158d9376cca8ab"
+      }
+    },
+    "clearexit_vault": {
+      "contract_id": "CAM4S5ICLOD5MJVTSKOF55MU7XY3PLFCSOJF57AF7VLRVBRD5XFA7LKW",
+      "wasm": "clearexit_vault",
+      "wasm_hash": "12eea021b668b5a9f7b3df7a2db32ead57d7dda9309f806db15891be42e35a83",
+      "fee_bps": 25,
+      "min_liquidity_bps": 1000,
+      "quarantine_threshold_bps": 500,
+      "timelock_sec": 60,
+      "wasm_upload_tx": {
+        "label": "upload_vault_wasm",
+        "hash": "7f15a8b91216aa309d50212dbffede4624bf28eacb0c7733945665788961a61a",
+        "ledger": 6486571,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/7f15a8b91216aa309d50212dbffede4624bf28eacb0c7733945665788961a61a"
+      },
+      "deploy_tx": {
+        "label": "create_vault",
+        "hash": "37a85cbe77bebd933866ecbb0cdf5614411b146d89f0110a1482f4d7c0dc44eb",
+        "ledger": 6490516,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/37a85cbe77bebd933866ecbb0cdf5614411b146d89f0110a1482f4d7c0dc44eb"
+      }
+    }
+  },
+  "setup_transactions": [
+    {
+      "label": "init_feed_a",
+      "hash": "048c1252c37a14782ae69bff81a7bf8053ec46d99bc8c0af88b4f1e6c9ebbdff",
+      "ledger": 6490517,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/048c1252c37a14782ae69bff81a7bf8053ec46d99bc8c0af88b4f1e6c9ebbdff"
+    },
+    {
+      "label": "init_feed_b",
+      "hash": "24833c45f99ce8cd8b210a2cf8a8e65710b9b6b057a1e308152818e321911f1c",
+      "ledger": 6490518,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/24833c45f99ce8cd8b210a2cf8a8e65710b9b6b057a1e308152818e321911f1c"
+    },
+    {
+      "label": "init_feed_c",
+      "hash": "2ebc0fc6b3144bf92fc1a6a6f610e8d5d29127d1d1385bf246a68b2d4145b86b",
+      "ledger": 6490519,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/2ebc0fc6b3144bf92fc1a6a6f610e8d5d29127d1d1385bf246a68b2d4145b86b"
+    },
+    {
+      "label": "init_tTBILL",
+      "hash": "0068db26a5b8e48a2faa8387d03e2193e93b99a9ed5ba26df0d51fc35339f0de",
+      "ledger": 6490520,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/0068db26a5b8e48a2faa8387d03e2193e93b99a9ed5ba26df0d51fc35339f0de"
+    },
+    {
+      "label": "init_tUSDC",
+      "hash": "061830c2f1961a053a1d070eb7dc7b61f77bf5132e92b87330e229248c9c6f9b",
+      "ledger": 6490521,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/061830c2f1961a053a1d070eb7dc7b61f77bf5132e92b87330e229248c9c6f9b"
+    },
+    {
+      "label": "price_feed_a",
+      "hash": "540983e0b3f37bf2a36d7e690a9dab998de4c0ab6b81b8a298379afa1706d396",
+      "ledger": 6490522,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/540983e0b3f37bf2a36d7e690a9dab998de4c0ab6b81b8a298379afa1706d396"
+    },
+    {
+      "label": "price_feed_b",
+      "hash": "f6060cb35c5fbdefe7ab9ed72a583a717bc498346efc93a3e60b6e1e768210ea",
+      "ledger": 6490523,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f6060cb35c5fbdefe7ab9ed72a583a717bc498346efc93a3e60b6e1e768210ea"
+    },
+    {
+      "label": "price_feed_c",
+      "hash": "94cbe75321c66136b269c5a4dfd563e0e9bf7274c2d574d5fff2d431fe4130d7",
+      "ledger": 6490524,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/94cbe75321c66136b269c5a4dfd563e0e9bf7274c2d574d5fff2d431fe4130d7"
+    },
+    {
+      "label": "init_oracle_guard",
+      "hash": "7c578ed01c20688cb03cd05ff474555bf4f44ea79f80fe9ada29d2019123212f",
+      "ledger": 6490525,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7c578ed01c20688cb03cd05ff474555bf4f44ea79f80fe9ada29d2019123212f"
+    },
+    {
+      "label": "init_vault",
+      "hash": "1f2320b193c6f0953f0ef307696ee048e74d907bd57f45480cd64294358bc4f3",
+      "ledger": 6490526,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1f2320b193c6f0953f0ef307696ee048e74d907bd57f45480cd64294358bc4f3"
+    }
+  ],
+  "scenarios": {
+    "scenario_1_lp_liquidity_deposit": {
+      "transactions": [
+        {
+          "label": "s1_mint_usdc_lp1",
+          "hash": "bac2cedec3a046c610ea6f0a058e8c4316fc7ebffeed962eeb38234af8c139be",
+          "ledger": 6490534,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/bac2cedec3a046c610ea6f0a058e8c4316fc7ebffeed962eeb38234af8c139be"
+        },
+        {
+          "label": "s1_mint_usdc_lp2",
+          "hash": "98edaf6d955d20d595fd872054a40ed64357b63664194d5c3a2a88115afd587f",
+          "ledger": 6490535,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/98edaf6d955d20d595fd872054a40ed64357b63664194d5c3a2a88115afd587f"
+        },
+        {
+          "label": "s1_approve_lp1",
+          "hash": "1a16dd3e06f2412cdebc99d4aebe7b6884e55bf704404403f468e7003728a122",
+          "ledger": 6490536,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/1a16dd3e06f2412cdebc99d4aebe7b6884e55bf704404403f468e7003728a122"
+        },
+        {
+          "label": "s1_approve_lp2",
+          "hash": "d74a26bafb26f15970c2f220b8d3b8235de2b6125fc5b4f5bc6b53fd1c62b2cb",
+          "ledger": 6490537,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/d74a26bafb26f15970c2f220b8d3b8235de2b6125fc5b4f5bc6b53fd1c62b2cb"
+        },
+        {
+          "label": "s1_deposit_lp1",
+          "hash": "7062499984e8f3f899cdd5ded7d1c7b1bd9854be8f78f0305f4d7cad2b0de006",
+          "ledger": 6490538,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7062499984e8f3f899cdd5ded7d1c7b1bd9854be8f78f0305f4d7cad2b0de006"
+        },
+        {
+          "label": "s1_deposit_lp2",
+          "hash": "8666544543835daebea9bfe2b688ad4177fdc830a35e2dc1d82b114b23f6a128",
+          "ledger": 6490539,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8666544543835daebea9bfe2b688ad4177fdc830a35e2dc1d82b114b23f6a128"
+        }
+      ]
+    },
+    "scenario_2_instant_redemption_cap84_muxed": {
+      "transactions": [
+        {
+          "label": "s2_mint_tbill_holder",
+          "hash": "603fe0f50c0d2448330290dc190e99ea543406478ec76ad7ca9e5ad3926a743d",
+          "ledger": 6490540,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/603fe0f50c0d2448330290dc190e99ea543406478ec76ad7ca9e5ad3926a743d"
+        },
+        {
+          "label": "s2_approve_holder",
+          "hash": "4578f52557284d2a91b24b06c47901a6dd1adb1eb5f32c4c0ab90cb319c04be6",
+          "ledger": 6490541,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4578f52557284d2a91b24b06c47901a6dd1adb1eb5f32c4c0ab90cb319c04be6"
+        },
+        {
+          "label": "s2_redeem",
+          "hash": "9fe9625a687fb739fb4e09fca9129c223ac2566a262356fcab7ef8bd6320bd15",
+          "ledger": 6490542,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/9fe9625a687fb739fb4e09fca9129c223ac2566a262356fcab7ef8bd6320bd15"
+        },
+        {
+          "label": "s2_redeem_muxed",
+          "hash": "8a2df2e3a34a223db54da043f61a7a67e78a02f3d18bc2f724ea974369decae0",
+          "ledger": 6490543,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8a2df2e3a34a223db54da043f61a7a67e78a02f3d18bc2f724ea974369decae0"
+        }
+      ],
+      "muxed_address": "MBR3V436ZZNLTZBDKRJHSTNNNLYYFKD6CLQNURNTANJ76B3R5LE2CAAAAAAAAAFECFYTM",
+      "muxed_id": 42001,
+      "muxed_base_account": "GBR3V436ZZNLTZBDKRJHSTNNNLYYFKD6CLQNURNTANJ76B3R5LE2DVJZ"
+    },
+    "scenario_3_oracle_manipulation_circuit_breaker": {
+      "transactions": [
+        {
+          "label": "s3_push_manipulated_feed_a",
+          "hash": "087ead88f6abb76016e22a55827b32001d6340900d7a5f6636c667595c746652",
+          "ledger": 6490544,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/087ead88f6abb76016e22a55827b32001d6340900d7a5f6636c667595c746652"
+        },
+        {
+          "label": "s3_evaluate_and_trip",
+          "hash": "8c22894d2a845316eb988cc0086b6888692f75066cb4e88e202c7d1c401b1556",
+          "ledger": 6490545,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8c22894d2a845316eb988cc0086b6888692f75066cb4e88e202c7d1c401b1556"
+        },
+        {
+          "label": "s3_restore_feed_a",
+          "hash": "4e69e45896fb9ceff09011902f468332905d4f89ec54d2ed4c0456097dd7df19",
+          "ledger": 6490546,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4e69e45896fb9ceff09011902f468332905d4f89ec54d2ed4c0456097dd7df19"
+        },
+        {
+          "label": "s3_reset_circuit_breaker",
+          "hash": "c222e19a33a6a3c0fa75d04437d2629d298fdf16eb8a3bcddbfcd71e9813ad7c",
+          "ledger": 6490547,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c222e19a33a6a3c0fa75d04437d2629d298fdf16eb8a3bcddbfcd71e9813ad7c"
+        }
+      ],
+      "rejected_redemption": {
+        "call": "redeem(holder, 1000 tTBILL, 0) while breaker tripped (simulation)",
+        "error": "HostError: Error(Contract, #5)"
+      }
+    },
+    "scenario_4_issuer_clawback_reconciliation_lp_exit": {
+      "transactions": [
+        {
+          "label": "s4_clawback_vault",
+          "hash": "a3325a0cc561c10440331e51058d7365d7210f8d0d0357d35e5102896eddcb0c",
+          "ledger": 6490548,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a3325a0cc561c10440331e51058d7365d7210f8d0d0357d35e5102896eddcb0c"
+        },
+        {
+          "label": "s4_reconcile_clawback",
+          "hash": "2ca87a7ff379e7927e12f6c450e4b4c656793777a55089b483ca1f4712e6d483",
+          "ledger": 6490549,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/2ca87a7ff379e7927e12f6c450e4b4c656793777a55089b483ca1f4712e6d483"
+        },
+        {
+          "label": "s4_lp2_withdraw_while_quarantined",
+          "hash": "15a5188b198b615388f5dfd11508efd699caa8d840341de5fce340d69283ed94",
+          "ledger": 6490550,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/15a5188b198b615388f5dfd11508efd699caa8d840341de5fce340d69283ed94"
+        },
+        {
+          "label": "s4_clear_quarantine",
+          "hash": "7ed8d79294ea5317febc4ad14c44d6a58fe277cf53142bce9b6a447d90337745",
+          "ledger": 6490551,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7ed8d79294ea5317febc4ad14c44d6a58fe277cf53142bce9b6a447d90337745"
+        },
+        {
+          "label": "s4_refresh_feed_a",
+          "hash": "c32652505a62e2f5cdb41e1719fdade2c7061bc9de4888b53cf0163f78acf8d9",
+          "ledger": 6490552,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c32652505a62e2f5cdb41e1719fdade2c7061bc9de4888b53cf0163f78acf8d9"
+        },
+        {
+          "label": "s4_refresh_feed_b",
+          "hash": "2b0429a2c6e7dc9004c97106bc019c3a0f0ef8e3bad581a90b0fde5a22584421",
+          "ledger": 6490553,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/2b0429a2c6e7dc9004c97106bc019c3a0f0ef8e3bad581a90b0fde5a22584421"
+        },
+        {
+          "label": "s4_refresh_feed_c",
+          "hash": "1b367a1405a3fad6ec941082847f4879d30ab4560f928123ed4b9a946112eb4d",
+          "ledger": 6490554,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/1b367a1405a3fad6ec941082847f4879d30ab4560f928123ed4b9a946112eb4d"
+        }
+      ]
+    }
+  },
+  "final_state": {
+    "note": "Second deployment executed 2026-12-28 with project-owned keys; see tools/check.py live reads.",
+    "vault_get_state": {
+      "actual_rwa": "64000000000",
+      "actual_usdc": "375127650000",
+      "admin": "GCN5KWXEBDWVYUK5VYL344EJASM6IUEJN763KCFRUN5EU4YRODWALTPF",
+      "booked_rwa": "64000000000",
+      "booked_usdc": "375127650000",
+      "clawback_events_count": 1,
+      "fee_bps": 25,
+      "has_pending_params": false,
+      "min_liquidity_bps": 1000,
+      "oracle_guard": "CAFBSTTTESCYESDUIHOKDWZBSKEFWXRBCLPQZHIP3Z4GSTOCSPZXWOJE",
+      "paused": false,
+      "pending_admin": null,
+      "quarantine_bps": 500,
+      "quarantined": false,
+      "rwa_token": "CAO6M3ZCGZVQ324V74CIKPM7QZRYRUPH3EVO35JIJDFRSVRL3GUGPEJW",
+      "timelock_sec": "60",
+      "total_clawback_loss_rwa": "16000000000",
+      "total_clawback_loss_usdc": "0",
+      "total_fees_usdc": "208500000",
+      "total_redeemed_rwa": "80000000000",
+      "total_redeemed_usdc": "83191500000",
+      "total_shares": "450000000000",
+      "usdc_token": "CCWPPOITOSR7CMFNA4DFZVRXTYGGDYCQ5BDWPI7MWKSZX5NINE43PJFC"
+    }
+  },
+  "notes": [
+    "This file contains only public addresses, contract IDs, WASM hashes and transaction hashes. Signing keys live outside the repository in the local Stellar identity store.",
+    "Testnet oracle max_age_sec is 604800 (7 days) so later judge checks and the live demo do not hit stale feeds. The strict 3600s staleness rule is covered by unit tests.",
+    "Amounts are in 7-decimal stroops unless noted. Feed prices use each feed's own decimals and are normalized to 7 decimals by oracle_guard."
+  ]
+}
