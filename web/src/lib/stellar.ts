@@ -163,7 +163,21 @@ async function simulateCall<T>(
     .setTimeout(30)
     .build();
 
-  const sim = await server.simulateTransaction(tx);
+  // Transient RPC failures (rate limits, network blips on a judge's machine)
+  // retry with backoff. Simulation errors are deterministic contract results
+  // and are never retried.
+  let sim: Awaited<ReturnType<typeof server.simulateTransaction>> | undefined;
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      sim = await server.simulateTransaction(tx);
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+    }
+  }
+  if (!sim) throw lastErr instanceof Error ? lastErr : new Error(`RPC unreachable (${method})`);
   if (rpc.Api.isSimulationError(sim)) {
     throw new Error(`Simulation failed (${method}): ${sim.error}`);
   }

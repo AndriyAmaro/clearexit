@@ -24,7 +24,25 @@ function fundWindowNote(now = new Date()): string {
   return 'Today is a weekday: the fund window settles T+1, tomorrow at the earliest.';
 }
 
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+// Earliest fund settlement for a redemption placed on a given weekday, under
+// the fund-window model stated on screen: T+1 on business days, nothing moves
+// on weekends. Returns how many calendar days the holder waits.
+function fundWaitDays(fromDay: number): number {
+  let day = fromDay;
+  let waited = 0;
+  let businessDaysCounted = 0;
+  while (businessDaysCounted < 1) {
+    day = (day + 1) % 7;
+    waited += 1;
+    if (day >= 1 && day <= 5) businessDaysCounted += 1;
+  }
+  return waited;
+}
+
 export function RedemptionSimulator({ vaultState }: Props) {
+  const [callDay, setCallDay] = useState(() => new Date().getDay());
   const [amountInput, setAmountInput] = useState('3000');
   const [muxedIdInput, setMuxedIdInput] = useState('42001');
   const [preview, setPreview] = useState<RedeemPreview | null>(null);
@@ -240,6 +258,35 @@ export function RedemptionSimulator({ vaultState }: Props) {
                   </span>
                   <br />
                   <span style={{ fontSize: '0.76rem' }}>{fundWindowNote()}</span>
+                </span>
+              </div>
+              <div className="quote-row">
+                <span style={{ color: 'var(--text-muted)' }}>
+                  Margin call lands on a
+                  <span style={{ display: 'flex', gap: 4, marginTop: 6, flexWrap: 'wrap' }}>
+                    {DAY_NAMES.map((name, i) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => setCallDay(i)}
+                        style={callDay === i ? { borderColor: 'var(--emerald)', color: '#4cc97f' } : undefined}
+                      >
+                        {name.slice(0, 3)}
+                      </button>
+                    ))}
+                  </span>
+                </span>
+                <span style={{ textAlign: 'right', maxWidth: '52%' }}>
+                  Fund window: earliest settlement in{' '}
+                  <strong className="mono">
+                    {fundWaitDays(callDay)} day{fundWaitDays(callDay) > 1 ? 's' : ''}
+                  </strong>{' '}
+                  ({DAY_NAMES[(callDay + fundWaitDays(callDay)) % 7]}), T+1 business days only.
+                  <br />
+                  <span className="mono" style={{ color: '#34d399', fontWeight: 600 }}>
+                    ClearExit on {DAY_NAMES[callDay]}: ~5 seconds.
+                  </span>
                 </span>
               </div>
               <div className="quote-row">
