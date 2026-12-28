@@ -10,6 +10,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { patient } from '../web/src/lib/patient.ts';
 
 const root = new URL('..', import.meta.url).pathname;
 const {
@@ -31,7 +32,7 @@ const FEEDS = ['feed_a', 'feed_b', 'feed_c'];
 // Nobody has two jobs: the vault's admin, the issuer and each feed operator have their own key.
 const ROLES = ['admin', 'issuer', 'usd_issuer', ...FEEDS, 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
 
-const server = new rpc.Server(RPC_URL);
+const server = patient(new rpc.Server(RPC_URL));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- argument encoding

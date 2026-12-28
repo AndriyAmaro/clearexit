@@ -20,7 +20,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Threat | Defense |
 |:--|:--|
 | One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on |
-| Every feed operator and the admin collude, or lose their keys | the price may move 1% a day from its anchor, and no function lifts that. At worst they reprice by one step a day, in public, while LPs leave |
+| Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once |
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
 | Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |
@@ -31,7 +31,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
-| A hostile or stolen admin key | it can pause entries, and change fees within hard caps after a public delay of one day. It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
+| A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the fee (up to 5%), the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
 | Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts
@@ -44,8 +44,11 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 
 ## Known limits
 
-- A real fall of more than 1% in a day also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
+- A real fall of more than the daily limit also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
 - The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
+- A claim is only as good as the token. If the issuer never lifts a freeze, the claim cannot be delivered; it can be sold to the vault while the pool has cash for it.
+- The second vault prices XLM from one feed, with a daily limit of 20%.
+- Our NAV statements last 45 days, so that this deployment outlives the judging. During that time the guard's one-hour freshness limit does not notice an operator who went silent; the expiry does. A real fund should sign one per business day.
 - The code cannot be upgraded. A fix means a new vault, and LPs move by withdrawing.
 - `test_issuer` approves and pays anyone who asks, so that anyone can try the page. A real issuer approves holders itself.
 

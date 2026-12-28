@@ -16,7 +16,7 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 
 1. Anyone calls `evaluate_and_trip()`.
 2. The feed operators check the NAV against the fund. If it is wrong, each corrects its feed, and the admin calls `reset_circuit_breaker()`.
-3. If the fund really moved, nobody can force the price through. The limit grows by 1% for each day since the anchor; once it covers the move, the admin resets the breaker. LPs can leave the whole time.
+3. If the fund really moved, nobody can force the price through. The limit grows by 0.5% for each day since the anchor; once it covers the move, the admin resets the breaker. LPs can leave the whole time.
 
 ## The issuer claws tokens back
 

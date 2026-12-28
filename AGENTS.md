@@ -4,7 +4,7 @@ An instant-redemption vault for tokenized funds on Stellar. Start with [README.m
 
 ```bash
 python3 tools/check.py                          # audits the live deployment, standard library only
-cargo test                                      # 82 contract tests
+cargo test                                      # 83 contract tests
 cargo clippy --all-targets -- -D warnings
 npm ci --prefix web && npm run build --prefix web
 node tools/heartbeat.mjs                        # the page's three journeys on Testnet, after npm ci; Node 22.18+
