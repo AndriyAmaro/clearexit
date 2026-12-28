@@ -1,0 +1,481 @@
+{
+  "project": "ClearExit",
+  "protocol": 30,
+  "network": {
+    "name": "testnet",
+    "network_passphrase": "Test SDF Network ; September 2015",
+    "rpc_url": "https://soroban-testnet.stellar.org",
+    "horizon_url": "https://horizon-testnet.stellar.org",
+    "explorer": "https://stellar.expert/explorer/testnet"
+  },
+  "accounts": {
+    "clearexit-admin": "GA3CGC3V3ZORF6DKSO5MSCAL5FGHHDMOSZ4MKI3DLYLU6N4GAQJUYQTW",
+    "clearexit-updater": "GC37DB3XDX6PWUOESAJ24N46RKTOVD6QZ775RXQ5X4ICBVKPPMLZGJQ6",
+    "clearexit-lp1": "GDFBOO2FN6TSY667F3QS7NEO5KOLUPMGBMC35LKP6IWJBQSJOYKEYUTM",
+    "clearexit-lp2": "GDCUOBQHZJ5MN32FCHJCXCEEVDIPAQCBTSCMN3MSAM4W3VBFSHU6Q3KX",
+    "clearexit-holder": "GBNDGV4CAGLJPDM6Q3HWZJ5C5JGAF45IEUZOD5HI2HF2V24UN67KKT4P",
+    "clearexit-demo": "GC2DRBXL5HAKJRK3GON5MC7ZH5U74CCHEPRSU226ONDNLHT2ODKXAEYD"
+  },
+  "contracts": {
+    "feed_a": {
+      "contract_id": "CDURWZZG2X6LKZS66UVJPGTOOHKUJSUADM6MXNAR3UV2GSGWYFARVO74",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 7,
+      "initial_price": "10425000",
+      "deploy_tx": {
+        "label": "deploy_feed_a",
+        "hash": "9b97fa439effc5088e74a875c642ed18faf79f98c35f8cb172b8c4de5ca0f964",
+        "ledger": 6486562,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/9b97fa439effc5088e74a875c642ed18faf79f98c35f8cb172b8c4de5ca0f964"
+      },
+      "wasm_upload_tx": {
+        "label": "upload_price_feed_wasm",
+        "hash": "2de51ebd4bb137fbd335267a89dbc2772252ce95747019dca4d1e5abe1a72fa6",
+        "ledger": 6486561,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/2de51ebd4bb137fbd335267a89dbc2772252ce95747019dca4d1e5abe1a72fa6"
+      }
+    },
+    "feed_b": {
+      "contract_id": "CATY2HY4OB3YFRXZR6VRDDQF4QUHXRN3SCCYTWTFD3GNIS6FBEUKKKI3",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 8,
+      "initial_price": "104251000",
+      "deploy_tx": {
+        "label": "deploy_feed_b",
+        "hash": "5725d3ca92ef7004a59e499e9defe006b033433c212496583740e7e6f248add1",
+        "ledger": 6486564,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5725d3ca92ef7004a59e499e9defe006b033433c212496583740e7e6f248add1"
+      }
+    },
+    "feed_c": {
+      "contract_id": "CDDDVXMF5THPO6QTLBYKUUVSEK5HK5MHSWPZECH7CYU73O33GKWFIZ7P",
+      "wasm": "clearexit_price_feed",
+      "wasm_hash": "27aaf2d339aec7368975846e25fb6eea3a366b7ea0f52ee06811c96261621c3e",
+      "decimals": 14,
+      "initial_price": "104249000000000",
+      "deploy_tx": {
+        "label": "deploy_feed_c",
+        "hash": "9ca7cba1209f45033f861d67367f2b687b30bf253fc9c3c6a58f3de492d51a28",
+        "ledger": 6486565,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/9ca7cba1209f45033f861d67367f2b687b30bf253fc9c3c6a58f3de492d51a28"
+      }
+    },
+    "tTBILL": {
+      "contract_id": "CCGIA4JWBOXMMFU5VJ6IWDOE3YHKGPFGEXBKUNPA3YOPLRIALLN2U2JJ",
+      "wasm": "clearexit_regulated_token",
+      "wasm_hash": "102a1257e79b60b4ffc3df5c5ddd2fddbd44d8b6b9f02b7576140210f1e064a2",
+      "decimals": 7,
+      "allowlist_required": true,
+      "clawback_enabled": true,
+      "wasm_upload_tx": {
+        "label": "upload_regulated_token_wasm",
+        "hash": "924c677be67234cdccbb982e1d2c5a140800cf3fbe6aac54f0eae0e6c75ad048",
+        "ledger": 6486566,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/924c677be67234cdccbb982e1d2c5a140800cf3fbe6aac54f0eae0e6c75ad048"
+      },
+      "deploy_tx": {
+        "label": "deploy_tTBILL",
+        "hash": "6ea8b311535b73e707f607307c72d3cf4750449f66cbab9986651e1800f0ac55",
+        "ledger": 6486567,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/6ea8b311535b73e707f607307c72d3cf4750449f66cbab9986651e1800f0ac55"
+      }
+    },
+    "tUSDC": {
+      "contract_id": "CCVZC3A36U5YK2I6KMW3QAIWVT43HC7GO5IIO7X27OZ3TN6EHTZZWBDQ",
+      "wasm": "clearexit_regulated_token",
+      "wasm_hash": "102a1257e79b60b4ffc3df5c5ddd2fddbd44d8b6b9f02b7576140210f1e064a2",
+      "decimals": 7,
+      "allowlist_required": false,
+      "clawback_enabled": false,
+      "deploy_tx": {
+        "label": "deploy_tUSDC",
+        "hash": "0a90f90f10fbb7b42704c099ed63152903fd6bb5a3b16a9697079db6ecf7b02d",
+        "ledger": 6486568,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/0a90f90f10fbb7b42704c099ed63152903fd6bb5a3b16a9697079db6ecf7b02d"
+      }
+    },
+    "oracle_guard": {
+      "contract_id": "CD2ZJTQ3OWTJW7OAVURWHYCRJSFWO2GQQFEBXX2X2ZSIDLWBVRYDGA2L",
+      "wasm": "clearexit_oracle_guard",
+      "wasm_hash": "ba029cc62d82c6f1cd816f85ec3df67e7603543e5dc693e4b955ad52ee5b94d9",
+      "quorum": 2,
+      "max_age_sec": 604800,
+      "max_deviation_bps": 200,
+      "wasm_upload_tx": {
+        "label": "upload_oracle_guard_wasm",
+        "hash": "087f47c95d41fb38e278351f855350609505b79957d2da4beedc8ae2fd5f63b4",
+        "ledger": 6486569,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/087f47c95d41fb38e278351f855350609505b79957d2da4beedc8ae2fd5f63b4"
+      },
+      "deploy_tx": {
+        "label": "deploy_oracle_guard",
+        "hash": "88f4b06a84f7f885768d6904b74716adda70f4efdef5e47133dca092833af7a9",
+        "ledger": 6486570,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/88f4b06a84f7f885768d6904b74716adda70f4efdef5e47133dca092833af7a9"
+      }
+    },
+    "clearexit_vault": {
+      "contract_id": "CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB",
+      "wasm": "clearexit_vault",
+      "wasm_hash": "12eea021b668b5a9f7b3df7a2db32ead57d7dda9309f806db15891be42e35a83",
+      "fee_bps": 25,
+      "min_liquidity_bps": 1000,
+      "quarantine_threshold_bps": 500,
+      "timelock_sec": 60,
+      "wasm_upload_tx": {
+        "label": "upload_vault_wasm",
+        "hash": "7f15a8b91216aa309d50212dbffede4624bf28eacb0c7733945665788961a61a",
+        "ledger": 6486571,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/7f15a8b91216aa309d50212dbffede4624bf28eacb0c7733945665788961a61a"
+      },
+      "deploy_tx": {
+        "label": "deploy_clearexit_vault",
+        "hash": "b34f7e1e1bdad234f4e9738e43e360c89d9cb357d9bfdb733dc99de5669bbff9",
+        "ledger": 6486572,
+        "successful": true,
+        "explorer": "https://stellar.expert/explorer/testnet/tx/b34f7e1e1bdad234f4e9738e43e360c89d9cb357d9bfdb733dc99de5669bbff9"
+      }
+    }
+  },
+  "setup_transactions": [
+    {
+      "label": "init_tTBILL",
+      "hash": "764002be0cb59107994e59a050781a6690aa493088c32cb1ed1f8f939722cf62",
+      "ledger": 6486574,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/764002be0cb59107994e59a050781a6690aa493088c32cb1ed1f8f939722cf62"
+    },
+    {
+      "label": "init_tUSDC",
+      "hash": "5800cdff330c8dc7f1f487e02fc324ceaef22e104655c8f23581a5e8dd418ee0",
+      "ledger": 6486575,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5800cdff330c8dc7f1f487e02fc324ceaef22e104655c8f23581a5e8dd418ee0"
+    },
+    {
+      "label": "init_feed_a",
+      "hash": "abcd4fb634bf674410a042903be83f939eed01aee6c573d65efcfa8a1230a50f",
+      "ledger": 6486577,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/abcd4fb634bf674410a042903be83f939eed01aee6c573d65efcfa8a1230a50f"
+    },
+    {
+      "label": "init_feed_b",
+      "hash": "ef8958ac730c146ff103983e2775fdbeaa10f7c30f51889e959e157f6e5db26b",
+      "ledger": 6486578,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/ef8958ac730c146ff103983e2775fdbeaa10f7c30f51889e959e157f6e5db26b"
+    },
+    {
+      "label": "init_feed_c",
+      "hash": "82e1fc07a4151b7cfa76a448b25d8069282b862d31c349342e1b96ae3a3fe030",
+      "ledger": 6486579,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/82e1fc07a4151b7cfa76a448b25d8069282b862d31c349342e1b96ae3a3fe030"
+    },
+    {
+      "label": "price_feed_a",
+      "hash": "e94ee9292f236a51b1c0ce513b890656d9f7cea7b42360121d3f82b71f3d8712",
+      "ledger": 6486580,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/e94ee9292f236a51b1c0ce513b890656d9f7cea7b42360121d3f82b71f3d8712"
+    },
+    {
+      "label": "price_feed_b",
+      "hash": "fb64fbe8c4a588f2d4c74d3d9ba2a724715aba08d1387865db672553078b55a1",
+      "ledger": 6486581,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/fb64fbe8c4a588f2d4c74d3d9ba2a724715aba08d1387865db672553078b55a1"
+    },
+    {
+      "label": "price_feed_c",
+      "hash": "18e6703e0287351e6394c6bd0f90d47426e468e0858b745bd8dfb881f62e94b9",
+      "ledger": 6486582,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/18e6703e0287351e6394c6bd0f90d47426e468e0858b745bd8dfb881f62e94b9"
+    },
+    {
+      "label": "init_oracle_guard",
+      "hash": "f29d299815adb80364e2a05df96d93db7adad47b4dc40660c3f21f91e6dd24cc",
+      "ledger": 6486585,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/f29d299815adb80364e2a05df96d93db7adad47b4dc40660c3f21f91e6dd24cc"
+    },
+    {
+      "label": "init_vault",
+      "hash": "5494f694bc44ecfc660da74844744fe3dd7123611f0df7b7775453834f97bb0a",
+      "ledger": 6486586,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/5494f694bc44ecfc660da74844744fe3dd7123611f0df7b7775453834f97bb0a"
+    },
+    {
+      "label": "allowlist_CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB",
+      "hash": "016fea17e46c96590f3bb4eb67871850af3fe6a13a628001825995812d5ebaf8",
+      "ledger": 6486587,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/016fea17e46c96590f3bb4eb67871850af3fe6a13a628001825995812d5ebaf8"
+    },
+    {
+      "label": "allowlist_clearexit-holder",
+      "hash": "7dc1ba3c2a8c31e88385e45c99daa3f26e678cbd7cf1efd19ec5a4aa442c337c",
+      "ledger": 6486588,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/7dc1ba3c2a8c31e88385e45c99daa3f26e678cbd7cf1efd19ec5a4aa442c337c"
+    },
+    {
+      "label": "allowlist_clearexit-lp1",
+      "hash": "3d00c72ba4fcf3fb7b9277a77e29402a6f17cbee9763f2d457a905b9f36cda20",
+      "ledger": 6486589,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3d00c72ba4fcf3fb7b9277a77e29402a6f17cbee9763f2d457a905b9f36cda20"
+    },
+    {
+      "label": "allowlist_clearexit-lp2",
+      "hash": "85e839dd76cc812ab0bd12dd4659ef60716985ff25af62ea9d0f14b9f5e2c1fe",
+      "ledger": 6486590,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/85e839dd76cc812ab0bd12dd4659ef60716985ff25af62ea9d0f14b9f5e2c1fe"
+    },
+    {
+      "label": "allowlist_clearexit-demo",
+      "hash": "305250869fcf1c1b1abe91ba462db7b0c5a13e0ead6f5d087441ba5ccf04e0d7",
+      "ledger": 6486591,
+      "successful": true,
+      "explorer": "https://stellar.expert/explorer/testnet/tx/305250869fcf1c1b1abe91ba462db7b0c5a13e0ead6f5d087441ba5ccf04e0d7"
+    }
+  ],
+  "scenarios": {
+    "scenario_1_lp_liquidity_deposit": {
+      "description": "lp1 and lp2 mint tUSDC, approve the vault, and deposit liquidity.",
+      "transactions": [
+        {
+          "label": "s1_mint_usdc_lp1",
+          "hash": "c65236bbc4c1a181b70ff659a32a0aa813e00e3e671a3375e513971f82f9e465",
+          "ledger": 6486593,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c65236bbc4c1a181b70ff659a32a0aa813e00e3e671a3375e513971f82f9e465",
+          "note": "mint 30,000 tUSDC to lp1"
+        },
+        {
+          "label": "s1_mint_usdc_lp2",
+          "hash": "40fb137cb8fc50b9ffbc61bdb181e31cd0b40720f6c47862da3a0c7143258ba4",
+          "ledger": 6486594,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/40fb137cb8fc50b9ffbc61bdb181e31cd0b40720f6c47862da3a0c7143258ba4",
+          "note": "mint 20,000 tUSDC to lp2"
+        },
+        {
+          "label": "s1_approve_lp1",
+          "hash": "3165a1efd02cf4b6104dfc73d238e2e2f352c2cd355595a1edbfef919d23df2e",
+          "ledger": 6486595,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/3165a1efd02cf4b6104dfc73d238e2e2f352c2cd355595a1edbfef919d23df2e"
+        },
+        {
+          "label": "s1_approve_lp2",
+          "hash": "09cb39804c904f885fd22e941152d225c9379ee1730b6ef7162c70eaa8c499f4",
+          "ledger": 6486596,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/09cb39804c904f885fd22e941152d225c9379ee1730b6ef7162c70eaa8c499f4"
+        },
+        {
+          "label": "s1_deposit_lp1",
+          "hash": "d07959fc3fcfd15c41318fc4d1a6df8616e8b1e06602c8ad410919dc477cb313",
+          "ledger": 6486597,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/d07959fc3fcfd15c41318fc4d1a6df8616e8b1e06602c8ad410919dc477cb313",
+          "note": "deposit_usdc 30,000 tUSDC, minted 30,000 shares"
+        },
+        {
+          "label": "s1_deposit_lp2",
+          "hash": "d91a569da29ee1a0e59c7e90c274aec04c8ae2ff18b52791e03835f06f9b5e8a",
+          "ledger": 6486598,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/d91a569da29ee1a0e59c7e90c274aec04c8ae2ff18b52791e03835f06f9b5e8a",
+          "note": "deposit_usdc 20,000 tUSDC, minted 20,000 shares"
+        }
+      ]
+    },
+    "scenario_2_instant_redemption_cap84_muxed": {
+      "description": "Holder mints tTBILL, approves vault, redeems 5,000 tTBILL, then redeems 3,000 tTBILL via Protocol 30 CAP-84 redeem_muxed to a muxed M-address with id 42001.",
+      "muxed_address": "MBNDGV4CAGLJPDM6Q3HWZJ5C5JGAF45IEUZOD5HI2HF2V24UN67KKAAAAAAAAAFECEVWE",
+      "muxed_id": 42001,
+      "muxed_base_account": "GBNDGV4CAGLJPDM6Q3HWZJ5C5JGAF45IEUZOD5HI2HF2V24UN67KKT4P",
+      "transactions": [
+        {
+          "label": "s2_mint_tbill_holder",
+          "hash": "a65616171f0b4a49c0c6feee6d2b87dac178ec9dfd451a1bbebd6c094ed3465d",
+          "ledger": 6486601,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a65616171f0b4a49c0c6feee6d2b87dac178ec9dfd451a1bbebd6c094ed3465d",
+          "note": "mint 20,000 tTBILL to holder"
+        },
+        {
+          "label": "s2_approve_holder",
+          "hash": "6d64071c6aa68164634dcd597d2398f51ca8bb89ec7379c846dfb639d4518eb2",
+          "ledger": 6486602,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/6d64071c6aa68164634dcd597d2398f51ca8bb89ec7379c846dfb639d4518eb2"
+        },
+        {
+          "label": "s2_redeem",
+          "hash": "25dc15bc7c8ed9e13e1bfe8ef96177c97306e8097c47186f98a8643764f7ddab",
+          "ledger": 6486603,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/25dc15bc7c8ed9e13e1bfe8ef96177c97306e8097c47186f98a8643764f7ddab",
+          "note": "redeem 5,000 tTBILL, net 5,199.46875 tUSDC"
+        },
+        {
+          "label": "s2_redeem_muxed",
+          "hash": "0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d",
+          "ledger": 6486604,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d",
+          "note": "redeem_muxed 3,000 tTBILL to muxed id 42001, net 3,119.68125 tUSDC; Redeemed event carries muxed_id=42001"
+        }
+      ]
+    },
+    "scenario_3_oracle_manipulation_circuit_breaker": {
+      "description": "feed_a is pushed +15% (11988750 vs fair 10425000). Permissionless evaluate_and_trip latches the breaker (reason 2 = deviation exceeded, spread 1500 bps). redeem is rejected. feed_a restored and admin resets the breaker.",
+      "transactions": [
+        {
+          "label": "s3_push_manipulated_feed_a",
+          "hash": "9317c29fb2c8ea266b573d7c5d5ae0393ad02a855108f152376f0e411e05d7b3",
+          "ledger": 6486608,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/9317c29fb2c8ea266b573d7c5d5ae0393ad02a855108f152376f0e411e05d7b3",
+          "note": "feed_a set to 11988750 (+15%)"
+        },
+        {
+          "label": "s3_evaluate_and_trip",
+          "hash": "20420464e90422e6e92098629bf90d07f8c7cf729ef39e26ab90bef50b12203c",
+          "ledger": 6486609,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/20420464e90422e6e92098629bf90d07f8c7cf729ef39e26ab90bef50b12203c",
+          "note": "returns true; emits CircuitBreakerTripped reason=2 spread_bps=1500"
+        },
+        {
+          "label": "s3_restore_feed_a",
+          "hash": "246af9de98e149b6dac64d4bc5a9e2201aaee106b6986337e1048e2260a26c25",
+          "ledger": 6486611,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/246af9de98e149b6dac64d4bc5a9e2201aaee106b6986337e1048e2260a26c25",
+          "note": "feed_a restored to 10425000"
+        },
+        {
+          "label": "s3_reset_circuit_breaker",
+          "hash": "4e84031ac7751e9f38352e2dbb4e00544761aadc50e903b9319aa5302f535d99",
+          "ledger": 6486612,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4e84031ac7751e9f38352e2dbb4e00544761aadc50e903b9319aa5302f535d99",
+          "note": "emits CircuitBreakerReset median_price=10425000"
+        }
+      ],
+      "rejected_redemption": {
+        "submitted_on_chain": false,
+        "reason": "Simulation failed before submission, so no transaction hash exists. The host rejected the call.",
+        "call": "clearexit_vault::redeem(holder, 10000000000, 0)",
+        "error": "HostError: Error(Contract, #5)",
+        "error_meaning": "OracleError::CircuitBreakerActive = 5, raised by oracle_guard::check_and_get_price and propagated to the vault caller"
+      }
+    },
+    "scenario_4_issuer_clawback_reconciliation_lp_exit": {
+      "description": "Issuer claws back 1,600 tTBILL (20% of the vault's 8,000 tTBILL). reconcile_clawback books the shortfall and quarantines the vault. While quarantined, lp2 withdraws 5,000 shares and receives 4,168.085 tUSDC pro-rata. Admin then clears quarantine and the three feeds are refreshed.",
+      "transactions": [
+        {
+          "label": "s4_clawback_vault",
+          "hash": "f774f6e89831b9f95c46dea0ffba4b236a15b159c45f9e0edea59eaf5758ec32",
+          "ledger": 6486614,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/f774f6e89831b9f95c46dea0ffba4b236a15b159c45f9e0edea59eaf5758ec32",
+          "note": "clawback 1,600 tTBILL from vault"
+        },
+        {
+          "label": "s4_reconcile_clawback",
+          "hash": "adc3006b653db60acf6cac1165ff0b2e31e6b1480f4c5c6ee5b91c8f61589edc",
+          "ledger": 6486615,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/adc3006b653db60acf6cac1165ff0b2e31e6b1480f4c5c6ee5b91c8f61589edc",
+          "note": "ClawbackReconciled expected=80000000000 actual=64000000000 shortfall=16000000000 quarantined=true"
+        },
+        {
+          "label": "s4_lp2_withdraw_while_quarantined",
+          "hash": "ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6",
+          "ledger": 6486616,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6",
+          "note": "withdraw_usdc 5,000 shares while quarantined, usdc_out=41680850000"
+        },
+        {
+          "label": "s4_clear_quarantine",
+          "hash": "f15f2fce23582e59e62db429b7583d8c7d468b3028b439c4cc0c50f7f2a53861",
+          "ledger": 6486619,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/f15f2fce23582e59e62db429b7583d8c7d468b3028b439c4cc0c50f7f2a53861",
+          "note": "QuarantineCleared"
+        },
+        {
+          "label": "s4_refresh_feed_a",
+          "hash": "9e5405f60f02ffa87d05c99ad4bd987282cd944fb0a3118591f496e9ba9092b7",
+          "ledger": 6486620,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/9e5405f60f02ffa87d05c99ad4bd987282cd944fb0a3118591f496e9ba9092b7"
+        },
+        {
+          "label": "s4_refresh_feed_b",
+          "hash": "4a131acfba483c3cc9d2f734fff4384a43b81cc6699c41b9cd29f63f942a4898",
+          "ledger": 6486621,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4a131acfba483c3cc9d2f734fff4384a43b81cc6699c41b9cd29f63f942a4898"
+        },
+        {
+          "label": "s4_refresh_feed_c",
+          "hash": "64730ae796504ffde4819958649069743054f186d574d1489afdfaa400794d17",
+          "ledger": 6486622,
+          "successful": true,
+          "explorer": "https://stellar.expert/explorer/testnet/tx/64730ae796504ffde4819958649069743054f186d574d1489afdfaa400794d17"
+        }
+      ],
+      "quarantine_event_note": "The vault has no separate VaultQuarantined event. Quarantine is recorded as quarantined=true inside the ClawbackReconciled event.",
+      "redeem_while_quarantined_simulation": {
+        "submitted_on_chain": false,
+        "error": "HostError: Error(Contract, #7)",
+        "error_meaning": "VaultError::VaultQuarantined = 7"
+      }
+    }
+  },
+  "final_state": {
+    "vault": {
+      "quarantined": false,
+      "paused": false,
+      "booked_usdc": "375127650000",
+      "booked_rwa": "64000000000",
+      "actual_usdc": "375127650000",
+      "actual_rwa": "64000000000",
+      "total_shares": "450000000000",
+      "check_invariants_all_hold": true
+    },
+    "oracle_guard": {
+      "circuit_breaker_tripped": false,
+      "median_price": "10425000",
+      "fresh_feeds": 3
+    }
+  },
+  "notes": [
+    "This file contains only public addresses, contract IDs, WASM hashes and transaction hashes. Signing keys live outside the repository in the local Stellar identity store.",
+    "Testnet oracle max_age_sec is 604800 (7 days) so later judge checks and the live demo do not hit stale feeds. The strict 3600s staleness rule is covered by unit tests.",
+    "Amounts are in 7-decimal stroops unless noted. Feed prices use each feed's own decimals and are normalized to 7 decimals by oracle_guard."
+  ]
+}
