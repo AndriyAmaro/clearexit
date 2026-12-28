@@ -24,7 +24,7 @@ guarded oracle price; a custodian can have each client paid by number inside one
 the loss is booked in the open and **every liquidity provider can still leave with its share of what remains**, even one the issuer never approved.
 
 <table>
-  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (3.9 to 4.7 s in our last four runs; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
+  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (3.8 to 4.8 s in the runs we timed; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
   <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
   <tr><td align="right"><b>3</b></td><td>roles you can play: the holder, the LP the issuer never approved, and the issuer who tries to trap an LP</td></tr>
   <tr><td align="right"><b>0.5%</b></td><td>a day is as fast as the tTBILL price may move, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
