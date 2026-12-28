@@ -20,6 +20,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Threat | Defense |
 |:--|:--|
 | One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on |
+| Every feed operator and the admin collude, or lose their keys | the price may move 1% a day from its anchor, and no function lifts that. At worst they reprice by one step a day, in public, while LPs leave |
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
 | Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |
@@ -30,21 +31,23 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
-| A hostile or stolen admin key | it can pause entries, and change fees within hard caps after a public delay of one day. It has no function that moves funds, blocks a withdrawal, changes the tokens or the oracle, or upgrades the code |
+| A hostile or stolen admin key | it can pause entries, and change fees within hard caps after a public delay of one day. It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
+| Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts
 
-- **The USDC issuer.** Circle can freeze USDC like any issuer. If it froze the vault's USDC, nobody could be paid in cash until it was lifted. Claims do not help there.
+- **The USDC issuer.** Circle can freeze USDC like any issuer. If it froze the vault's USDC, nobody could be paid in cash until it was lifted. Claims do not help there. The exit fails whole, so no shares are burned.
 - **The issuer's say over its own token.** A clawback is a real loss for LPs. ClearExit makes it visible and fair; it does not undo it.
 - **The feeds' operators, up to the guard's limits.** A credit event that no feed reports yet lets holders exit at the old NAV, at the LPs' cost. The quarantine, the breaker and the 10% reserve limit that; they do not remove it.
+- **Desks to restock at a fair moment.** `settle_rwa` is open to anyone at the oracle price and takes no fee. A desk that knows the next NAV will be higher buys at the old one, at the LPs' cost; at a yield of 4.2% a year, one day of that is about 0.01%.
 - **The admin to be prompt.** Clearing a quarantine and resetting the breaker need its signature. Meanwhile holders wait, LPs do not.
 
 ## Known limits
 
-- `initialize` is a separate transaction after the deployment, so someone could initialize a fresh contract first. The deployment script would stop at that step, and the auditor verifies the admin and the wiring of what is live.
-- In this deployment one key is the admin of everything and we operate the three tTBILL feeds. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
+- A real fall of more than 1% in a day also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
+- The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
 - The code cannot be upgraded. A fix means a new vault, and LPs move by withdrawing.
-- The test token has an open allowlist and a faucet, so that anyone can try the page. Those two functions do not belong in a real token.
+- `test_issuer` approves and pays anyone who asks, so that anyone can try the page. A real issuer approves holders itself.
 
 ## Supply chain
 

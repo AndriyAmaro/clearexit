@@ -1,6 +1,6 @@
 # Incident runbook
 
-Who acts, with which call, and what stays open meanwhile. Withdrawals stay open in every case below. The first three were rehearsed on Testnet; the transactions are in the [README](../README.md#on-the-ledger).
+Who acts, with which call, and what stays open meanwhile. Withdrawals stay open in every case below. The first four were rehearsed on Testnet; the transactions are in the [README](../README.md#on-the-ledger).
 
 ## A feed is wrong
 
@@ -9,6 +9,14 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 1. Anyone calls `evaluate_and_trip()` on the guard, so a feed that "recovers" does not reopen the vault before someone looks.
 2. The operator of the wrong feed corrects it.
 3. The admin calls `reset_circuit_breaker()`. It fails while the feeds still disagree.
+
+## The price moved more than the daily limit
+
+**Signal:** `get_safe_price` fails with `PriceMovedTooFast` (10). The feeds may agree with each other.
+
+1. Anyone calls `evaluate_and_trip()`.
+2. The feed operators check the NAV against the fund. If it is wrong, each corrects its feed, and the admin calls `reset_circuit_breaker()`.
+3. If the fund really moved, nobody can force the price through. The limit grows by 1% for each day since the anchor; once it covers the move, the admin resets the breaker. LPs can leave the whole time.
 
 ## The issuer claws tokens back
 
@@ -21,7 +29,7 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 
 ## The issuer freezes the vault
 
-**Signal:** redemptions and `settle_rwa` fail inside the token; `withdraw_pro_rata` starts to return `claimed_rwa`.
+**Signal:** redemptions and `settle_rwa` fail inside the asset contract; `withdraw_pro_rata` starts to return `claimed_rwa`.
 
 1. The admin calls `set_paused(true)`: no new money should enter a frozen vault.
 2. LPs that want to leave do so at once. They get their cash, and a claim on the tokens.

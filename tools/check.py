@@ -9,7 +9,8 @@ Reads deployment/testnet.json and trusts nothing in it:
   2. its recorded events are the real ones: Horizon keeps sha256(return value + events) in the
      transaction result for good, while RPC forgets events after 7 days;
   3. those events, replayed, rebuild the vault's books to the last unit;
-  4. all 9 contracts are live, wired as documented, and run the recorded WASM;
+  4. every contract is live, wired as documented, and runs the recorded WASM, or is the network's
+     own asset contract over an asset whose issuer can really freeze and claw back;
   5. the live vault is solvent and the live oracle prices it, on both stacks.
 Exit code 0 only if every check passes.
 """
@@ -25,6 +26,7 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEPLOYMENT = os.environ.get("CLEAREXIT_DEPLOYMENT", os.path.join(ROOT, "deployment", "testnet.json"))
+SAC = "stellar_asset_contract"
 UA = {"User-Agent": "clearexit-check/1.0", "Accept": "application/json"}
 
 # ---------------------------------------------------------------- HTTP
@@ -325,9 +327,12 @@ class Audit:
         return decode_scval_b64(res["results"][0]["xdr"])
 
     def event(self, label, contract, topic):
+        return self.raw_event(label, contract, topic)["data"]
+
+    def raw_event(self, label, contract, topic):
         for e in self.events[label]:
             if e["contract"] == contract and e["topics"][0] == topic:
-                return e["data"]
+                return e
         raise AssertionError(f"no {topic} event in {label}")
 
 
@@ -344,7 +349,9 @@ def amount(v, decimals=7):
 
 def recorded_txs(dep):
     seen = set()
-    groups = [[c["wasm_upload_tx"], c["deploy_tx"]] for c in dep["contracts"].values()]
+    # An asset contract is part of the network: it has a deployment, but no WASM to upload.
+    groups = [[c["wasm_upload_tx"], c["deploy_tx"]] if "wasm" in c else [c["deploy_tx"]]
+              for c in dep["contracts"].values()]
     groups += [dep["setup_transactions"]] + [s["transactions"] for s in dep["scenarios"].values()]
     for t in (t for g in groups for t in g):
         if t["hash"] not in seen:
@@ -388,9 +395,21 @@ def audit_contracts(a, wasm_dir):
         return f"{got[:12]} storage paid for {days:.0f} more days"
 
     for n, k in zip(names, keys):
-        a.check(n, lambda n=n, k=k: live(k, a.dep["contracts"][n]["wasm_hash"]))
+        a.check(n, lambda n=n, k=k: live(k, SAC if n in ("tTBILL", "tUSDC") else a.dep["contracts"][n]["wasm_hash"]))
     a.check("native XLM token is the protocol's own Stellar Asset Contract",
-            lambda: live(keys[-1], "stellar_asset_contract"))
+            lambda: live(keys[-1], SAC))
+
+    def regulated():
+        code, issuer = a.dep["contracts"]["tTBILL"]["asset"].split(":")
+        expect(a.call(a.ids["tTBILL"], "name") == f"{code}:{issuer}", "contract of another asset")
+        expect(a.call(a.ids["tTBILL"], "admin") == a.ids["test_issuer"], "another administrator")
+        status, account = http_json(f"{a.horizon}/accounts/{issuer}")
+        expect(status == 200, "no issuer account")
+        needed = ("auth_required", "auth_revocable", "auth_clawback_enabled")
+        expect(all(account["flags"][f] is True for f in needed), json.dumps(account["flags"]))
+        return " ".join(needed)
+
+    a.check("tTBILL is a classic asset its issuer can freeze and claw back", regulated)
 
     def same_bytes(wasm, expected):
         with open(os.path.join(wasm_dir, f"{wasm}.wasm"), "rb") as f:
@@ -399,7 +418,7 @@ def audit_contracts(a, wasm_dir):
         return got[:12]
 
     if wasm_dir:
-        for wasm, h in {c["wasm"]: c["wasm_hash"] for c in a.dep["contracts"].values()}.items():
+        for wasm, h in {c["wasm"]: c["wasm_hash"] for c in a.dep["contracts"].values() if "wasm" in c}.items():
             a.check(f"{wasm} built from this source is what is deployed", lambda w=wasm, h=h: same_bytes(w, h))
 
 
@@ -443,7 +462,9 @@ def audit_live_state(a):
         cfg = a.call(guard, "get_config")
         expect(cfg["feeds"] == [a.ids[f] for f in ("feed_a", "feed_b", "feed_c")], "other feeds")
         expect(cfg["quorum"] == 2 and not cfg["circuit_breaker_tripped"], "wrong quorum or tripped")
-        return f"quorum 2 of 3, max spread {cfg['max_deviation_bps']} bps, max age {cfg['max_age_sec']} s"
+        expect(cfg["max_deviation_bps"] == 200 and cfg["max_daily_move_bps"] == 100, "other price limits")
+        return (f"quorum 2 of 3, max spread {cfg['max_deviation_bps']} bps, max age {cfg['max_age_sec']} s, "
+                f"max move {cfg['max_daily_move_bps']} bps a day")
 
     def price():
         p = a.call(guard, "get_safe_price")
@@ -516,10 +537,10 @@ def audit_scenarios(a):
         return f"spread back to {e['spread_bps']} bps"
 
     def clawback():
-        e = a.event("s4_clawback_vault", tbill, "clawback_event")
+        e = a.raw_event("s4_clawback_vault", tbill, "clawback")  # emitted by the network's asset contract
         r = a.event("s4_reconcile_clawback", vault, "clawback_reconciled")
-        expect(e["from"] == vault and r["shortfall"] == e["amount"] and r["quarantined"], "not booked")
-        return f"{amount(e['amount'])} of {amount(r['expected'])} tTBILL taken, booked, vault quarantined"
+        expect(e["topics"][1] == vault and r["shortfall"] == e["data"] and r["quarantined"], "not booked")
+        return f"{amount(e['data'])} of {amount(r['expected'])} tTBILL taken, booked, vault quarantined"
 
     def quarantined_exit():
         e = a.event("s4_lp2_withdraw_while_quarantined", vault, "withdrawn")
@@ -536,9 +557,9 @@ def audit_scenarios(a):
                 f"total {amount(sold['usdc_out'] + out['usdc_out'])}")
 
     def frozen_exit():
-        f = a.event("s5_freeze_vault", tbill, "freeze_updated")
+        f = a.raw_event("s5_freeze_vault", tbill, "set_authorized")
         e = a.event("s5_lp1_withdraw_while_frozen", vault, "withdrawn")
-        expect(f["account"] == vault and f["frozen"], "vault not frozen")
+        expect(f["topics"][1] == vault and f["data"] is False, "vault not frozen")
         expect(e["rwa_out"] == 0 and e["rwa_claimed"] > 0 and e["usdc_out"] > 0, json.dumps(e))
         return f"{amount(e['usdc_out'])} tUSDC paid, {amount(e['rwa_claimed'])} tTBILL kept as a claim"
 
@@ -551,6 +572,15 @@ def audit_scenarios(a):
     def settled():
         e = a.event("s6_desk_settles_rwa", vault, "rwa_settled")
         return f"{amount(e['usdc_in'])} tUSDC in for {amount(e['rwa_out'])} tTBILL"
+
+    def every_feed_lies():
+        for feed in ("feed_a", "feed_b", "feed_c"):
+            nav = a.event(f"s7_{feed}_up_5_percent", a.ids[feed], "nav_attested")["nav"]
+            expect(nav * 100 == int(a.dep["contracts"][feed]["initial_price"]) * 105, f"{feed} is not 5% up")
+        e = a.event("s7_evaluate_and_trip", guard, "circuit_breaker_tripped")
+        expect(e["fresh_feeds"] == 3 and e["spread_bps"] <= 200 and e["reason"] == 4, json.dumps(e))
+        a.event("s7_reset_circuit_breaker", guard, "circuit_breaker_reset")
+        return f"3 of 3 agree on +5%, spread {e['spread_bps']} bps, and the guard still refuses"
 
     def replay():
         """Rebuild the vault's books from nothing but its own ledger-verified events."""
@@ -583,12 +613,13 @@ def audit_scenarios(a):
     a.check("3. one manipulated feed trips the breaker", trip)
     a.check("3. breaker resets only once the feeds agree", reset)
     a.check("4. issuer clawback is booked and quarantines the vault", clawback)
-    a.check("4. lp2, not allowlisted, exits during the quarantine", quarantined_exit)
+    a.check("4. lp2, never approved, exits during the quarantine", quarantined_exit)
     a.check("4. lp2 sells its claim: nothing was forfeited", whole)
     a.check("5. lp1 exits while the issuer has the vault frozen", frozen_exit)
     a.check("5. after the freeze, the claim reaches lp1's custodian", delivered)
     a.check("6. a desk turns inventory back into USDC", settled)
-    a.check("7. real XLM redeemed at Reflector's price",
+    a.check("7. three feeds that lie together cannot move the price", every_feed_lies)
+    a.check("8. real XLM redeemed at Reflector's price",
             lambda: redeem("live_redeem_xlm", contract=a.ids["live_vault"], symbol="XLM"))
     a.check("events replayed from zero rebuild the vault's books", replay)
 
