@@ -3,18 +3,17 @@
 //
 //   node scripts/deploy_testnet.mjs
 //
-// WASM_DIR defaults to target/wasm32v1-none/release. Test accounts are generated and funded by
-// friendbot; their keys are stored in CLEAREXIT_KEYS (default ~/.clearexit-keys/testnet-v3.json,
-// mode 0600), never in the repository.
+// WASM_DIR defaults to target/wasm32v1-none/release. Every run generates new test accounts, funded
+// by friendbot; their keys go to ~/.clearexit-keys (mode 0600), never to the repository.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const {
-  Account, Address, Asset, BASE_FEE, Contract, Keypair, MuxedAccount, Networks, Operation,
+  Account, Address, Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, BASE_FEE, Contract, Keypair, MuxedAccount, Networks, Operation,
   TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
 } = createRequire(import.meta.url)(join(root, 'web/node_modules/@stellar/stellar-sdk'));
 
@@ -22,13 +21,15 @@ const RPC_URL = 'https://soroban-testnet.stellar.org';
 const EXPLORER = 'https://stellar.expert/explorer/testnet';
 const PASSPHRASE = Networks.TESTNET;
 const WASM_DIR = process.env.WASM_DIR || join(root, 'target/wasm32v1-none/release');
-const KEYS = process.env.CLEAREXIT_KEYS || join(homedir(), '.clearexit-keys/testnet-v3.json');
+const KEYS = join(homedir(), `.clearexit-keys/testnet-${Date.now()}.json`);
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
 const ONE = 10_000_000n;
 const DAY = 86_400;
 const MAX_FEE = '1000000'; // a bid of 0.1 test XLM, so a busy Testnet does not stall the run
 const MUXED_ID = 42001;
-const ROLES = ['admin', 'updater', 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
+const FEEDS = ['feed_a', 'feed_b', 'feed_c'];
+// Nobody has two jobs: the vault's admin, the issuer and each feed operator have their own key.
+const ROLES = ['admin', 'issuer', 'usd_issuer', ...FEEDS, 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
 
 const server = new rpc.Server(RPC_URL);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +39,6 @@ const addr = (a) => nativeToScVal(a, { type: 'address' });
 const i128 = (v) => nativeToScVal(BigInt(v), { type: 'i128' });
 const u64 = (v) => nativeToScVal(BigInt(v), { type: 'u64' });
 const u32 = (v) => nativeToScVal(v, { type: 'u32' });
-const str = (v) => nativeToScVal(v, { type: 'string' });
 const bool = (v) => xdr.ScVal.scvBool(v);
 const vec = (v) => xdr.ScVal.scvVec(v);
 const other = (s) => vec([xdr.ScVal.scvSymbol('Other'), xdr.ScVal.scvSymbol(s)]);
@@ -52,14 +52,12 @@ const muxed = (g, id) =>
     ),
   );
 
-function loadKeys() {
-  const saved = existsSync(KEYS) ? JSON.parse(readFileSync(KEYS, 'utf8')) : {};
-  for (const role of ROLES) saved[`clearexit-${role}`] ??= Keypair.random().secret();
+function createKeys() {
+  const pairs = Object.fromEntries(ROLES.map((r) => [r, Keypair.random()]));
   mkdirSync(dirname(KEYS), { recursive: true, mode: 0o700 });
-  writeFileSync(KEYS, JSON.stringify(saved, null, 2), { mode: 0o600 });
-  return Object.fromEntries(
-    ROLES.map((r) => [r, Keypair.fromSecret(saved[`clearexit-${r}`])]),
-  );
+  const secrets = ROLES.map((r) => [`clearexit-${r}`, pairs[r].secret()]);
+  writeFileSync(KEYS, JSON.stringify(Object.fromEntries(secrets), null, 2), { mode: 0o600 });
+  return pairs;
 }
 
 async function fund(kp) {
@@ -77,7 +75,8 @@ async function submit(label, signer, operation, note) {
     .addOperation(operation)
     .setTimeout(120)
     .build();
-  const tx = await server.prepareTransaction(built);
+  const contractCall = operation.body().switch().name === 'invokeHostFunction';
+  const tx = contractCall ? await server.prepareTransaction(built) : built;
   tx.sign(signer);
   const sent = await server.sendTransaction(tx);
   if (sent.status === 'ERROR') throw new Error(`${label}: ${JSON.stringify(sent.errorResult)}`);
@@ -89,6 +88,7 @@ async function submit(label, signer, operation, note) {
   }
   if (got.status !== 'SUCCESS') throw new Error(`${label}: ${got.status} ${sent.hash}`);
   console.log(`  ${label.padEnd(34)} ${sent.hash} ledger ${got.ledger}`);
+  if (!contractCall) return { hash: sent.hash };
   return {
     tx: {
       label,
@@ -135,7 +135,7 @@ async function refusal(id, method, args, expected) {
   return `HostError: ${error}`;
 }
 
-const keys = loadKeys();
+const keys = createKeys();
 const G = Object.fromEntries(ROLES.map((r) => [r, keys[r].publicKey()]));
 console.log('== Accounts');
 await Promise.all(Object.values(keys).map(fund));
@@ -148,77 +148,84 @@ async function upload(wasm) {
   const { tx } = await submit(`upload_${wasm}`, keys.admin, Operation.uploadContractWasm({ wasm: bytes }));
   uploads[wasm] = { hash, tx };
 }
-for (const w of ['clearexit_price_feed', 'clearexit_regulated_token', 'clearexit_oracle_guard', 'clearexit_vault']) {
+for (const w of ['clearexit_price_feed', 'clearexit_test_issuer', 'clearexit_oracle_guard', 'clearexit_vault']) {
   await upload(w);
 }
-async function deploy(name, wasm, extra) {
-  const { tx, value } = await submit(
-    `deploy_${name}`,
-    keys.admin,
-    Operation.createCustomContract({
-      address: Address.fromString(G.admin),
-      wasmHash: Buffer.from(uploads[wasm].hash, 'hex'),
-    }),
-  );
-  return {
-    contract_id: scValToNative(value),
+const contracts = {};
+const C = {};
+async function deploy(name, wasm, args, facts) {
+  const { tx, value } = await submit(`deploy_${name}`, keys.admin, Operation.createCustomContract({
+    address: Address.fromString(G.admin),
+    wasmHash: Buffer.from(uploads[wasm].hash, 'hex'),
+    constructorArgs: args,
+  }));
+  C[name] = scValToNative(value);
+  contracts[name] = {
+    contract_id: C[name],
     wasm,
     wasm_hash: uploads[wasm].hash,
-    ...extra,
+    ...facts,
     wasm_upload_tx: uploads[wasm].tx,
     deploy_tx: tx,
   };
 }
-const vaultParams = { fee_bps: 25, min_liquidity_bps: 1000, quarantine_threshold_bps: 500, timelock_sec: DAY };
-const contracts = {
-  feed_a: await deploy('feed_a', 'clearexit_price_feed', { decimals: 7, initial_price: '10425000' }),
-  feed_b: await deploy('feed_b', 'clearexit_price_feed', { decimals: 8, initial_price: '104251000' }),
-  feed_c: await deploy('feed_c', 'clearexit_price_feed', { decimals: 14, initial_price: '104249000000000' }),
-  tTBILL: await deploy('tTBILL', 'clearexit_regulated_token', { decimals: 7, allowlist_required: true, clawback_enabled: true }),
-  tUSDC: await deploy('tUSDC', 'clearexit_regulated_token', { decimals: 7 }),
-  oracle_guard: await deploy('oracle_guard', 'clearexit_oracle_guard', { quorum: 2, max_age_sec: 3600, max_deviation_bps: 200 }),
-  clearexit_vault: await deploy('clearexit_vault', 'clearexit_vault', vaultParams),
-  live_guard: await deploy('live_guard', 'clearexit_oracle_guard', { quorum: 1, max_age_sec: 3600, max_deviation_bps: 200 }),
-  live_vault: await deploy('live_vault', 'clearexit_vault', vaultParams),
-};
-const C = Object.fromEntries(Object.entries(contracts).map(([k, v]) => [k, v.contract_id]));
-const XLM_SAC = Asset.native().contractId(PASSPHRASE);
-
-console.log('== Setup');
 const setup = [];
 const run = async (list, label, who, id, method, args, note) => {
   const { tx, value } = await submit(label, keys[who], call(id, method, args), note);
   list.push(tx);
   return value === undefined ? undefined : scValToNative(value);
 };
+
+console.log('== Assets: classic Stellar assets, moved by the network\'s own asset contract');
+await submit('issuer_flags', keys.issuer, Operation.setOptions({
+  setFlags: AuthRequiredFlag | AuthRevocableFlag | AuthClawbackEnabledFlag,
+}));
+await deploy('test_issuer', 'clearexit_test_issuer', [addr(G.issuer), i128(100_000n * ONE)]);
+for (const [code, issuer] of [['tTBILL', 'issuer'], ['tUSDC', 'usd_issuer']]) {
+  const asset = new Asset(code, G[issuer]);
+  const { tx, value } = await submit(`deploy_${code}`, keys.admin, Operation.createStellarAssetContract({ asset }));
+  C[code] = scValToNative(value);
+  contracts[code] = { contract_id: C[code], asset: `${code}:${G[issuer]}`, decimals: 7, deploy_tx: tx };
+  await run(setup, `${code}_set_admin`, issuer, C[code], 'set_admin', [addr(C.test_issuer)], `${code} is administered by the test issuer`);
+}
+
+console.log('== Feeds, guards and vaults');
 const validUntil = Math.floor(Date.now() / 1000) + 45 * DAY - 600;
 const attest = (list, label, feed, nav, note) =>
-  run(list, label, 'updater', C[feed], 'attest_nav',
-    [addr(G.updater), other('tTBILL'), i128(nav), u32(420), u64(validUntil)], note);
+  run(list, label, feed, C[feed], 'attest_nav',
+    [addr(G[feed]), other('tTBILL'), i128(nav), u32(420), u64(validUntil)], note);
+const NAV = { feed_a: 10_425_000n, feed_b: 104_251_000n, feed_c: 104_249_000_000_000n };
+for (const [feed, decimals] of [['feed_a', 7], ['feed_b', 8], ['feed_c', 14]]) {
+  await deploy(feed, 'clearexit_price_feed', [addr(G[feed]), addr(G[feed]), u32(decimals), other('USD')],
+    { decimals, initial_price: String(NAV[feed]) });
+  await attest(setup, `attest_${feed}`, feed, NAV[feed], 'NAV accruing 4.20% a year, valid for 45 days');
+}
+const deployGuard = (name, asset, feeds, quorum, dailyMove) =>
+  deploy(name, 'clearexit_oracle_guard',
+    [addr(G.admin), other(asset), vec(feeds.map(addr)), u32(quorum), u64(3600), u32(200), u32(dailyMove)],
+    { quorum, max_age_sec: 3600, max_deviation_bps: 200, max_daily_move_bps: dailyMove });
+const deployVault = (name, rwa, guard) =>
+  deploy(name, 'clearexit_vault',
+    [addr(G.admin), addr(rwa), addr(C.tUSDC), addr(guard), u32(25), u32(500), u32(1000), u64(DAY)],
+    { fee_bps: 25, quarantine_threshold_bps: 500, min_liquidity_bps: 1000, timelock_sec: DAY });
+const XLM_SAC = Asset.native().contractId(PASSPHRASE);
+await deployGuard('oracle_guard', 'tTBILL', FEEDS.map((f) => C[f]), 2, 100);
+await deployVault('clearexit_vault', C.tTBILL, C.oracle_guard);
+await deployGuard('live_guard', 'XLM', [REFLECTOR], 1, 2000);
+await deployVault('live_vault', XLM_SAC, C.live_guard);
 
-for (const [feed, dec] of [['feed_a', 7], ['feed_b', 8], ['feed_c', 14]]) {
-  await run(setup, `init_${feed}`, 'admin', C[feed], 'initialize', [addr(G.admin), addr(G.updater), u32(dec), other('USD')]);
-}
-for (const feed of ['feed_a', 'feed_b', 'feed_c']) {
-  await attest(setup, `attest_${feed}`, feed, contracts[feed].initial_price, 'NAV accruing 4.20% a year, valid for 45 days');
-}
-await run(setup, 'init_tTBILL', 'admin', C.tTBILL, 'initialize',
-  [addr(G.admin), u32(7), str('ClearExit Test T-Bill'), str('tTBILL'), bool(true), bool(true), i128(1_000n * ONE)]);
-await run(setup, 'init_tUSDC', 'admin', C.tUSDC, 'initialize',
-  [addr(G.admin), u32(7), str('ClearExit Test USDC'), str('tUSDC'), bool(false), bool(false), i128(100_000n * ONE)]);
-const initGuard = (label, id, asset, feeds, quorum) =>
-  run(setup, label, 'admin', id, 'initialize',
-    [addr(G.admin), other(asset), vec(feeds.map(addr)), u32(quorum), u64(3600), u32(200)]);
-const initVault = (label, id, rwa, guard) =>
-  run(setup, label, 'admin', id, 'initialize',
-    [addr(G.admin), addr(rwa), addr(C.tUSDC), addr(guard), u32(25), u32(500), u32(1000), u64(DAY)]);
-await initGuard('init_oracle_guard', C.oracle_guard, 'tTBILL', [C.feed_a, C.feed_b, C.feed_c], 2);
-await initVault('init_vault', C.clearexit_vault, C.tTBILL, C.oracle_guard);
-await initGuard('init_live_guard', C.live_guard, 'XLM', [REFLECTOR], 1);
-await initVault('init_live_vault', C.live_vault, XLM_SAC, C.live_guard);
-for (const [who, id] of [['vault', C.clearexit_vault], ['lp1', G.lp1], ['holder', G.holder], ['custodian', G.custodian]]) {
-  await run(setup, `allowlist_${who}`, 'admin', C.tTBILL, 'set_allowlisted', [addr(id), bool(true)]);
-}
+/** Trustline, approval and tokens in one call. Zero only opens the account to the asset. */
+const faucet = (list, who, grants, note) =>
+  run(list, `faucet_${who}`, who, C.test_issuer, 'faucet',
+    [addr(G[who]), vec(Object.entries(grants).map(([asset, n]) => vec([addr(C[asset]), i128(n * ONE)])))], note);
+const authorize = (list, label, holder, yes, note) =>
+  run(list, label, 'issuer', C.test_issuer, 'set_authorized', [addr(C.tTBILL), addr(holder), bool(yes)], note);
+await authorize(setup, 'issuer_approves_vault', C.clearexit_vault, true, 'the issuer approves the vault as a holder of tTBILL');
+await faucet(setup, 'lp1', { tUSDC: 30_000n, tTBILL: 0n }, 'lp1 gets 30,000 tUSDC and is approved to hold tTBILL');
+await faucet(setup, 'lp2', { tUSDC: 20_000n }, 'lp2 gets 20,000 tUSDC; it has no tTBILL trustline and no approval');
+await faucet(setup, 'holder', { tTBILL: 20_000n, tUSDC: 0n }, 'the holder gets 20,000 tTBILL');
+await faucet(setup, 'custodian', { tUSDC: 100_000n, tTBILL: 0n }, 'the custodian desk gets 100,000 tUSDC and is approved to hold tTBILL');
+await faucet(setup, 'demo', { tUSDC: 100_000n }, 'the LP of the live vault gets 100,000 tUSDC');
 
 const V = C.clearexit_vault;
 const redeemArgs = (n) => [addr(G.holder), i128(n * ONE), i128(0)];
@@ -227,13 +234,11 @@ const fmt = (v) => (Number(v) / 1e7).toLocaleString('en-US', { maximumFractionDi
 console.log('== Scenario 1: LPs fund the vault');
 const s1 = [];
 for (const [lp, amount] of [['lp1', 30_000n], ['lp2', 20_000n]]) {
-  await run(s1, `s1_mint_usdc_${lp}`, 'admin', C.tUSDC, 'mint', [addr(G[lp]), i128(amount * ONE)], `mint ${fmt(amount * ONE)} tUSDC to ${lp}`);
   await run(s1, `s1_deposit_${lp}`, lp, V, 'deposit_usdc', [addr(G[lp]), i128(amount * ONE)], `${lp} deposits ${fmt(amount * ONE)} tUSDC`);
 }
 
 console.log('== Scenario 2: 24/7 redemption, CAP-84 omnibus settlement');
 const s2 = [];
-await run(s2, 's2_mint_tbill_holder', 'admin', C.tTBILL, 'mint', [addr(G.holder), i128(20_000n * ONE)], 'mint 20,000 tTBILL to holder');
 const paid = await run(s2, 's2_redeem', 'holder', V, 'redeem', redeemArgs(5_000n));
 s2.at(-1).note = `5,000 tTBILL redeemed for ${fmt(paid)} tUSDC`;
 const paidMuxed = await run(s2, 's2_redeem_muxed', 'holder', V, 'redeem_muxed',
@@ -250,34 +255,43 @@ await run(s3, 's3_reset_circuit_breaker', 'admin', C.oracle_guard, 'reset_circui
 
 console.log('== Scenario 4: the issuer claws back 20%, an LP leaves whole');
 const s4 = [];
-await run(s4, 's4_clawback_vault', 'admin', C.tTBILL, 'clawback', [addr(V), i128(1_600n * ONE)], 'issuer claws back 1,600 of the 8,000 tTBILL in the vault');
+await run(s4, 's4_clawback_vault', 'issuer', C.test_issuer, 'clawback', [addr(C.tTBILL), addr(V), i128(1_600n * ONE)], 'issuer claws back 1,600 of the 8,000 tTBILL in the vault');
 await run(s4, 's4_reconcile_clawback', 'demo', V, 'reconcile_clawback', [], 'permissionless: books the loss, quarantines the vault');
 const quarantineError = await refusal(V, 'redeem', redeemArgs(1_000n), 7);
 const cash = await run(s4, 's4_lp2_withdraw_while_quarantined', 'lp2', V, 'withdraw_pro_rata', [addr(G.lp2), i128(20_000n * ONE)]);
 const owed = await read(V, 'claim_of', [addr(G.lp2)]);
-s4.at(-1).note = `lp2 is not allowlisted: paid ${fmt(cash[0])} tUSDC now, ${fmt(owed)} tTBILL kept as its claim`;
+s4.at(-1).note = `lp2 may not hold tTBILL: paid ${fmt(cash[0])} tUSDC now, ${fmt(owed)} tTBILL kept as its claim`;
 await run(s4, 's4_clear_quarantine', 'admin', V, 'clear_quarantine', [], 'governance reviewed the event');
 const sold = await run(s4, 's4_lp2_redeem_claim', 'lp2', V, 'redeem_claim', [addr(G.lp2), i128(0)]);
 s4.at(-1).note = `lp2 sells its claim for ${fmt(sold)} tUSDC`;
 
 console.log('== Scenario 5: the issuer freezes the vault, an LP still leaves');
 const s5 = [];
-await run(s5, 's5_freeze_vault', 'admin', C.tTBILL, 'set_frozen', [addr(V), bool(true)], 'issuer freezes the vault');
+await authorize(s5, 's5_freeze_vault', V, false, 'the issuer freezes the vault');
 const frozenExit = await run(s5, 's5_lp1_withdraw_while_frozen', 'lp1', V, 'withdraw_pro_rata', [addr(G.lp1), i128(5_000n * ONE)]);
 const frozenOwed = await read(V, 'claim_of', [addr(G.lp1)]);
 s5.at(-1).note = `tTBILL cannot move: ${fmt(frozenExit[0])} tUSDC paid, ${fmt(frozenOwed)} tTBILL kept as a claim`;
-await run(s5, 's5_unfreeze_vault', 'admin', C.tTBILL, 'set_frozen', [addr(V), bool(false)], 'issuer lifts the freeze');
-await run(s5, 's5_lp1_claim_to_custodian', 'lp1', V, 'claim_rwa', [addr(G.lp1), addr(G.custodian)], `${fmt(frozenOwed)} tTBILL delivered to lp1's allowlisted custodian`);
+await authorize(s5, 's5_unfreeze_vault', V, true, 'the issuer lifts the freeze');
+await run(s5, 's5_lp1_claim_to_custodian', 'lp1', V, 'claim_rwa', [addr(G.lp1), addr(G.custodian)], `${fmt(frozenOwed)} tTBILL delivered to lp1's approved custodian`);
 
 console.log('== Scenario 6: a desk refills the vault');
 const s6 = [];
-await run(s6, 's6_faucet_desk', 'custodian', C.tUSDC, 'faucet', [addr(G.custodian), i128(100_000n * ONE)], 'desk takes test dollars');
 const refill = await run(s6, 's6_desk_settles_rwa', 'custodian', V, 'settle_rwa', [addr(G.custodian), i128(2_000n * ONE), i128(100_000n * ONE)]);
 s6.at(-1).note = `desk takes 2,000 tTBILL and puts ${fmt(refill)} tUSDC back into the vault`;
 
+console.log('== Scenario 7: all three feeds lie together');
+const s7 = [];
+for (const feed of FEEDS) {
+  await attest(s7, `s7_${feed}_up_5_percent`, feed, (NAV[feed] * 105n) / 100n, `${feed} published 5% up`);
+}
+const jumpError = await refusal(C.oracle_guard, 'get_safe_price', [], 10);
+await run(s7, 's7_evaluate_and_trip', 'demo', C.oracle_guard, 'evaluate_and_trip', [], 'the feeds agree with each other, and the guard still refuses: 5% in a day is over its limit of 1%');
+const resetError = await refusal(C.oracle_guard, 'reset_circuit_breaker', [], 10);
+for (const feed of FEEDS) await attest(s7, `s7_${feed}_restored`, feed, NAV[feed], `${feed} restored`);
+await run(s7, 's7_reset_circuit_breaker', 'admin', C.oracle_guard, 'reset_circuit_breaker', [], 'the admin can reset only now');
+
 console.log('== Live stack: real XLM Stellar Asset Contract, real Reflector price');
 const live = [];
-await run(live, 'live_faucet_lp', 'demo', C.tUSDC, 'faucet', [addr(G.demo), i128(100_000n * ONE)], 'LP takes test dollars');
 await run(live, 'live_deposit', 'demo', C.live_vault, 'deposit_usdc', [addr(G.demo), i128(50_000n * ONE)], 'LP deposits 50,000 tUSDC');
 const reflected = await run(live, 'live_redeem_xlm', 'holder', C.live_vault, 'redeem', redeemArgs(1_000n));
 const xlmPrice = await read(C.live_guard, 'get_safe_price', []);
@@ -305,7 +319,7 @@ const manifest = {
   setup_transactions: setup,
   scenarios: {
     scenario_1_lp_liquidity_deposit: {
-      description: 'Two LPs fund the vault with 50,000 tUSDC. lp2 is not on the tTBILL allowlist.',
+      description: 'Two LPs fund the vault with 50,000 tUSDC. The issuer never approved lp2 to hold tTBILL.',
       transactions: s1,
     },
     scenario_2_instant_redemption_cap84_muxed: {
@@ -341,6 +355,16 @@ const manifest = {
     scenario_6_desk_refills_the_vault: {
       description: 'A desk buys tTBILL out of the vault at the guarded price, turning inventory back into USDC for the next redemption.',
       transactions: s6,
+    },
+    scenario_7_every_feed_lies_together: {
+      description: 'All three operators publish the same price, 5% too high. They agree, so a median would accept it. The guard refuses: the price may move 1% a day, and not even the admin can lift that.',
+      transactions: s7,
+      refused_simulation: {
+        submitted_on_chain: false,
+        price: jumpError,
+        reset_by_admin: resetError,
+        error_meaning: 'OracleError::PriceMovedTooFast',
+      },
     },
     live_stack_real_sac_real_oracle: {
       description: 'The same vault WASM with nothing of ours on the redeemed side: the native XLM Stellar Asset Contract, priced by the live Reflector feed.',

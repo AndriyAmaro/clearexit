@@ -483,3 +483,16 @@ fn using_the_price_pays_for_30_days_of_storage() {
     h.guard().check_and_get_price();
     assert_eq!(ttl(), 30 * 17_280);
 }
+
+#[test]
+fn a_price_that_is_not_positive_or_has_an_absurd_scale_is_refused() {
+    let normalize = OracleGuardContract::normalize_price;
+    for (price, decimals) in [(0, 7), (-1, 7), (0, 8), (1, 19)] {
+        assert_eq!(
+            normalize(price, decimals),
+            Err(OracleError::InvalidConfig),
+            "{price} with {decimals} decimals"
+        );
+    }
+    assert_eq!(normalize(1, 7), Ok(1));
+}

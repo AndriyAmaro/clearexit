@@ -21,8 +21,9 @@ const ROLES: Record<keyof typeof DEPLOYMENT.contracts, string> = {
   feed_a: 'SEP-40 NAV feed, 7 decimals',
   feed_b: 'SEP-40 NAV feed, 8 decimals',
   feed_c: 'SEP-40 NAV feed, 14 decimals',
-  tTBILL: 'Regulated test token: allowlist, freeze, clawback',
-  tUSDC: 'Test dollar',
+  test_issuer: 'Administers both test assets: faucet, approval, clawback',
+  tTBILL: 'Classic Stellar asset: approval required, revocable, clawback on',
+  tUSDC: 'Classic Stellar asset, the test dollar',
   live_vault: 'Same vault WASM, redeeming the real XLM asset contract',
   live_guard: 'Same guard WASM, priced only by the real Reflector feed',
 };

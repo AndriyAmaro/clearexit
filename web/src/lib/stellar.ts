@@ -70,6 +70,7 @@ export interface GuardConfig {
   quorum: number;
   max_age_sec: bigint;
   max_deviation_bps: number;
+  max_daily_move_bps: number;
   circuit_breaker_tripped: boolean;
   trip_reason: number;
   last_tripped_at: bigint;
@@ -308,6 +309,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
     quorum: toNum(rawConfig.quorum),
     max_age_sec: toBigInt(rawConfig.max_age_sec),
     max_deviation_bps: toNum(rawConfig.max_deviation_bps),
+    max_daily_move_bps: toNum(rawConfig.max_daily_move_bps),
     circuit_breaker_tripped: Boolean(rawConfig.circuit_breaker_tripped),
     trip_reason: toNum(rawConfig.trip_reason),
     last_tripped_at: toBigInt(rawConfig.last_tripped_at),

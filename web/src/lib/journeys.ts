@@ -3,6 +3,10 @@
 import {
   Account,
   Address,
+  Asset,
+  AuthClawbackEnabledFlag,
+  AuthRequiredFlag,
+  AuthRevocableFlag,
   BASE_FEE,
   Contract,
   Keypair,
@@ -20,6 +24,7 @@ const ONE = 10_000_000n;
 const VAULT = DEPLOYMENT.contracts.clearexit_vault.contract_id;
 const TBILL = DEPLOYMENT.contracts.tTBILL.contract_id;
 const TUSDC = DEPLOYMENT.contracts.tUSDC.contract_id;
+const TEST_ISSUER = DEPLOYMENT.contracts.test_issuer.contract_id;
 // Bids above the base fee so a busy Testnet does not stall the run. Friendbot money.
 const MAX_FEE = String(Number(BASE_FEE) * 10_000);
 
@@ -69,21 +74,29 @@ function invoke<T>(account: Keypair, contract: string, method: string, ...args: 
 
 type CreateContract = Parameters<typeof Operation.createCustomContract>[0];
 
-async function deploy(account: Keypair, wasmHash: string) {
+async function deploy(account: Keypair, wasmHash: string, ...constructorArgs: xdr.ScVal[]) {
   const operation = Operation.createCustomContract({
     address: Address.fromString(account.publicKey()),
     wasmHash: Uint8Array.from(wasmHash.match(/../g)!, (byte) => parseInt(byte, 16)) as CreateContract['wasmHash'],
+    constructorArgs,
   });
   return send<string>(account, 'deploy', operation);
 }
 
-async function send<T>(account: Keypair, method: string, operation: xdr.Operation) {
+/** Opens the account to each asset, with the issuer's approval, and pays the amount (zero is fine). */
+function faucet(account: Keypair, ...grants: [asset: string, amount: bigint][]) {
+  const list = xdr.ScVal.scvVec(grants.map(([asset, amount]) => xdr.ScVal.scvVec([address(asset), i128(amount)])));
+  return invoke(account, TEST_ISSUER, 'faucet', address(account.publicKey()), list);
+}
+
+/** One contract call, or any number of classic operations. */
+async function send<T>(account: Keypair, method: string, ...operations: xdr.Operation[]) {
   const source = await server.getAccount(account.publicKey());
-  const draft = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: NETWORK_PASSPHRASE })
-    .addOperation(operation)
-    .setTimeout(60)
-    .build();
-  const tx = await server.prepareTransaction(draft);
+  const builder = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: NETWORK_PASSPHRASE });
+  for (const operation of operations) builder.addOperation(operation);
+  const draft = builder.setTimeout(60).build();
+  const isContractCall = operations[0].body().switch().name === 'invokeHostFunction';
+  const tx = isContractCall ? await server.prepareTransaction(draft) : draft;
   tx.sign(account);
 
   const started = performance.now();
@@ -117,19 +130,19 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   const me = address(account.publicKey());
   on.done({ title: 'Throwaway account funded by Friendbot', detail: account.publicKey() });
 
-  on.start('Passing the issuer check');
-  const kyc = await invoke(account, TBILL, 'demo_onboard', me);
-  on.done({ title: 'On the tTBILL allowlist', detail: 'a Testnet stand-in for the issuer KYC', hash: kyc.hash });
-
-  on.start(`Receiving ${units} tTBILL`);
-  const grant = await invoke(account, TBILL, 'faucet', me, i128(amount));
-  on.done({ title: `Holding ${units} tTBILL`, hash: grant.hash });
+  on.start(`Getting approved by the issuer and receiving ${units} tTBILL`);
+  const grant = await faucet(account, [TBILL, amount], [TUSDC, 0n]);
+  on.done({
+    title: `Approved by the issuer, holding ${units} tTBILL`,
+    detail: 'a classic Stellar asset; the faucet stands in for the issuer KYC',
+    hash: grant.hash,
+  });
 
   // A desk buys tTBILL out of the vault, so every run leaves as much USDC as it found.
   const desk = async () => {
     const { oracle_price } = await simulatePreviewRedeem(units);
     const cost = (amount * oracle_price) / ONE + ONE;
-    await invoke(account, TUSDC, 'faucet', me, i128(cost));
+    await faucet(account, [TUSDC, cost]);
     return invoke<bigint>(account, VAULT, 'settle_rwa', me, i128(amount), i128(cost));
   };
 
@@ -171,10 +184,10 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
   on.start('Opening a throwaway account');
   const account = await throwawayAccount();
   const me = address(account.publicKey());
-  on.done({ title: 'Throwaway account, not on the tTBILL allowlist', detail: account.publicKey() });
+  on.done({ title: 'Throwaway account, never approved to hold tTBILL', detail: account.publicKey() });
 
   on.start(`Depositing ${units} tUSDC as an LP`);
-  await invoke(account, TUSDC, 'faucet', me, i128(amount));
+  await faucet(account, [TUSDC, amount]);
   const deposit = await invoke<bigint>(account, VAULT, 'deposit_usdc', me, i128(amount));
   on.done({ title: `Deposited ${units} tUSDC`, detail: `${money(deposit.value)} shares`, hash: deposit.hash });
 
@@ -183,7 +196,7 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
   const claim = await simulateCall<bigint>(VAULT, 'claim_of', [me]);
   on.done({
     title: `Paid ${money(exit.value[0])} tUSDC at once`,
-    detail: `tTBILL refuses this account, so ${money(claim)} tTBILL stays owed as a claim`,
+    detail: `the network refuses to pay it tTBILL, so ${money(claim)} tTBILL stays owed as a claim`,
     hash: exit.hash,
     highlight: true,
   });
@@ -202,51 +215,58 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
 }
 
 /**
- * The issuer: deploys a token and a vault of its own, takes 40% of the vault's tokens back and
- * freezes the rest. The LP is not on its allowlist and the issuer is even the vault's admin:
- * nothing the issuer can do stops the LP from being paid.
+ * The issuer: a real one. The visitor issues a classic Stellar asset with clawback on and gets a
+ * vault for it, then takes 40% of the vault's tokens back and freezes the rest. The LP was never
+ * approved and the issuer is even the vault's admin: nothing it can do stops the LP from being paid.
  */
 export async function issuerJourney(on: Progress): Promise<bigint> {
-  const { tTBILL, clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
-  const text = (v: string) => nativeToScVal(v, { type: 'string' });
+  const { clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
   const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
   const yes = xdr.ScVal.scvBool(true);
+  const no = xdr.ScVal.scvBool(false);
 
   on.start('Opening three accounts: you, the issuer; an LP; a holder');
   const [issuer, lp, holder] = await Promise.all([throwawayAccount(), throwawayAccount(), throwawayAccount()]);
   const [issuerId, lpId, holderId] = [issuer, lp, holder].map((k) => address(k.publicKey()));
   on.done({ title: 'You are the issuer, with your own keys', detail: issuer.publicKey() });
 
-  on.start('Deploying your own regulated token and a vault for it');
-  const [token, vault] = await Promise.all([
+  on.start('Issuing your own Stellar asset, with clawback on');
+  const asset = new Asset('yTBILL', issuer.publicKey());
+  const token = asset.contractId(NETWORK_PASSPHRASE);
+  const [issued] = await Promise.all([
     (async () => {
-      const { value } = await deploy(issuer, tTBILL.wasm_hash);
-      await invoke(
-        issuer, value, 'initialize', issuerId, u32(7), text('Your Treasury Bill'), text('yTBILL'), yes, yes, i128(1000n * ONE),
+      // The flags come first: a trustline keeps the clawback setting it was born with.
+      await send(issuer, 'set_flags', Operation.setOptions({
+        setFlags: (AuthRequiredFlag | AuthRevocableFlag | AuthClawbackEnabledFlag) as 1,
+      }));
+      const [sac] = await Promise.all([
+        send(issuer, 'deploy_asset', Operation.createStellarAssetContract({ asset })),
+        send(holder, 'trust', Operation.changeTrust({ asset })),
+      ]);
+      await send(issuer, 'issue',
+        Operation.setTrustLineFlags({ trustor: holder.publicKey(), asset, flags: { authorized: true } }),
+        Operation.payment({ destination: holder.publicKey(), asset, amount: '500' }),
       );
-      return value;
+      return sac;
     })(),
-    (async () => {
-      await invoke(lp, TUSDC, 'faucet', lpId, i128(1000n * ONE));
-      return deploy(lp, clearexit_vault.wasm_hash);
-    })(),
+    faucet(lp, [TUSDC, 1000n * ONE]),
   ]);
+  on.done({
+    title: 'You issued yTBILL, a classic Stellar asset',
+    detail: 'approval required, revocable, clawback enabled: the flags of a regulated fund',
+    hash: issued.hash,
+  });
+
+  on.start('Deploying a vault for it');
+  const vault = await deploy(
+    lp, clearexit_vault.wasm_hash, issuerId, address(token), address(TUSDC), address(oracle_guard.contract_id),
+    u32(25), u32(500), u32(1000), nativeToScVal(86_400n, { type: 'u64' }),
+  );
   const vaultId = address(vault.value);
   await Promise.all([
-    (async () => {
-      await invoke(
-        issuer, vault.value, 'initialize', issuerId, address(token), address(TUSDC), address(oracle_guard.contract_id),
-        u32(25), u32(500), u32(1000), nativeToScVal(86_400n, { type: 'u64' }),
-      );
-      await Promise.all([
-        invoke(issuer, token, 'set_allowlisted', vaultId, yes),
-        invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE)),
-      ]);
-    })(),
-    (async () => {
-      await invoke(holder, token, 'demo_onboard', holderId);
-      await invoke(holder, token, 'faucet', holderId, i128(500n * ONE));
-    })(),
+    invoke(issuer, token, 'set_authorized', vaultId, yes),
+    invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE)),
+    faucet(holder, [TUSDC, 0n]),
   ]);
   on.done({ title: 'Your vault is live, funded by an LP with 1,000 tUSDC', detail: vault.value, hash: vault.hash });
 
@@ -259,7 +279,7 @@ export async function issuerJourney(on: Progress): Promise<bigint> {
   on.done({ title: 'You took 200 tokens out of the vault', detail: 'nobody asked the vault', hash: clawback.hash });
 
   on.start('You freeze the vault');
-  const freeze = await invoke(issuer, token, 'set_frozen', vaultId, yes);
+  const freeze = await invoke(issuer, token, 'set_authorized', vaultId, no);
   on.done({ title: 'You froze the other 300', detail: 'your token can no longer leave the vault', hash: freeze.hash });
 
   on.start('The LP leaves anyway');

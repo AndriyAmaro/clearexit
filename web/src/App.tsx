@@ -237,7 +237,8 @@ export function App() {
               {telemetry && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <span className="pill mono">Quorum {telemetry.guardConfig.quorum}/{telemetry.safePrice.total_feeds}</span>
-                  <span className="pill mono">Max Spread ≤ {telemetry.guardConfig.max_deviation_bps} bps</span>
+                  <span className="pill mono">Max spread {telemetry.guardConfig.max_deviation_bps / 100}%</span>
+                  <span className="pill mono">Max move {telemetry.guardConfig.max_daily_move_bps / 100}% a day</span>
                   <span className={`pill ${telemetry.guardConfig.circuit_breaker_tripped ? 'pill-rose' : 'pill-emerald'}`}>
                     Breaker {telemetry.guardConfig.circuit_breaker_tripped ? 'tripped' : 'armed'}
                   </span>

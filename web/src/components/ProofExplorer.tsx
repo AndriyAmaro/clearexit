@@ -52,7 +52,12 @@ const SCENARIOS: ScenarioMeta[] = [
   }),
   scenario('5', 'Issuer freeze', S.scenario_5_issuer_freeze_lp_exit),
   scenario('6', 'Desk refill', S.scenario_6_desk_refills_the_vault),
-  scenario('7', 'Real XLM and Reflector', S.live_stack_real_sac_real_oracle),
+  scenario('7', 'Every feed lies', S.scenario_7_every_feed_lies_together, {
+    title: 'The admin resetting the breaker while the feeds still lie',
+    error: S.scenario_7_every_feed_lies_together.refused_simulation.reset_by_admin,
+    meaning: S.scenario_7_every_feed_lies_together.refused_simulation.error_meaning,
+  }),
+  scenario('8', 'Real XLM and Reflector', S.live_stack_real_sac_real_oracle),
 ];
 
 export function ProofExplorer() {
@@ -96,7 +101,7 @@ export function ProofExplorer() {
             What happened on the ledger
           </h2>
           <p className="section-subtitle">
-            Seven recorded scenarios on Stellar Testnet. Open any transaction on Stellar Expert, or have this page read it from Horizon.
+            Eight recorded scenarios on Stellar Testnet. Open any transaction on Stellar Expert, or have this page read it from Horizon.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void verifyAllInScenario()}>

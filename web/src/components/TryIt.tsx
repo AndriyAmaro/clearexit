@@ -11,12 +11,12 @@ const JOURNEYS = {
   },
   lp: {
     tab: 'I am an LP the issuer never approved',
-    pitch: 'Fund the vault, then leave. The token refuses to pay you your share of tTBILL, so the vault keeps it in your name and buys it from you.',
+    pitch: 'Fund the vault, then leave. The network refuses to pay you your share of tTBILL, so the vault keeps it in your name and buys it from you.',
     button: (n: number) => `Deposit ${n} tUSDC and leave`,
   },
   issuer: {
     tab: 'I am the issuer, and I want my tokens back',
-    pitch: 'Get your own token and your own vault, deployed for this visit. Claw back 200 tokens, freeze the rest, and see whether you can trap the LP.',
+    pitch: 'Issue your own Stellar asset with clawback on, and get a vault for it. Claw back 200 tokens, freeze the rest, and see whether you can trap the LP.',
     button: () => 'Claw back, freeze, and try to trap the LP',
   },
 };

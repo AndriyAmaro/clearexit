@@ -1,6 +1,6 @@
 use super::*;
 use soroban_sdk::{
-    testutils::{Address as _, IssuerFlags, MockAuth, MockAuthInvoke},
+    testutils::{Address as _, Events as _, IssuerFlags, MockAuth, MockAuthInvoke},
     token::TokenClient,
     IntoVal,
 };
@@ -32,9 +32,12 @@ fn the_faucet_approves_and_pays_up_to_its_cap() {
     let grant = |amount: i128| Vec::from_array(&env, [(asset.clone(), amount)]);
 
     assert!(!StellarAssetClient::new(&env, &asset).authorized(&visitor));
+    let asset_events = || env.events().all().filter_by_contract(&asset).events().len();
     issuer.faucet(&visitor, &grant(0));
+    let opened = asset_events();
     assert!(StellarAssetClient::new(&env, &asset).authorized(&visitor));
     issuer.faucet(&visitor, &grant(1_000));
+    assert_eq!(asset_events(), opened + 1, "zero must not mint");
     assert_eq!(TokenClient::new(&env, &asset).balance(&visitor), 1_000);
     for bad in [-1, 1_001] {
         assert_eq!(
@@ -55,7 +58,10 @@ fn only_the_admin_freezes_and_claws_back() {
         &Vec::from_array(&env, [(asset.clone(), 1_000_i128)]),
     );
 
+    let authorized = || StellarAssetClient::new(&env, &asset).authorized(&holder);
+    assert!(authorized());
     issuer.set_authorized(&asset, &holder, &false);
+    assert!(!authorized());
     assert!(TokenClient::new(&env, &asset)
         .try_transfer(&holder, &admin, &1)
         .is_err());
