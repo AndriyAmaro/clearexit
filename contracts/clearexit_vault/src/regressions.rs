@@ -223,3 +223,18 @@ fn a_price_tick_between_signing_and_execution_does_not_void_a_settlement() {
     }
     assert_eq!(h.usdc().balance(&desk), 50 * ONE);
 }
+
+#[test]
+fn a_stale_oracle_makes_the_quote_unexecutable_not_unanswerable() {
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    let holder = Address::generate(&env);
+    h.allowlist_and_mint_rwa(&holder, 10 * ONE);
+    h.advance(2 * 86_400);
+    let quote = h.vault().preview_redeem(&(10 * ONE));
+    assert!(!quote.executable && quote.oracle_price == 0);
+    assert_eq!(
+        h.vault().try_redeem(&holder, &(10 * ONE), &0),
+        Err(Ok(VaultError::OracleUnavailable))
+    );
+}

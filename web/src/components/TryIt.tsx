@@ -122,7 +122,9 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
                 onChange={(e) => setClientId(e.target.value)}
               />
               <p className="tryit-quote mono" aria-live="polite">
-                {quote
+                {quote?.oracle_price === 0n
+                  ? 'The oracle has no safe price right now, so the vault refuses to redeem.'
+                  : quote
                   ? `Quote: ${formatUnits(quote.net_usdc, 7, 2)} tUSDC after a ${formatUnits(quote.fee_usdc, 7, 2)} fee`
                   : 'Reading the live quote…'}
               </p>

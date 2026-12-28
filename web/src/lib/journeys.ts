@@ -118,6 +118,7 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   };
 
   let quote = await simulatePreviewRedeem(units);
+  if (quote.oracle_price === 0n) throw new Error('The oracle has no safe price right now, so the vault refuses to redeem.');
   const refillFirst = !quote.executable;
   if (refillFirst) {
     on.start('The vault is at its reserve floor: a desk refills it first');

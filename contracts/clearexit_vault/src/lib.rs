@@ -33,7 +33,6 @@ pub struct SafePrice {
 #[contractclient(name = "OracleGuardClient")]
 #[allow(dead_code)]
 pub trait OracleGuardInterface {
-    fn get_safe_price(env: Env) -> SafePrice;
     fn check_and_get_price(env: Env) -> SafePrice;
 }
 
@@ -194,6 +193,8 @@ pub enum VaultError {
     MinDepositNotMet = 17,
     NoClaim = 18,
     PoolWiped = 19,
+    /// The oracle guard has no safe price to give right now.
+    OracleUnavailable = 20,
 }
 
 #[contractevent]
@@ -625,8 +626,7 @@ impl ClearExitVaultContract {
             return Err(VaultError::InvalidAmount);
         }
 
-        let guard = OracleGuardClient::new(env, &Self::get_oracle_guard(env)?);
-        let price = guard.check_and_get_price().median_price;
+        let price = Self::oracle_price(env)?;
         let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
         let (_, fee_usdc, net_usdc) = Self::compute_redemption_amounts(rwa_amount, price, fee_bps)?;
         if net_usdc < min_usdc_out {
@@ -738,15 +738,21 @@ impl ClearExitVaultContract {
         Ok((gross_usdc, fee_usdc, net_usdc))
     }
 
+    /// The guarded median. Whatever the guard's reason to refuse (stale feeds, too wide a spread,
+    /// tripped breaker), the vault answers with one error of its own; the guard has the details.
+    fn oracle_price(env: &Env) -> Result<i128, VaultError> {
+        match OracleGuardClient::new(env, &Self::get_oracle_guard(env)?).try_check_and_get_price() {
+            Ok(Ok(price)) => Ok(price.median_price),
+            _ => Err(VaultError::OracleUnavailable),
+        }
+    }
+
     fn vault_nav_usdc(env: &Env, booked_usdc: i128, booked_rwa: i128) -> Result<i128, VaultError> {
         if booked_rwa == 0 {
             return Ok(booked_usdc);
         }
-        let guard_addr = Self::get_oracle_guard(env)?;
-        let guard = OracleGuardClient::new(env, &guard_addr);
-        let safe_price = guard.get_safe_price();
         let rwa_val = booked_rwa
-            .checked_mul(safe_price.median_price)
+            .checked_mul(Self::oracle_price(env)?)
             .ok_or(VaultError::MathOverflow)?
             .checked_div(PRICE_SCALE)
             .ok_or(VaultError::MathOverflow)?;
@@ -1056,10 +1062,9 @@ impl ClearExitVaultContract {
             return Err(VaultError::InsufficientRwaBalance);
         }
 
-        let guard_addr = Self::get_oracle_guard(&env)?;
-        let safe_price = OracleGuardClient::new(&env, &guard_addr).check_and_get_price();
+        let oracle_price = Self::oracle_price(&env)?;
         let usdc_required = rwa_amount
-            .checked_mul(safe_price.median_price)
+            .checked_mul(oracle_price)
             .ok_or(VaultError::MathOverflow)?
             .checked_add(PRICE_SCALE - 1)
             .ok_or(VaultError::MathOverflow)?
@@ -1107,7 +1112,7 @@ impl ClearExitVaultContract {
             settler,
             rwa_out: rwa_amount,
             usdc_in: usdc_required,
-            oracle_price: safe_price.median_price,
+            oracle_price,
             timestamp: env.ledger().timestamp(),
         }
         .publish(&env);
@@ -1350,23 +1355,29 @@ impl ClearExitVaultContract {
         if rwa_amount <= 0 {
             return Err(VaultError::InvalidAmount);
         }
-        let guard_addr = Self::get_oracle_guard(&env)?;
-        let safe_price = OracleGuardClient::new(&env, &guard_addr).get_safe_price();
+        let Ok(oracle_price) = Self::oracle_price(&env) else {
+            // No safe price is an answer, not a failure: nothing can be redeemed right now.
+            return Ok(RedeemPreview {
+                rwa_in: rwa_amount,
+                oracle_price: 0,
+                gross_usdc: 0,
+                fee_usdc: 0,
+                net_usdc: 0,
+                available_usdc: 0,
+                executable: false,
+            });
+        };
         let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
         let (gross_usdc, fee_usdc, net_usdc) =
-            Self::compute_redemption_amounts(rwa_amount, safe_price.median_price, fee_bps)?;
+            Self::compute_redemption_amounts(rwa_amount, oracle_price, fee_bps)?;
 
         let vault = env.current_contract_address();
         let booked_usdc = Self::booked_usdc(&env);
         let actual_usdc = self_balance(&env, &Self::get_usdc_token(&env)?, &vault);
         let actual_rwa = self_balance(&env, &Self::get_rwa_token(&env)?, &vault);
         let (pool_rwa, _) = Self::split_rwa(&env, actual_rwa)?;
-        let available_usdc = Self::redeemable_usdc(
-            &env,
-            booked_usdc.min(actual_usdc),
-            pool_rwa,
-            safe_price.median_price,
-        )?;
+        let available_usdc =
+            Self::redeemable_usdc(&env, booked_usdc.min(actual_usdc), pool_rwa, oracle_price)?;
         // A clawback nobody has reconciled yet may quarantine the vault on the next call.
         let books_match = actual_usdc >= booked_usdc
             && actual_rwa >= Self::booked_rwa(&env) + Self::amount(&env, &DataKey::EscrowRwa);
@@ -1377,7 +1388,7 @@ impl ClearExitVaultContract {
 
         Ok(RedeemPreview {
             rwa_in: rwa_amount,
-            oracle_price: safe_price.median_price,
+            oracle_price,
             gross_usdc,
             fee_usdc,
             net_usdc,

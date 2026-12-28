@@ -26,6 +26,7 @@ const KEYS = process.env.CLEAREXIT_KEYS || join(homedir(), '.clearexit-keys/test
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
 const ONE = 10_000_000n;
 const DAY = 86_400;
+const MAX_FEE = '1000000'; // a bid of 0.1 test XLM, so a busy Testnet does not stall the run
 const MUXED_ID = 42001;
 const ROLES = ['admin', 'updater', 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
 
@@ -72,7 +73,7 @@ async function fund(kp) {
 
 async function submit(label, signer, operation, note) {
   const source = await server.getAccount(signer.publicKey());
-  const built = new TransactionBuilder(source, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
+  const built = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: PASSPHRASE })
     .addOperation(operation)
     .setTimeout(120)
     .build();
@@ -243,7 +244,7 @@ console.log('== Scenario 3: one feed is manipulated');
 const s3 = [];
 await attest(s3, 's3_push_manipulated_feed_a', 'feed_a', 11_988_750, 'feed_a pushed 15% up');
 await run(s3, 's3_evaluate_and_trip', 'demo', C.oracle_guard, 'evaluate_and_trip', [], 'anyone can trip the breaker');
-const breakerError = await refusal(V, 'redeem', redeemArgs(1_000n), 5);
+const breakerError = await refusal(V, 'redeem', redeemArgs(1_000n), 20);
 await attest(s3, 's3_restore_feed_a', 'feed_a', 10_425_000, 'feed_a restored');
 await run(s3, 's3_reset_circuit_breaker', 'admin', C.oracle_guard, 'reset_circuit_breaker', [], 'reset is refused unless the feeds agree again');
 
@@ -321,7 +322,7 @@ const manifest = {
         submitted_on_chain: false,
         call: 'clearexit_vault::redeem(holder, 10000000000, 0)',
         error: breakerError,
-        error_meaning: 'OracleError::CircuitBreakerActive',
+        error_meaning: 'VaultError::OracleUnavailable',
       },
     },
     scenario_4_issuer_clawback_reconciliation_lp_exit: {

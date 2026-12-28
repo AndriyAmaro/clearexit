@@ -362,3 +362,18 @@ fn invariant_4_every_unit_has_an_owner_under_freezes_clawbacks_and_claims() {
         );
     }
 }
+
+#[test]
+fn an_lp_idle_past_its_storage_ttl_still_owns_its_shares() {
+    use soroban_sdk::testutils::Ledger as _;
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    let lp = Address::generate(&env);
+    h.mint_usdc(&lp, 10_000 * ONE);
+    let shares = h.vault().deposit_usdc(&lp, &(10_000 * ONE));
+    env.ledger().with_mut(|li| {
+        li.sequence_number += 31 * 17_280;
+        li.timestamp += 31 * 86_400;
+    });
+    assert_eq!(h.vault().withdraw_usdc(&lp, &shares), 10_000 * ONE);
+}
