@@ -1,0 +1,171 @@
+{
+  "network": "testnet",
+  "settlement_asset": "native XLM SAC",
+  "sac": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "accounts": {
+    "admin": "GAPTL27SKZX2FUXSU7LIAEXOWR3ZX5VTGN4AN2QWDD6JGAMPWUFS3KYA",
+    "updater": "GBFDRK3RSZBIEPX533WMUPJWS2DJV3YL6CTL7GKK3REJECGEEIFSMLHY",
+    "lp1": "GAHZZXKE4EOMT4RNGE7IE6SFFHRCQE3MAYQ4FHYJH36NZ3AYULSLAJ6J",
+    "holder": "GAJH7Q5OXCDPUFF3PWFXKTPBRING5C7ZUVS36ELYPNIGIMNWNQC3C43Y"
+  },
+  "contracts": {
+    "feed_a": "CDQW4JDTSOMHNQZRTJBTHELTOXNQIZ2U5CH6I35MA66BIDRRZDKJNHV5",
+    "feed_b": "CCEGW36ROIHBGO6TQ2KID7OSYZLTMTZ7H5SN5DVM5KIFSEXK2L4Q4PUI",
+    "feed_c": "CCVVUNTEWXHXEL3GFZX6K6I6KP37J6WZ4H7K5O2YZTGKEIHXWJXL5JHB",
+    "tTBILL": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+    "oracle_guard": "CCPUD55VTJ3E53C54UYYL2JYVIPHHVSUWW3ZB6GETJHDY7HS7QXZZBG3",
+    "clearexit_vault_sac": "CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR"
+  },
+  "txs": [
+    {
+      "label": "create_feed_a_sac",
+      "hash": "26954bdacfa75a4a09b97b145b7fdf9fc7f25e08226c41a1bd2787973b485b19",
+      "contract": "CDQW4JDTSOMHNQZRTJBTHELTOXNQIZ2U5CH6I35MA66BIDRRZDKJNHV5"
+    },
+    {
+      "label": "create_feed_b_sac",
+      "hash": "e8c5542ebf8441664d6243a78e8434ea26c78927f8dfe83e8e05434bd1b17802",
+      "contract": "CCEGW36ROIHBGO6TQ2KID7OSYZLTMTZ7H5SN5DVM5KIFSEXK2L4Q4PUI"
+    },
+    {
+      "label": "create_feed_c_sac",
+      "hash": "3f3cab1ff2fd9960bac7934995f5f28dc852d05d42b3458f76fe3a0fa35e39c8",
+      "contract": "CCVVUNTEWXHXEL3GFZX6K6I6KP37J6WZ4H7K5O2YZTGKEIHXWJXL5JHB"
+    },
+    {
+      "label": "create_tbill_sac",
+      "hash": "c6ebeecac2bb6db76cd88c9eef0f241cbe8b1c5cbf5451191bac64a216c43601",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2"
+    },
+    {
+      "label": "create_guard_sac",
+      "hash": "61332bf7c7952843e61e3e40597a588e5308b573245af2b3760361d719553dec",
+      "contract": "CCPUD55VTJ3E53C54UYYL2JYVIPHHVSUWW3ZB6GETJHDY7HS7QXZZBG3"
+    },
+    {
+      "label": "create_vault_sac",
+      "hash": "cd86ba4a289d8dddcd9d895f132471292296441f3af37684779bd52f016b5814",
+      "contract": "CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR"
+    },
+    {
+      "label": "init_feed_a",
+      "hash": "6719c30926de7affb25c1e2d60548a0cc830178f33faaf46f11ab675c6445a58",
+      "contract": "CDQW4JDTSOMHNQZRTJBTHELTOXNQIZ2U5CH6I35MA66BIDRRZDKJNHV5",
+      "method": "initialize"
+    },
+    {
+      "label": "init_feed_b",
+      "hash": "7b0e3e2fd3aa9c5fdaa2247c41364baedd37869078023dc7b4a2a052a7735b6b",
+      "contract": "CCEGW36ROIHBGO6TQ2KID7OSYZLTMTZ7H5SN5DVM5KIFSEXK2L4Q4PUI",
+      "method": "initialize"
+    },
+    {
+      "label": "init_feed_c",
+      "hash": "6b265b47162567beca73775beefb91ac2fb272c616aa5ed815c7cc852fb9b206",
+      "contract": "CCVVUNTEWXHXEL3GFZX6K6I6KP37J6WZ4H7K5O2YZTGKEIHXWJXL5JHB",
+      "method": "initialize"
+    },
+    {
+      "label": "init_tbill",
+      "hash": "f4d73ac66355ab87b2622385714287219aec1ff20de1b8bfc8fa8f26e27957e3",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "initialize"
+    },
+    {
+      "label": "price_a",
+      "hash": "7de0fb64149774af3c8dbf14462d75fe7b28673c6a27f1f2eff6f96da8e6f8b5",
+      "contract": "CDQW4JDTSOMHNQZRTJBTHELTOXNQIZ2U5CH6I35MA66BIDRRZDKJNHV5",
+      "method": "set_price"
+    },
+    {
+      "label": "price_b",
+      "hash": "0918e477f2e325d0b7c72f5a2a8b6c214cfa1842ce71633e5d1c6fb1dd2fc10e",
+      "contract": "CCEGW36ROIHBGO6TQ2KID7OSYZLTMTZ7H5SN5DVM5KIFSEXK2L4Q4PUI",
+      "method": "set_price"
+    },
+    {
+      "label": "price_c",
+      "hash": "123ce794d7a88fb6d46dea7bd6dad69b5521446d51f8c75c36872b91bcba2743",
+      "contract": "CCVVUNTEWXHXEL3GFZX6K6I6KP37J6WZ4H7K5O2YZTGKEIHXWJXL5JHB",
+      "method": "set_price"
+    },
+    {
+      "label": "init_guard",
+      "hash": "9b608e08c9e91c442829f9f0e72591fe0daec77619493d9f4dfb27d7e97c49c1",
+      "contract": "CCPUD55VTJ3E53C54UYYL2JYVIPHHVSUWW3ZB6GETJHDY7HS7QXZZBG3",
+      "method": "initialize"
+    },
+    {
+      "label": "init_vault_sac",
+      "hash": "452e3ba8e2ebee3298e5bee917e8dd7b26ab3b3b44eaec1a4be374731a242b89",
+      "contract": "CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR",
+      "method": "initialize"
+    },
+    {
+      "label": "allowlist_CA22ND",
+      "hash": "f32265585a642169bf939a33781b362d5b1efd2e3e03dc98225f35e59a76b290",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "set_allowlisted"
+    },
+    {
+      "label": "allowlist_GAJH7Q",
+      "hash": "f637e2a686cf522285fd46b959b2501d04c410e4f683c2d72961b2a8a62b8f0b",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "set_allowlisted"
+    },
+    {
+      "label": "allowlist_GAHZZX",
+      "hash": "ba29347fa2170226f2873d165f52240000035278c2c985be5325a67f4ebf3781",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "set_allowlisted"
+    },
+    {
+      "label": "sac_approve_lp1",
+      "hash": "9a73fdc94a9bd79066a9cf5b015e87d7e6b8b6d8c430d48997b6488e847bff4e",
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "method": "approve"
+    },
+    {
+      "label": "sac_deposit_lp1",
+      "hash": "c7960925be18a3edbe55e866b2716510c20460e0710875f274ba8ea47b2341b9",
+      "contract": "CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR",
+      "method": "deposit_usdc"
+    },
+    {
+      "label": "sac_mint_holder",
+      "hash": "3d55915374421026b57912bdd7a1a27561a692b22771b2ed942857216f3df2c4",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "mint"
+    },
+    {
+      "label": "sac_approve_holder",
+      "hash": "7d2d8412f9f985bca8e2cf054d264cc58beea169327f3b15c7ab5f41fb102411",
+      "contract": "CAGTZFAREP6YULTKAQRWIBTQUTLSKQV77LUGW6ODXV6QH5XPLSXWNFD2",
+      "method": "approve"
+    },
+    {
+      "label": "sac_balance_before",
+      "hash": "simulation",
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "method": "balance"
+    },
+    {
+      "label": "sac_redeem_xlm",
+      "hash": "d6262949b73691614e656740a3d80bedaedad1948148309604d0fd4397e41cb8",
+      "contract": "CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR",
+      "method": "redeem"
+    },
+    {
+      "label": "sac_balance_after",
+      "hash": "simulation",
+      "contract": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "method": "balance"
+    }
+  ],
+  "result": {
+    "lp_deposit_xlm": "5000",
+    "redeemed_tbill": "1000",
+    "holder_xlm_before": "99999896151",
+    "holder_xlm_after": "110398791231"
+  }
+}

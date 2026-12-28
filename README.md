@@ -57,6 +57,15 @@ Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBA
 
 Against the alternatives a judge will compare: a naive vault bricks on the first clawback; an oracle-only integration prices the exit but provides no liquidity and no clawback accounting; a centralized weekend desk is a promise, not a contract. ClearExit is the three missing layers in one system, each with an on-chain receipt.
 
+## Real Protocol SAC Proof (Second Deployment, 2026-12-28)
+
+The main deployment above uses two test tokens so clawback can be exercised deterministically. To prove the production swap, a second, complete ClearExit stack was deployed with the settlement leg wired to the **real native XLM Stellar Asset Contract** (`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`, the protocol-deployed SAC, not a contract of ours). Same WASM hashes, same vault code, no changes. Full manifest in [`deployment/sac-proof.json`](deployment/sac-proof.json), vault [`CA22ND45…BRITPNR`](https://stellar.expert/explorer/testnet/contract/CA22ND45D5Q7YXFA4DR4U2SVBQFU6HCKDWTDGVLKR2YJVOQNSBRITPNR):
+
+- LP approved and deposited **5,000 native XLM through the real SAC** into the vault: tx [`c7960925…2341b9`](https://stellar.expert/explorer/testnet/tx/c7960925be18a3edbe55e866b2716510c20460e0710875f274ba8ea47b2341b9), 5,000 vault shares minted.
+- Holder redeemed **1,000 tTBILL and was paid 1,039.89375 native XLM by the SAC**: tx [`d6262949…e41cb8`](https://stellar.expert/explorer/testnet/tx/d6262949b73691614e656740a3d80bedaedad1948148309604d0fd4397e41cb8). Holder XLM balance moved 9,999.9896151 → 11,039.8791231 (net of the transaction fee), exactly the guarded median price minus the 25 bps LP fee.
+
+What this proves and what it does not: the vault is token-agnostic and settles through a real protocol SAC today; the RWA leg in this proof is still our regulated test token, because a real issuer's allowlisted SAC requires that issuer's onboarding. Both statements are checkable in the manifest.
+
 ## Judge Verification Checklist
 
 Every claim below is verifiable on live Stellar Testnet right now — via the [Live Web Demo](https://andriyamaro.github.io/clearexit/), `python3 tools/check.py`, or the links below:
