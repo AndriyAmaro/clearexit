@@ -13,6 +13,17 @@ interface Props {
 
 const PRESETS = [1000, 3000, 5000, 25000];
 
+// The pain this product cures, stated with today's calendar: the fund's own
+// redemption window is T+1 on weekdays, so the earliest fund settlement moves
+// with the day of the week. ClearExit settles in the next ledger, every day.
+function fundWindowNote(now = new Date()): string {
+  const day = now.getDay(); // 0 Sunday, 6 Saturday
+  if (day === 6) return 'Today is Saturday: the fund window is closed until Monday, then T+1 from there.';
+  if (day === 0) return 'Today is Sunday: the fund window opens Monday, then T+1 from there.';
+  if (day === 5) return 'Today is Friday: a redemption after the fund cutoff settles Tuesday at the earliest (T+1 over the weekend).';
+  return 'Today is a weekday: the fund window settles T+1, tomorrow at the earliest.';
+}
+
 export function RedemptionSimulator({ vaultState }: Props) {
   const [amountInput, setAmountInput] = useState('3000');
   const [muxedIdInput, setMuxedIdInput] = useState('42001');
@@ -221,6 +232,16 @@ export function RedemptionSimulator({ vaultState }: Props) {
                   </span>
                 </div>
               )}
+              <div className="quote-row">
+                <span style={{ color: 'var(--text-muted)' }}>Settlement Speed (the margin-call test)</span>
+                <span style={{ textAlign: 'right', maxWidth: '62%' }}>
+                  <span className="mono" style={{ color: '#34d399', fontWeight: 600 }}>
+                    ClearExit: next ledger (~5 seconds), any day
+                  </span>
+                  <br />
+                  <span style={{ fontSize: '0.76rem' }}>{fundWindowNote()}</span>
+                </span>
+              </div>
               <div className="quote-row">
                 <span style={{ color: 'var(--text-muted)' }}>CAP-84 Settlement Tag</span>
                 <span className="mono" style={{ color: '#7dd3fc' }}>

@@ -102,12 +102,12 @@ export function App() {
       <main className="container">
         <div className="hero">
           <div>
-            <h1>Institutional RWA Liquidity Without Clawback Lockups</h1>
+            <h1>Exit tokenized Treasuries on a Saturday. Settle before the margin call, not after Monday.</h1>
             <p>
-              Tokenized Treasuries settle T+1 weekdays while stablecoins move 24/7 — and Stellar&apos;s native{' '}
-              <span className="mono">AUTH_CLAWBACK_ENABLED</span> bricks naive DeFi vaults on issuer clawbacks.
-              ClearExit combines mixed-decimal SEP-40 median circuit breakers, Protocol 30 CAP-84 muxed routing, and
-              non-brickable clawback reconciliation.
+              The fund&apos;s own window settles T+1 on weekdays. ClearExit settles in the next Stellar ledger, at a
+              3-feed SEP-40 median price with a latching circuit breaker, to a custodian&apos;s omnibus account over
+              Protocol 30 CAP-84. And when the issuer claws tokens back, LP exits stay open: that is proven on-chain
+              below, not promised.
             </p>
           </div>
           <button
