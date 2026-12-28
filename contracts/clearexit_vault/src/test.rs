@@ -1,19 +1,42 @@
 use super::*;
-use clearexit_oracle_guard::{
-    Asset as GuardAsset, OracleError, OracleGuardContract, OracleGuardContractClient,
-    REASON_DEVIATION_EXCEEDED, REASON_MANUAL_TRIP, REASON_STALE_OR_INSUFFICIENT,
-};
-use clearexit_price_feed::{
-    Asset as FeedAsset, FeedError, PriceFeedContract, PriceFeedContractClient,
-};
-use clearexit_regulated_token::{RegulatedTokenContract, RegulatedTokenContractClient, TokenError};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+extern crate std;
+
+use clearexit_oracle_guard::{Asset as GuardAsset, OracleGuardContract, OracleGuardContractClient};
+use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContract, PriceFeedContractClient};
 use soroban_sdk::{
-    testutils::{Address as _, Ledger, MuxedAddress as _},
-    Address, Env, MuxedAddress, String, Symbol, Vec,
+    testutils::{Address as _, IssuerFlags, Ledger, MuxedAddress as _},
+    token::{StellarAssetClient, TokenClient},
+    Address, Env, MuxedAddress, Symbol, Vec,
 };
 
 pub const ONE: i128 = 10_000_000; // 1.0000000 (7 decimals)
 pub const PRICE_100: i128 = 1_000_000_000; // $100.00 (7 decimals)
+
+/// A classic asset as its issuer and its holders see it.
+pub struct TestAsset<'a>(StellarAssetClient<'a>, TokenClient<'a>);
+
+impl TestAsset<'_> {
+    pub fn mint(&self, to: &Address, amount: &i128) {
+        self.0.mint(to, amount);
+    }
+    pub fn clawback(&self, from: &Address, amount: &i128) {
+        self.0.clawback(from, amount);
+    }
+    pub fn set_allowlisted(&self, holder: &Address, allowed: &bool) {
+        self.0.set_authorized(holder, allowed);
+    }
+    pub fn set_frozen(&self, holder: &Address, frozen: &bool) {
+        self.0.set_authorized(holder, &!frozen);
+    }
+    pub fn balance(&self, holder: &Address) -> i128 {
+        self.1.balance(holder)
+    }
+    pub fn transfer(&self, from: &Address, to: &Address, amount: &i128) {
+        self.1.transfer(from, to, amount);
+    }
+}
 
 pub struct Harness<'a> {
     pub env: &'a Env,
@@ -39,46 +62,30 @@ impl<'a> Harness<'a> {
         let admin = Address::generate(env);
         let updater = Address::generate(env);
 
-        let rwa_addr = env.register(RegulatedTokenContract, ());
-        let usdc_addr = env.register(RegulatedTokenContract, ());
-        let feed1_addr = env.register(PriceFeedContract, ());
-        let feed2_addr = env.register(PriceFeedContract, ());
-        let feed3_addr = env.register(PriceFeedContract, ());
-        let guard_addr = env.register(OracleGuardContract, ());
-        let vault_addr = env.register(ClearExitVaultContract, ());
-
-        // Regulated RWA token: allowlist_required = true, clawback_enabled = true
-        let rwa = RegulatedTokenContractClient::new(env, &rwa_addr);
-        rwa.initialize(
-            &admin,
-            &7,
-            &String::from_str(env, "Tokenized US Treasury Bill"),
-            &String::from_str(env, "tTBILL"),
-            &true,
-            &true,
-            &(10_000 * ONE),
-        );
-
-        // Stablecoin token: allowlist_required = false, clawback_enabled = true (for USDC clawback stress tests)
-        let usdc = RegulatedTokenContractClient::new(env, &usdc_addr);
-        usdc.initialize(
-            &admin,
-            &7,
-            &String::from_str(env, "Test USD Coin"),
-            &String::from_str(env, "tUSDC"),
-            &false,
-            &true,
-            &(1_000_000 * ONE),
-        );
-
-        // Allowlist the vault to hold tTBILL
-        rwa.set_allowlisted(&vault_addr, &true);
+        // Both assets run on the network's own Stellar Asset Contract. The fund share carries the
+        // flags of a regulated asset: approval required, revocable, clawback enabled.
+        let rwa = env.register_stellar_asset_contract_v2(admin.clone());
+        for flag in [
+            IssuerFlags::RequiredFlag,
+            IssuerFlags::RevocableFlag,
+            IssuerFlags::ClawbackEnabledFlag,
+        ] {
+            rwa.issuer().set_flag(flag);
+        }
+        let usdc = env.register_stellar_asset_contract_v2(admin.clone());
+        usdc.issuer().set_flag(IssuerFlags::RevocableFlag);
+        usdc.issuer().set_flag(IssuerFlags::ClawbackEnabledFlag);
+        let (rwa_addr, usdc_addr) = (rwa.address(), usdc.address());
 
         // Initialize 3 independent SEP-40 price feeds with mixed decimals (7, 8, 14)
         let base_usd = FeedAsset::Other(Symbol::new(env, "USD"));
-        PriceFeedContractClient::new(env, &feed1_addr).initialize(&admin, &updater, &7, &base_usd);
-        PriceFeedContractClient::new(env, &feed2_addr).initialize(&admin, &updater, &8, &base_usd);
-        PriceFeedContractClient::new(env, &feed3_addr).initialize(&admin, &updater, &14, &base_usd);
+        let feed = |decimals: u32| {
+            env.register(
+                PriceFeedContract,
+                (admin.clone(), updater.clone(), decimals, base_usd.clone()),
+            )
+        };
+        let (feed1_addr, feed2_addr, feed3_addr) = (feed(7), feed(8), feed(14));
 
         let now = env.ledger().timestamp();
         let asset_feed = FeedAsset::Stellar(rwa_addr.clone());
@@ -109,25 +116,28 @@ impl<'a> Harness<'a> {
         feeds.push_back(feed2_addr.clone());
         feeds.push_back(feed3_addr.clone());
 
-        OracleGuardContractClient::new(env, &guard_addr).initialize(
+        let guard_addr = env.register(
+            OracleGuardContract,
+            (
+                admin.clone(),
+                GuardAsset::Stellar(rwa_addr.clone()),
+                feeds,
+                2_u32,     // quorum 2 of 3
+                300_u64,   // max_age_sec = 5 minutes
+                100_u32,   // max_deviation_bps = 1.00%
+                5_000_u32, // max_daily_move_bps: tested in the guard's own crate
+            ),
+        );
+        // 0.30% fee, 5% quarantine threshold, no reserve floor
+        let vault_addr = deploy_vault(
+            env,
             &admin,
-            &GuardAsset::Stellar(rwa_addr.clone()),
-            &feeds,
-            &2,   // quorum 2 of 3
-            &300, // max_age_sec = 5 minutes
-            &100, // max_deviation_bps = 1.00%
+            (&rwa_addr, &usdc_addr, &guard_addr),
+            (30, 500, 0),
         );
 
-        ClearExitVaultContractClient::new(env, &vault_addr).initialize(
-            &admin,
-            &rwa_addr,
-            &usdc_addr,
-            &guard_addr,
-            &30,    // 0.30% redemption fee
-            &500,   // 5.00% clawback quarantine threshold
-            &0,     // min_liquidity_bps = 0%
-            &3_600, // 1 hour governance timelock
-        );
+        // A regulated issuer approves its holders, and the vault is one of them.
+        StellarAssetClient::new(env, &rwa_addr).set_authorized(&vault_addr, &true);
 
         Self {
             env,
@@ -143,12 +153,19 @@ impl<'a> Harness<'a> {
         }
     }
 
-    pub fn rwa(&self) -> RegulatedTokenContractClient<'a> {
-        RegulatedTokenContractClient::new(self.env, &self.rwa_addr)
+    fn asset(&self, addr: &Address) -> TestAsset<'a> {
+        TestAsset(
+            StellarAssetClient::new(self.env, addr),
+            TokenClient::new(self.env, addr),
+        )
     }
 
-    pub fn usdc(&self) -> RegulatedTokenContractClient<'a> {
-        RegulatedTokenContractClient::new(self.env, &self.usdc_addr)
+    pub fn rwa(&self) -> TestAsset<'a> {
+        self.asset(&self.rwa_addr)
+    }
+
+    pub fn usdc(&self) -> TestAsset<'a> {
+        self.asset(&self.usdc_addr)
     }
 
     pub fn feed1(&self) -> PriceFeedContractClient<'a> {
@@ -194,349 +211,26 @@ impl<'a> Harness<'a> {
     }
 }
 
-// ============================================================================
-// 1. SEP-40 Price Feed Tests
-// ============================================================================
-
-#[test]
-fn test_price_feed_sep40_interface_and_auth() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-
-    assert_eq!(h.feed1().decimals(), 7);
-    assert_eq!(h.feed2().decimals(), 8);
-    assert_eq!(h.feed3().decimals(), 14);
-    assert_eq!(h.feed1().assets().len(), 1);
-    assert_eq!(h.feed1().base(), FeedAsset::Other(Symbol::new(&env, "USD")));
-
-    let pd = h.feed1().lastprice(&asset).unwrap();
-    assert_eq!(pd.price, 1_000_000_000);
-
-    // Unauthorized caller cannot update price
-    let rando = Address::generate(&env);
-    let res = h
-        .feed1()
-        .try_set_price(&rando, &asset, &1_000_000_000, &env.ledger().timestamp());
-    assert_eq!(res, Err(Ok(FeedError::Unauthorized)));
-
-    // Non-positive price rejected
-    let res = h
-        .feed1()
-        .try_set_price(&h.updater, &asset, &0, &env.ledger().timestamp());
-    assert_eq!(res, Err(Ok(FeedError::InvalidPrice)));
-}
-
-#[test]
-fn test_price_feed_reinit_and_invalid_decimals_rejected() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let base = FeedAsset::Other(Symbol::new(&env, "USD"));
-
-    assert_eq!(
-        h.feed1().try_initialize(&h.admin, &h.updater, &7, &base),
-        Err(Ok(FeedError::AlreadyInitialized))
-    );
-
-    let fresh_feed = env.register(PriceFeedContract, ());
-    let client = PriceFeedContractClient::new(&env, &fresh_feed);
-    assert_eq!(
-        client.try_initialize(&h.admin, &h.updater, &19, &base),
-        Err(Ok(FeedError::InvalidDecimals))
-    );
-}
-
-// ============================================================================
-// 2. Multi-Oracle Guard & Circuit Breaker Tests
-// ============================================================================
-
-#[test]
-fn test_oracle_guard_mixed_decimal_median_3_of_3() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    // Feeds: $100.00 (7 dec), $100.10 (8 dec), $100.20 (14 dec)
-    let safe = h.guard().get_safe_price();
-    assert_eq!(safe.median_price, 1_001_000_000); // $100.10
-    assert_eq!(safe.min_price, 1_000_000_000);
-    assert_eq!(safe.max_price, 1_002_000_000);
-    assert_eq!(safe.fresh_feeds, 3);
-    assert_eq!(safe.total_feeds, 3);
-    assert!(safe.spread_bps <= 20); // ~0.20%
-}
-
-#[test]
-fn test_oracle_guard_2_of_3_quorum_when_one_feed_stale() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    // Advance time by 350s (past 300s max_age_sec) and refresh only feed1 and feed2
-    let new_ts = env.ledger().timestamp() + 350;
-    env.ledger().with_mut(|li| li.timestamp = new_ts);
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-    h.feed1()
-        .set_price(&h.updater, &asset, &1_000_000_000, &new_ts);
-    h.feed2()
-        .set_price(&h.updater, &asset, &10_020_000_000, &new_ts); // $100.20
-
-    let safe = h.guard().get_safe_price();
-    assert_eq!(safe.fresh_feeds, 2);
-    assert_eq!(safe.median_price, 1_001_000_000); // average of 100.00 and 100.20
-}
-
-#[test]
-fn test_oracle_guard_rejects_stale_below_quorum_and_trips_breaker() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    // Advance time by 400s -> all 3 feeds stale
-    env.ledger().with_mut(|li| li.timestamp += 400);
-    assert_eq!(
-        h.guard().try_get_safe_price(),
-        Err(Ok(OracleError::StaleOrInsufficientFeeds))
-    );
-
-    // Permissionless keeper latches the circuit breaker
-    assert!(h.guard().evaluate_and_trip());
-    let cfg = h.guard().get_config();
-    assert!(cfg.circuit_breaker_tripped);
-    assert_eq!(cfg.trip_reason, REASON_STALE_OR_INSUFFICIENT);
-
-    // Even after refreshing feeds, breaker stays latched until admin resets
-    let now = env.ledger().timestamp();
-    h.set_all_prices(PRICE_100, now);
-    assert_eq!(
-        h.guard().try_get_safe_price(),
-        Err(Ok(OracleError::CircuitBreakerActive))
-    );
-
-    // Admin resets circuit breaker now that feeds are healthy
-    let safe = h.guard().reset_circuit_breaker();
-    assert_eq!(safe.median_price, PRICE_100);
-    assert!(!h.guard().get_config().circuit_breaker_tripped);
-}
-
-#[test]
-fn test_oracle_guard_rejects_15pct_manipulation_and_blocks_reset_while_attacked() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let now = env.ledger().timestamp();
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-
-    // Attack feed3 with +15% manipulated price ($115.00 in 14 decimals)
-    h.feed3()
-        .set_price(&h.updater, &asset, &11_500_000_000_000_000, &now);
-
-    assert_eq!(
-        h.guard().try_get_safe_price(),
-        Err(Ok(OracleError::OracleDeviationExceeded))
-    );
-
-    // Latch circuit breaker
-    assert!(h.guard().evaluate_and_trip());
-    assert_eq!(
-        h.guard().get_config().trip_reason,
-        REASON_DEVIATION_EXCEEDED
-    );
-
-    // Admin CANNOT reset breaker while feed3 is still attacked
-    assert_eq!(
-        h.guard().try_reset_circuit_breaker(),
-        Err(Ok(OracleError::OracleDeviationExceeded))
-    );
-
-    // Restore feed3 to $100.15 -> admin reset succeeds
-    h.feed3()
-        .set_price(&h.updater, &asset, &10_015_000_000_000_000, &now);
-    let safe = h.guard().reset_circuit_breaker();
-    assert_eq!(safe.median_price, 1_001_000_000);
-}
-
-#[test]
-fn test_oracle_guard_manual_trip_and_two_step_admin_transfer() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    h.guard().manual_trip();
-    assert!(h.guard().get_config().circuit_breaker_tripped);
-    assert_eq!(h.guard().get_config().trip_reason, REASON_MANUAL_TRIP);
-
-    let new_admin = Address::generate(&env);
-    h.guard().propose_admin(&new_admin);
-    assert_eq!(
-        h.guard().get_config().pending_admin,
-        Some(new_admin.clone())
-    );
-    h.guard().accept_admin();
-    assert_eq!(h.guard().get_config().admin, new_admin);
-    assert_eq!(h.guard().get_config().pending_admin, None);
-}
-
-#[test]
-fn test_oracle_guard_invalid_init_configs() {
-    let env = Env::default();
-    env.mock_all_auths();
-    let admin = Address::generate(&env);
-    let token = Address::generate(&env);
-    let guard_id = env.register(OracleGuardContract, ());
-    let guard = OracleGuardContractClient::new(&env, &guard_id);
-    let empty: Vec<Address> = Vec::new(&env);
-
-    assert_eq!(
-        guard.try_initialize(
-            &admin,
-            &GuardAsset::Stellar(token.clone()),
-            &empty,
-            &1,
-            &300,
-            &100
+/// tokens: RWA, USDC, oracle guard. params: fee, quarantine threshold, reserve floor, in bps.
+pub fn deploy_vault(
+    env: &Env,
+    admin: &Address,
+    (rwa, usdc, guard): (&Address, &Address, &Address),
+    (fee, quarantine, floor): (u32, u32, u32),
+) -> Address {
+    env.register(
+        ClearExitVaultContract,
+        (
+            admin.clone(),
+            rwa.clone(),
+            usdc.clone(),
+            guard.clone(),
+            fee,
+            quarantine,
+            floor,
+            3_600_u64, // 1 hour governance timelock
         ),
-        Err(Ok(OracleError::InvalidConfig))
-    );
-
-    let mut one_feed = Vec::new(&env);
-    one_feed.push_back(Address::generate(&env));
-    // quorum > feeds
-    assert_eq!(
-        guard.try_initialize(
-            &admin,
-            &GuardAsset::Stellar(token.clone()),
-            &one_feed,
-            &2,
-            &300,
-            &100
-        ),
-        Err(Ok(OracleError::InvalidConfig))
-    );
-    // deviation > 5000 bps
-    assert_eq!(
-        guard.try_initialize(
-            &admin,
-            &GuardAsset::Stellar(token),
-            &one_feed,
-            &1,
-            &300,
-            &5001
-        ),
-        Err(Ok(OracleError::InvalidConfig))
-    );
-}
-
-// ============================================================================
-// 3. Regulated Token (SEP-41 + Allowlist + Freeze + Clawback) Tests
-// ============================================================================
-
-#[test]
-fn test_regulated_token_allowlist_and_freeze_enforcement() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    let alice = Address::generate(&env);
-    let bob = Address::generate(&env);
-
-    // Non-allowlisted mint fails
-    assert_eq!(
-        h.rwa().try_mint(&alice, &(10 * ONE)),
-        Err(Ok(TokenError::NotAllowlisted))
-    );
-
-    // Allowlist alice, mint succeeds, transfer to non-allowlisted bob fails
-    h.rwa().set_allowlisted(&alice, &true);
-    h.rwa().mint(&alice, &(10 * ONE));
-    assert_eq!(
-        h.rwa().try_transfer(&alice, &bob, &(5 * ONE)),
-        Err(Ok(TokenError::NotAllowlisted))
-    );
-
-    // Allowlist bob -> transfer succeeds
-    h.rwa().set_allowlisted(&bob, &true);
-    h.rwa().transfer(&alice, &bob, &(4 * ONE));
-    assert_eq!(h.rwa().balance(&alice), 6 * ONE);
-    assert_eq!(h.rwa().balance(&bob), 4 * ONE);
-
-    // Freeze alice -> transfer & burn fail
-    h.rwa().set_frozen(&alice, &true);
-    assert_eq!(
-        h.rwa().try_transfer(&alice, &bob, &ONE),
-        Err(Ok(TokenError::AccountFrozen))
-    );
-    assert_eq!(
-        h.rwa().try_burn(&alice, &ONE),
-        Err(Ok(TokenError::AccountFrozen))
-    );
-
-    // Issuer clawback STILL works on a frozen account (real Stellar semantics)
-    h.rwa().clawback(&alice, &(2 * ONE));
-    assert_eq!(h.rwa().balance(&alice), 4 * ONE);
-    assert_eq!(h.rwa().total_supply(), 8 * ONE);
-}
-
-#[test]
-fn test_regulated_token_allowance_expiration_and_faucet() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    let alice = Address::generate(&env);
-    let spender = Address::generate(&env);
-    let bob = Address::generate(&env);
-
-    // Faucet respects cap
-    h.usdc().faucet(&alice, &(500 * ONE));
-    assert_eq!(h.usdc().balance(&alice), 500 * ONE);
-    assert_eq!(
-        h.usdc().try_faucet(&alice, &(2_000_000 * ONE)),
-        Err(Ok(TokenError::FaucetCapExceeded))
-    );
-
-    // Approve & transfer_from
-    h.usdc().approve(&alice, &spender, &(200 * ONE), &150);
-    assert_eq!(h.usdc().allowance(&alice, &spender), 200 * ONE);
-    h.usdc().transfer_from(&spender, &alice, &bob, &(120 * ONE));
-    assert_eq!(h.usdc().allowance(&alice, &spender), 80 * ONE);
-    assert_eq!(h.usdc().balance(&bob), 120 * ONE);
-
-    // Approving with an already-expired ledger returns AllowanceExpired
-    assert_eq!(
-        h.usdc().try_approve(&alice, &spender, &(10 * ONE), &99),
-        Err(Ok(TokenError::AllowanceExpired))
-    );
-
-    // Advance ledger past expiration_ledger -> temporary storage entry evicted, allowance returns 0 and transfer_from fails
-    env.ledger().with_mut(|li| li.sequence_number = 151);
-    assert_eq!(h.usdc().allowance(&alice, &spender), 0);
-    assert!(h
-        .usdc()
-        .try_transfer_from(&spender, &alice, &bob, &ONE)
-        .is_err());
-}
-
-#[test]
-fn test_regulated_token_clawback_disabled_rejects() {
-    let env = Env::default();
-    env.mock_all_auths();
-    let admin = Address::generate(&env);
-    let alice = Address::generate(&env);
-    let tok_id = env.register(RegulatedTokenContract, ());
-    let tok = RegulatedTokenContractClient::new(&env, &tok_id);
-
-    tok.initialize(
-        &admin,
-        &7,
-        &String::from_str(&env, "Plain Token"),
-        &String::from_str(&env, "PLN"),
-        &false,
-        &false,
-        &0,
-    );
-    tok.mint(&alice, &(100 * ONE));
-    assert_eq!(
-        tok.try_clawback(&alice, &(10 * ONE)),
-        Err(Ok(TokenError::ClawbackDisabled))
-    );
-    assert_eq!(
-        tok.try_faucet(&alice, &(10 * ONE)),
-        Err(Ok(TokenError::FaucetDisabled))
-    );
+    )
 }
 
 // ============================================================================
@@ -1241,265 +935,20 @@ fn invariant_3_no_brick_under_50_random_clawback_scenarios() {
 // ============================================================================
 
 #[test]
-fn test_price_feed_set_updater_and_admin_view() {
+fn a_vault_with_bad_parameters_cannot_be_deployed() {
     let env = Env::default();
     let h = Harness::setup(&env);
-    assert_eq!(h.feed1().admin(), h.admin);
-
-    let new_updater = Address::generate(&env);
-    h.feed1().set_updater(&new_updater);
-
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-    // Old updater now rejected
-    assert_eq!(
-        h.feed1()
-            .try_set_price(&h.updater, &asset, &PRICE_100, &env.ledger().timestamp()),
-        Err(Ok(FeedError::Unauthorized))
-    );
-    // New updater succeeds
-    h.feed1().set_price(
-        &new_updater,
-        &asset,
-        &(PRICE_100 + 500),
-        &env.ledger().timestamp(),
-    );
-    assert_eq!(h.feed1().lastprice(&asset).unwrap().price, PRICE_100 + 500);
-}
-
-#[test]
-fn test_price_feed_negative_price_and_unknown_asset_returns_none() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let unknown = FeedAsset::Other(Symbol::new(&env, "GOLD"));
-    assert_eq!(h.feed1().lastprice(&unknown), None);
-    assert_eq!(
-        h.feed1()
-            .try_set_price(&h.admin, &unknown, &-100, &env.ledger().timestamp()),
-        Err(Ok(FeedError::InvalidPrice))
-    );
-}
-
-#[test]
-fn test_oracle_guard_future_timestamp_feed_ignored() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let now = env.ledger().timestamp();
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-
-    // Feed3 reports a future timestamp -> ignored as invalid, quorum 2 of 3 still passes via feed1 & feed2
-    h.feed3()
-        .set_price(&h.updater, &asset, &15_000_000_000_000_000, &(now + 60));
-    let safe = h.guard().get_safe_price();
-    assert_eq!(safe.fresh_feeds, 2);
-    assert_eq!(safe.median_price, 1_000_500_000);
-}
-
-#[test]
-fn test_oracle_guard_evaluate_and_trip_returns_false_when_healthy() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    assert!(!h.guard().evaluate_and_trip());
-    assert!(!h.guard().get_config().circuit_breaker_tripped);
-}
-
-#[test]
-fn test_oracle_guard_reinit_and_no_pending_admin_rejected() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let mut feeds = Vec::new(&env);
-    feeds.push_back(h.feed1_addr.clone());
-    assert_eq!(
-        h.guard().try_initialize(
-            &h.admin,
-            &GuardAsset::Stellar(h.rwa_addr.clone()),
-            &feeds,
-            &1,
-            &300,
-            &100
-        ),
-        Err(Ok(OracleError::AlreadyInitialized))
-    );
-    assert_eq!(
-        h.guard().try_accept_admin(),
-        Err(Ok(OracleError::NoPendingAdmin))
-    );
-}
-
-#[test]
-fn test_oracle_guard_exact_deviation_boundary_passes_and_1bps_over_fails() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let now = env.ledger().timestamp();
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-
-    // Feeds: $100.00, $100.50, $101.00 -> median = $100.50, spread = 1.00 / 100.50 = 99 bps <= 100 bps (passes!)
-    h.feed1()
-        .set_price(&h.updater, &asset, &1_000_000_000, &now);
-    h.feed2()
-        .set_price(&h.updater, &asset, &10_050_000_000, &now);
-    h.feed3()
-        .set_price(&h.updater, &asset, &10_100_000_000_000_000, &now);
-    let safe = h.guard().get_safe_price();
-    assert!(safe.spread_bps <= 100);
-
-    // Push feed3 to $101.10 -> spread = 1.10 / 100.50 = 109 bps > 100 bps (fails!)
-    h.feed3()
-        .set_price(&h.updater, &asset, &10_110_000_000_000_000, &now);
-    assert_eq!(
-        h.guard().try_get_safe_price(),
-        Err(Ok(OracleError::OracleDeviationExceeded))
-    );
-}
-
-#[test]
-fn test_regulated_token_metadata_flags_and_burn_from() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    assert_eq!(h.rwa().decimals(), 7);
-    assert_eq!(h.rwa().symbol(), String::from_str(&env, "tTBILL"));
-    assert_eq!(
-        h.rwa().name(),
-        String::from_str(&env, "Tokenized US Treasury Bill")
-    );
-    let flags = h.rwa().asset_flags();
-    assert!(flags.allowlist_required);
-    assert!(flags.clawback_enabled);
-    assert_eq!(flags.faucet_cap, 10_000 * ONE);
-
-    let alice = Address::generate(&env);
-    let spender = Address::generate(&env);
-    h.allowlist_and_mint_rwa(&alice, 100 * ONE);
-    h.rwa().approve(&alice, &spender, &(40 * ONE), &200);
-    h.rwa().burn_from(&spender, &alice, &(25 * ONE));
-    assert_eq!(h.rwa().balance(&alice), 75 * ONE);
-    assert_eq!(h.rwa().allowance(&alice, &spender), 15 * ONE);
-    assert_eq!(h.rwa().total_supply(), 75 * ONE);
-}
-
-#[test]
-fn test_regulated_token_zero_transfer_and_insufficient_balance_errors() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let alice = Address::generate(&env);
-    let bob = Address::generate(&env);
-    h.mint_usdc(&alice, 10 * ONE);
-
-    // Zero transfer succeeds as no-op
-    h.usdc().transfer(&alice, &bob, &0);
-    assert_eq!(h.usdc().balance(&bob), 0);
-
-    // Negative transfer rejected
-    assert_eq!(
-        h.usdc().try_transfer(&alice, &bob, &-1),
-        Err(Ok(TokenError::InvalidAmount))
-    );
-    // Over-balance transfer rejected
-    assert_eq!(
-        h.usdc().try_transfer(&alice, &bob, &(11 * ONE)),
-        Err(Ok(TokenError::InsufficientBalance))
-    );
-    // Over-balance clawback rejected
-    assert_eq!(
-        h.usdc().try_clawback(&alice, &(11 * ONE)),
-        Err(Ok(TokenError::InsufficientBalance))
-    );
-}
-
-#[test]
-fn test_regulated_token_reinit_and_unfreeze_restores_transfers() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    assert_eq!(
-        h.usdc().try_initialize(
-            &h.admin,
-            &7,
-            &String::from_str(&env, "Dup"),
-            &String::from_str(&env, "DUP"),
-            &false,
-            &false,
-            &0
-        ),
-        Err(Ok(TokenError::AlreadyInitialized))
-    );
-
-    let alice = Address::generate(&env);
-    let bob = Address::generate(&env);
-    h.mint_usdc(&alice, 50 * ONE);
-    h.usdc().set_frozen(&alice, &true);
-    assert!(h.usdc().is_frozen(&alice));
-    assert_eq!(
-        h.usdc().try_transfer(&alice, &bob, &(10 * ONE)),
-        Err(Ok(TokenError::AccountFrozen))
-    );
-    h.usdc().set_frozen(&alice, &false);
-    h.usdc().transfer(&alice, &bob, &(10 * ONE));
-    assert_eq!(h.usdc().balance(&bob), 10 * ONE);
-}
-
-#[test]
-fn test_vault_reinit_and_invalid_init_params_rejected() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-
-    assert_eq!(
-        h.vault().try_initialize(
-            &h.admin,
-            &h.rwa_addr,
-            &h.usdc_addr,
-            &h.guard_addr,
-            &30,
-            &500,
-            &0,
-            &60
-        ),
-        Err(Ok(VaultError::AlreadyInitialized))
-    );
-
-    let fresh = env.register(ClearExitVaultContract, ());
-    let client = ClearExitVaultContractClient::new(&env, &fresh);
-    // fee > MAX_FEE_BPS (500)
-    assert_eq!(
-        client.try_initialize(
-            &h.admin,
-            &h.rwa_addr,
-            &h.usdc_addr,
-            &h.guard_addr,
-            &501,
-            &500,
-            &0,
-            &60
-        ),
-        Err(Ok(VaultError::InvalidConfig))
-    );
-    // quarantine_bps == 0
-    assert_eq!(
-        client.try_initialize(
-            &h.admin,
-            &h.rwa_addr,
-            &h.usdc_addr,
-            &h.guard_addr,
-            &30,
-            &0,
-            &0,
-            &60
-        ),
-        Err(Ok(VaultError::InvalidConfig))
-    );
-    // min_liquidity_bps > 5000
-    assert_eq!(
-        client.try_initialize(
-            &h.admin,
-            &h.rwa_addr,
-            &h.usdc_addr,
-            &h.guard_addr,
-            &30,
-            &500,
-            &5001,
-            &60
-        ),
-        Err(Ok(VaultError::InvalidConfig))
-    );
+    let refused = |usdc: &Address, params| {
+        catch_unwind(AssertUnwindSafe(|| {
+            deploy_vault(&env, &h.admin, (&h.rwa_addr, usdc, &h.guard_addr), params)
+        }))
+        .is_err()
+    };
+    assert!(!refused(&h.usdc_addr, (500, 5_000, 5_000)));
+    for params in [(501, 500, 0), (30, 0, 0), (30, 5_001, 0), (30, 500, 5_001)] {
+        assert!(refused(&h.usdc_addr, params), "{params:?}");
+    }
+    assert!(refused(&h.rwa_addr, (30, 500, 0))); // the same token on both sides
 }
 
 #[test]
@@ -1747,4 +1196,166 @@ fn test_vault_zero_fee_bps_redemption_pays_full_gross() {
     let out = h.vault().redeem(&holder, &(10 * ONE), &(1_000 * ONE));
     assert_eq!(out, 1_000 * ONE);
     assert_eq!(h.vault().get_state().total_fees_usdc, 0);
+}
+
+// ============================================================================
+// Gaps that mutation testing found: each test here fails on a mutant that used to survive
+// ============================================================================
+
+/// One LP with 10,000 tUSDC, 50 tTBILL redeemed at $100: 5,015 tUSDC and 50 tTBILL in the pool.
+fn funded(env: &Env) -> (Harness<'_>, Address, Address) {
+    let h = Harness::setup(env);
+    h.set_all_prices(PRICE_100, env.ledger().timestamp());
+    let (lp, holder) = (Address::generate(env), Address::generate(env));
+    h.mint_usdc(&lp, 10_000 * ONE);
+    h.vault().deposit_usdc(&lp, &(10_000 * ONE));
+    h.allowlist_and_mint_rwa(&holder, 100 * ONE);
+    h.vault().redeem(&holder, &(50 * ONE), &0);
+    (h, lp, holder)
+}
+
+#[test]
+fn every_broken_invariant_is_reported_by_name() {
+    let env = Env::default();
+    let (h, _, _) = funded(&env);
+    type Flags = (bool, bool, bool, bool);
+    let check = |changes: &[(DataKey, i128)]| -> Flags {
+        let old: std::vec::Vec<_> = env.as_contract(&h.vault_addr, || {
+            let store = env.storage().instance();
+            changes
+                .iter()
+                .map(|(key, value)| {
+                    let before = store.get::<_, i128>(key).unwrap_or(0);
+                    store.set(key, value);
+                    (key.clone(), before)
+                })
+                .collect()
+        });
+        let r = h.vault().check_invariants();
+        env.as_contract(&h.vault_addr, || {
+            for (key, value) in &old {
+                env.storage().instance().set(key, value);
+            }
+        });
+        assert_eq!(r.no_unreconciled_clawback, r.usdc_solvent && r.rwa_solvent);
+        let parts = (
+            r.usdc_solvent,
+            r.rwa_solvent,
+            r.non_negative_books,
+            r.no_orphaned_value,
+        );
+        assert_eq!(r.all_hold, parts == (true, true, true, true));
+        parts
+    };
+    use DataKey::*;
+    assert_eq!(check(&[]), (true, true, true, true));
+    let (negative, orphaned) = ((true, true, false, true), (true, true, true, false));
+    assert_eq!(check(&[(BookedUsdc, -1)]), negative);
+    assert_eq!(check(&[(BookedRwa, -1)]), negative);
+    assert_eq!(
+        check(&[(TotalShares, -1), (BookedUsdc, 0), (BookedRwa, 0)]),
+        negative
+    );
+    assert_eq!(check(&[(TotalClaimShares, -1)]), negative);
+    assert_eq!(check(&[(EscrowRwa, -1), (TotalClaimShares, 1)]), negative);
+    assert_eq!(check(&[(TotalShares, 0), (BookedRwa, 0)]), orphaned);
+    assert_eq!(check(&[(TotalShares, 0), (BookedUsdc, 0)]), orphaned);
+    assert_eq!(check(&[(BookedRwa, 49 * ONE), (EscrowRwa, 1)]), orphaned);
+    assert_eq!(
+        check(&[(BookedUsdc, 5_015 * ONE + 1)]),
+        (false, true, true, true)
+    );
+    assert_eq!(
+        check(&[(BookedRwa, 50 * ONE + 1)]),
+        (true, false, true, true)
+    );
+}
+
+#[test]
+fn a_redemption_may_take_the_last_available_unit() {
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    h.set_all_prices(PRICE_100, env.ledger().timestamp());
+    let (lp, holder) = (Address::generate(&env), Address::generate(&env));
+    h.mint_usdc(&lp, 997 * ONE);
+    h.vault().deposit_usdc(&lp, &(997 * ONE));
+    h.allowlist_and_mint_rwa(&holder, 10 * ONE);
+    assert!(h.vault().preview_redeem(&(10 * ONE)).executable);
+    assert_eq!(h.vault().redeem(&holder, &(10 * ONE), &0), 997 * ONE);
+}
+
+#[test]
+fn amounts_that_make_no_sense_are_named_as_such() {
+    let env = Env::default();
+    let (h, lp, holder) = funded(&env);
+    let invalid = Err(Ok(VaultError::InvalidAmount));
+    assert_eq!(h.vault().try_redeem(&holder, &0, &0), invalid);
+    assert_eq!(h.vault().try_redeem(&holder, &ONE, &-1), invalid);
+    assert_eq!(h.vault().try_settle_rwa(&lp, &0, &ONE), invalid);
+    assert_eq!(h.vault().try_settle_rwa(&lp, &ONE, &0), invalid);
+}
+
+#[test]
+fn views_stay_exact_while_a_claim_is_open_and_a_clawback_is_not_booked() {
+    let env = Env::default();
+    let (h, lp, _) = funded(&env);
+    h.vault().withdraw_usdc(&lp, &(5_000 * ONE)); // half: 25 tTBILL set aside as a claim
+    assert!(h.vault().preview_redeem(&ONE).executable);
+
+    let half = h.vault().preview_withdraw(&(2_500 * ONE));
+    assert_eq!(half.usdc_out, 12_537_500_000); // 1,253.75
+    assert_eq!(half.rwa_out, 125_000_000); // 12.5
+    let summary = h.vault().get_clawback_summary();
+    assert_eq!(summary.unreconciled_usdc_shortfall, 0);
+
+    h.usdc().clawback(&h.vault_addr, &(7 * ONE));
+    let summary = h.vault().get_clawback_summary();
+    assert_eq!(summary.unreconciled_usdc_shortfall, 7 * ONE);
+    assert_eq!(summary.unreconciled_rwa_shortfall, 0);
+    assert!(!h.vault().preview_redeem(&ONE).executable);
+}
+
+#[test]
+fn an_empty_cash_leg_asks_nothing_of_the_dollar_token() {
+    let env = Env::default();
+    let (h, lp, _) = funded(&env);
+    h.usdc().clawback(&h.vault_addr, &(5_015 * ONE));
+    h.usdc().set_frozen(&h.vault_addr, &true);
+    assert_eq!(h.vault().withdraw_pro_rata(&lp, &(10_000 * ONE)), (0, 0));
+    assert_eq!(h.vault().claim_of(&lp), 50 * ONE);
+}
+
+#[test]
+fn a_frozen_dollar_makes_the_exit_wait_and_burns_no_shares() {
+    let env = Env::default();
+    let (h, lp, _) = funded(&env);
+    h.usdc().set_frozen(&h.vault_addr, &true);
+    assert!(h
+        .vault()
+        .try_withdraw_pro_rata(&lp, &(10_000 * ONE))
+        .is_err());
+    assert_eq!(h.vault().shares_of(&lp), 10_000 * ONE);
+    h.usdc().set_frozen(&h.vault_addr, &false);
+    assert_eq!(h.vault().withdraw_usdc(&lp, &(10_000 * ONE)), 5_015 * ONE);
+}
+
+#[test]
+fn using_the_vault_pays_for_30_days_of_storage() {
+    use soroban_sdk::testutils::storage::{Instance as _, Persistent as _};
+    let env = Env::default();
+    let (h, lp, _) = funded(&env);
+    h.mint_usdc(&lp, 100 * ONE);
+    let ttls = || {
+        env.as_contract(&h.vault_addr, || {
+            let shares = DataKey::Shares(lp.clone());
+            (
+                env.storage().instance().get_ttl(),
+                env.storage().persistent().get_ttl(&shares),
+            )
+        })
+    };
+    assert_eq!(ttls(), (30 * 17_280, 30 * 17_280));
+    env.ledger().with_mut(|li| li.sequence_number += 2 * 17_280);
+    h.vault().deposit_usdc(&lp, &(100 * ONE));
+    assert_eq!(ttls(), (30 * 17_280, 30 * 17_280));
 }

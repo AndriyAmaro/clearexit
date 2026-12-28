@@ -3,9 +3,7 @@
 
 use super::test::{Harness, ONE, PRICE_100};
 use super::*;
-use clearexit_oracle_guard::{
-    Asset as GuardAsset, OracleError, OracleGuardContract, OracleGuardContractClient,
-};
+use clearexit_oracle_guard::{Asset as GuardAsset, OracleGuardContract, OracleGuardContractClient};
 use soroban_sdk::{
     testutils::{Address as _, AuthorizedFunction},
     Address, Env, IntoVal, Vec,
@@ -27,16 +25,17 @@ mod broken_feed {
 }
 
 fn guard_with(env: &Env, h: &Harness, feeds: Vec<Address>) -> OracleGuardContractClient<'static> {
-    let guard = OracleGuardContractClient::new(env, &env.register(OracleGuardContract, ()));
-    guard.initialize(
-        &h.admin,
-        &GuardAsset::Stellar(h.rwa_addr.clone()),
-        &feeds,
-        &2,
-        &300,
-        &100,
+    let asset = GuardAsset::Stellar(h.rwa_addr.clone());
+    let args = (
+        h.admin.clone(),
+        asset,
+        feeds,
+        2_u32,
+        300_u64,
+        100_u32,
+        5_000_u32,
     );
-    guard
+    OracleGuardContractClient::new(env, &env.register(OracleGuardContract, args))
 }
 
 #[test]
@@ -50,22 +49,12 @@ fn one_trapping_feed_does_not_break_a_two_of_three_quorum() {
 }
 
 #[test]
+#[should_panic(expected = "Error(Contract, #4)")] // OracleError::InvalidConfig
 fn the_same_feed_cannot_be_counted_twice_towards_the_quorum() {
     let env = Env::default();
     let h = Harness::setup(&env);
-    let guard = OracleGuardContractClient::new(&env, &env.register(OracleGuardContract, ()));
     let feeds = Vec::from_array(&env, [h.feed1_addr.clone(), h.feed1_addr.clone()]);
-    assert_eq!(
-        guard.try_initialize(
-            &h.admin,
-            &GuardAsset::Stellar(h.rwa_addr.clone()),
-            &feeds,
-            &2,
-            &300,
-            &100
-        ),
-        Err(Ok(OracleError::InvalidConfig))
-    );
+    guard_with(&env, &h, feeds);
 }
 
 #[test]

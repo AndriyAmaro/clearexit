@@ -3,7 +3,7 @@ resolver = "2"
 members = [
     "contracts/price_feed",
     "contracts/oracle_guard",
-    "contracts/regulated_token",
+    "contracts/test_issuer",
     "contracts/clearexit_vault",
 ]
 

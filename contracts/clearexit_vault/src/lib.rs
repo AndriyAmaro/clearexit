@@ -174,7 +174,6 @@ enum DataKey {
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum VaultError {
-    AlreadyInitialized = 1,
     NotInitialized = 2,
     Unauthorized = 3,
     InvalidConfig = 4,
@@ -439,11 +438,11 @@ impl ClearExitVaultContract {
             .ok_or(VaultError::MathOverflow)?;
         let actual_rwa = self_balance(env, &rwa_addr, &vault);
         if actual_rwa < expected_rwa {
-            let had_escrow = expected_rwa > Self::booked_rwa(env);
             let (pool, escrow) = Self::split_rwa(env, actual_rwa)?;
             env.storage().instance().set(&DataKey::BookedRwa, &pool);
             env.storage().instance().set(&DataKey::EscrowRwa, &escrow);
-            if had_escrow && escrow == 0 {
+            if escrow == 0 {
+                // Whatever was claimed is gone: claims opened from here on start clean.
                 let epoch = Self::claim_epoch(env).saturating_add(1);
                 env.storage().instance().set(&DataKey::ClaimEpoch, &epoch);
                 env.storage()
@@ -676,24 +675,24 @@ impl ClearExitVaultContract {
         Self::set_lp_shares(env, &lp, user_shares - shares);
 
         let vault = env.current_contract_address();
-        if usdc_out > 0 {
+        if usdc_out != 0 {
             token::Client::new(env, &Self::get_usdc_token(env)?).transfer(&vault, &lp, &usdc_out);
         }
-        let delivered = rwa_share > 0
-            && in_kind
-            && matches!(
-                token::Client::new(env, &Self::get_rwa_token(env)?)
-                    .try_transfer(&vault, &lp, &rwa_share),
+        let deliver = || -> Result<bool, VaultError> {
+            let rwa = token::Client::new(env, &Self::get_rwa_token(env)?);
+            Ok(matches!(
+                rwa.try_transfer(&vault, &lp, &rwa_share),
                 Ok(Ok(()))
-            );
-        let (rwa_out, rwa_claimed) = if delivered {
+            ))
+        };
+        let (rwa_out, rwa_claimed) = if rwa_share == 0 {
+            (0, 0)
+        } else if in_kind && deliver()? {
             (rwa_share, 0)
         } else {
+            Self::open_claim(env, &lp, rwa_share)?;
             (0, rwa_share)
         };
-        if rwa_claimed > 0 {
-            Self::open_claim(env, &lp, rwa_claimed)?;
-        }
 
         Withdrawn {
             lp,
@@ -764,9 +763,9 @@ impl ClearExitVaultContract {
 
 #[contractimpl]
 impl ClearExitVaultContract {
-    /// Initialize the ClearExit 24/7 RWA Instant Redemption & Clawback-Safe Liquidity Vault.
-    #[allow(clippy::too_many_arguments)]
-    pub fn initialize(
+    /// Runs once, in the transaction that deploys the vault: there is no moment in which someone
+    /// else could set it up first.
+    pub fn __constructor(
         env: Env,
         admin: Address,
         rwa_token: Address,
@@ -777,14 +776,10 @@ impl ClearExitVaultContract {
         min_liquidity_bps: u32,
         timelock_sec: u64,
     ) -> Result<(), VaultError> {
-        if env.storage().instance().has(&DataKey::Admin) {
-            return Err(VaultError::AlreadyInitialized);
-        }
         Self::validate_params(fee_bps, quarantine_bps, min_liquidity_bps)?;
         if rwa_token == usdc_token {
             return Err(VaultError::InvalidConfig);
         }
-        admin.require_auth();
 
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::RwaToken, &rwa_token);
@@ -1007,10 +1002,8 @@ impl ClearExitVaultContract {
         }
 
         let recipient = to.address();
-        if net_usdc > 0 {
-            token::Client::new(&env, &Self::get_usdc_token(&env)?)
-                .transfer(&vault, &recipient, &net_usdc);
-        }
+        token::Client::new(&env, &Self::get_usdc_token(&env)?)
+            .transfer(&vault, &recipient, &net_usdc);
 
         Redeemed {
             from,
@@ -1086,7 +1079,7 @@ impl ClearExitVaultContract {
         // closes would then void the authorization.
         let before = usdc_client.balance(&vault);
         usdc_client.transfer(&settler, &vault, &max_usdc_in);
-        if max_usdc_in > usdc_required {
+        if max_usdc_in != usdc_required {
             usdc_client.transfer(&vault, &settler, &(max_usdc_in - usdc_required));
         }
         let after = usdc_client.balance(&vault);

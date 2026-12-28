@@ -1,3 +1,4 @@
+#![allow(clippy::too_many_arguments)] // __constructor takes the whole configuration at once
 #![no_std]
 
 use soroban_sdk::{
@@ -8,6 +9,7 @@ use soroban_sdk::{
 pub const TARGET_DECIMALS: u32 = 7;
 pub const BPS_DENOMINATOR: i128 = 10_000;
 
+const DAY_SECS: u64 = 86_400;
 const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
 const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
 const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
@@ -59,6 +61,9 @@ pub struct GuardConfig {
     pub quorum: u32,
     pub max_age_sec: u64,
     pub max_deviation_bps: u32,
+    pub max_daily_move_bps: u32,
+    /// The last price the daily limit is measured from, and when it was taken.
+    pub anchor: PriceData,
     pub circuit_breaker_tripped: bool,
     pub trip_reason: u32,
     pub last_tripped_at: u64,
@@ -74,6 +79,8 @@ enum DataKey {
     Quorum,
     MaxAgeSec,
     MaxDeviationBps,
+    MaxDailyMoveBps,
+    Anchor,
     BreakerTripped,
     TripReason,
     LastTrippedAt,
@@ -83,7 +90,6 @@ enum DataKey {
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum OracleError {
-    AlreadyInitialized = 1,
     NotInitialized = 2,
     Unauthorized = 3,
     InvalidConfig = 4,
@@ -92,12 +98,15 @@ pub enum OracleError {
     OracleDeviationExceeded = 7,
     MathOverflow = 8,
     NoPendingAdmin = 9,
+    /// The median moved further from the anchor than a day allows.
+    PriceMovedTooFast = 10,
 }
 
 pub const REASON_NONE: u32 = 0;
 pub const REASON_STALE_OR_INSUFFICIENT: u32 = 1;
 pub const REASON_DEVIATION_EXCEEDED: u32 = 2;
 pub const REASON_MANUAL_TRIP: u32 = 3;
+pub const REASON_PRICE_MOVED_TOO_FAST: u32 = 4;
 
 #[contractevent]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -152,6 +161,42 @@ impl OracleGuardContract {
         }
     }
 
+    /// The median may leave the anchor by at most max_daily_move_bps for each day since the anchor
+    /// was taken. No role can lift this, so the admin and every feed operator together still
+    /// cannot reprice the vault at will: they get one day's move a day, in public, while LPs leave.
+    fn check_daily_move(env: &Env, median: i128) -> Result<(), OracleError> {
+        let store = env.storage().instance();
+        let Some(anchor) = store.get::<_, PriceData>(&DataKey::Anchor) else {
+            return Ok(()); // only while the constructor takes the first price
+        };
+        let limit: u32 = store
+            .get(&DataKey::MaxDailyMoveBps)
+            .ok_or(OracleError::NotInitialized)?;
+        let days = (env.ledger().timestamp() - anchor.timestamp) / DAY_SECS;
+        let allowed = (limit as i128)
+            .checked_mul(days.max(1) as i128)
+            .and_then(|bps| bps.checked_mul(anchor.price))
+            .ok_or(OracleError::MathOverflow)?;
+        let moved = (median - anchor.price)
+            .abs()
+            .checked_mul(BPS_DENOMINATOR)
+            .ok_or(OracleError::MathOverflow)?;
+        if moved > allowed {
+            return Err(OracleError::PriceMovedTooFast);
+        }
+        Ok(())
+    }
+
+    fn set_anchor(env: &Env, price: i128) {
+        env.storage().instance().set(
+            &DataKey::Anchor,
+            &PriceData {
+                price,
+                timestamp: env.ledger().timestamp(),
+            },
+        );
+    }
+
     fn evaluate_feeds(env: &Env) -> Result<SafePrice, (OracleError, u32, u32)> {
         let asset: Asset = env.storage().instance().get(&DataKey::Asset).ok_or((
             OracleError::NotInitialized,
@@ -200,10 +245,9 @@ impl OracleGuardContract {
                 };
                 if let Ok(norm) = Self::normalize_price(pd.price, decimals) {
                     if norm > 0 {
-                        valid_prices.push_back(norm);
-                        if pd.timestamp > latest_ts {
-                            latest_ts = pd.timestamp;
-                        }
+                        let at = valid_prices.binary_search(norm).unwrap_or_else(|i| i);
+                        valid_prices.insert(at, norm); // kept in order, for the median
+                        latest_ts = latest_ts.max(pd.timestamp);
                     }
                 }
             }
@@ -212,22 +256,6 @@ impl OracleGuardContract {
         let fresh_feeds = valid_prices.len();
         if fresh_feeds < quorum {
             return Err((OracleError::StaleOrInsufficientFeeds, fresh_feeds, 0));
-        }
-
-        // Insertion sort small Vec<i128> in-place.
-        for i in 1..fresh_feeds {
-            let key = valid_prices.get(i).unwrap();
-            let mut j = i;
-            while j > 0 {
-                let prev = valid_prices.get(j - 1).unwrap();
-                if prev > key {
-                    valid_prices.set(j, prev);
-                    j -= 1;
-                } else {
-                    break;
-                }
-            }
-            valid_prices.set(j, key);
         }
 
         let min_price = valid_prices.get(0).unwrap();
@@ -256,11 +284,7 @@ impl OracleGuardContract {
             .ok_or((OracleError::MathOverflow, fresh_feeds, 0))?
             .checked_div(median_price)
             .ok_or((OracleError::MathOverflow, fresh_feeds, 0))?;
-        let spread_bps: u32 = if spread_i128 > u32::MAX as i128 {
-            u32::MAX
-        } else {
-            spread_i128 as u32
-        };
+        let spread_bps = u32::try_from(spread_i128).unwrap_or(u32::MAX);
 
         if spread_bps > max_deviation_bps {
             return Err((
@@ -269,6 +293,8 @@ impl OracleGuardContract {
                 spread_bps,
             ));
         }
+
+        Self::check_daily_move(env, median_price).map_err(|e| (e, fresh_feeds, spread_bps))?;
 
         Ok(SafePrice {
             median_price,
@@ -284,8 +310,9 @@ impl OracleGuardContract {
 
 #[contractimpl]
 impl OracleGuardContract {
-    /// Initialize the multi-oracle guard with independent SEP-40 feed addresses.
-    pub fn initialize(
+    /// Runs once, in the transaction that deploys the guard. The feeds must already agree on a
+    /// price: it becomes the anchor of the daily limit.
+    pub fn __constructor(
         env: Env,
         admin: Address,
         asset: Asset,
@@ -293,10 +320,8 @@ impl OracleGuardContract {
         quorum: u32,
         max_age_sec: u64,
         max_deviation_bps: u32,
+        max_daily_move_bps: u32,
     ) -> Result<(), OracleError> {
-        if env.storage().instance().has(&DataKey::Admin) {
-            return Err(OracleError::AlreadyInitialized);
-        }
         if feeds.is_empty() || quorum == 0 || quorum > feeds.len() || max_age_sec == 0 {
             return Err(OracleError::InvalidConfig);
         }
@@ -305,10 +330,11 @@ impl OracleGuardContract {
                 return Err(OracleError::InvalidConfig); // one provider must not vote twice
             }
         }
-        if max_deviation_bps == 0 || max_deviation_bps > 5_000 {
-            return Err(OracleError::InvalidConfig);
+        for limit in [max_deviation_bps, max_daily_move_bps] {
+            if limit == 0 || limit > 5_000 {
+                return Err(OracleError::InvalidConfig);
+            }
         }
-        admin.require_auth();
 
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::Asset, &asset);
@@ -322,11 +348,16 @@ impl OracleGuardContract {
             .set(&DataKey::MaxDeviationBps, &max_deviation_bps);
         env.storage()
             .instance()
+            .set(&DataKey::MaxDailyMoveBps, &max_daily_move_bps);
+        env.storage()
+            .instance()
             .set(&DataKey::BreakerTripped, &false);
         env.storage()
             .instance()
             .set(&DataKey::TripReason, &REASON_NONE);
         env.storage().instance().set(&DataKey::LastTrippedAt, &0u64);
+        let first = Self::evaluate_feeds(&env).map_err(|(e, _, _)| e)?;
+        Self::set_anchor(&env, first.median_price);
         Ok(())
     }
 
@@ -344,12 +375,22 @@ impl OracleGuardContract {
         Self::evaluate_feeds(&env).map_err(|(e, _, _)| e)
     }
 
-    /// Called by ClearExit Vault during redemptions. Enforces breaker + freshness + deviation.
+    /// Called by the vault whenever money depends on the price. Same answer as get_safe_price;
+    /// once a day it also moves the anchor of the daily limit to the price it returns.
     pub fn check_and_get_price(env: Env) -> Result<SafePrice, OracleError> {
         env.storage()
             .instance()
             .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
-        Self::get_safe_price(env)
+        let safe = Self::get_safe_price(env.clone())?;
+        let anchor: PriceData = env
+            .storage()
+            .instance()
+            .get(&DataKey::Anchor)
+            .ok_or(OracleError::NotInitialized)?;
+        if env.ledger().timestamp() - anchor.timestamp >= DAY_SECS {
+            Self::set_anchor(&env, safe.median_price);
+        }
+        Ok(safe)
     }
 
     /// Permissionless circuit-breaker latch: evaluates all feeds and, if stale/insufficient or
@@ -369,8 +410,8 @@ impl OracleGuardContract {
             Ok(_) => Ok(false),
             Err((err, fresh_feeds, spread_bps)) => {
                 let reason = match err {
-                    OracleError::StaleOrInsufficientFeeds => REASON_STALE_OR_INSUFFICIENT,
                     OracleError::OracleDeviationExceeded => REASON_DEVIATION_EXCEEDED,
+                    OracleError::PriceMovedTooFast => REASON_PRICE_MOVED_TOO_FAST,
                     _ => REASON_STALE_OR_INSUFFICIENT,
                 };
                 let now = env.ledger().timestamp();
@@ -550,9 +591,22 @@ impl OracleGuardContract {
             quorum,
             max_age_sec,
             max_deviation_bps,
+            max_daily_move_bps: env
+                .storage()
+                .instance()
+                .get(&DataKey::MaxDailyMoveBps)
+                .ok_or(OracleError::NotInitialized)?,
+            anchor: env
+                .storage()
+                .instance()
+                .get(&DataKey::Anchor)
+                .ok_or(OracleError::NotInitialized)?,
             circuit_breaker_tripped,
             trip_reason,
             last_tripped_at,
         })
     }
 }
+
+#[cfg(test)]
+mod test;

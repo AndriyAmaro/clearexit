@@ -56,7 +56,6 @@ enum DataKey {
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
 #[repr(u32)]
 pub enum FeedError {
-    AlreadyInitialized = 1,
     NotInitialized = 2,
     Unauthorized = 3,
     InvalidPrice = 4,
@@ -118,21 +117,17 @@ impl PriceFeedContract {
 
 #[contractimpl]
 impl PriceFeedContract {
-    /// Initialize a SEP-40 compatible price feed contract.
-    pub fn initialize(
+    /// Runs once, in the transaction that deploys the feed.
+    pub fn __constructor(
         env: Env,
         admin: Address,
         updater: Address,
         decimals: u32,
         base_asset: Asset,
     ) -> Result<(), FeedError> {
-        if env.storage().instance().has(&DataKey::Admin) {
-            return Err(FeedError::AlreadyInitialized);
-        }
         if decimals > 18 {
             return Err(FeedError::InvalidDecimals);
         }
-        admin.require_auth();
 
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::Updater, &updater);
@@ -294,3 +289,6 @@ impl PriceFeedContract {
             .ok_or(FeedError::NotInitialized)
     }
 }
+
+#[cfg(test)]
+mod test;

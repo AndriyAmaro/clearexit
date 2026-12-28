@@ -3,8 +3,7 @@
 use super::test::{Harness, Lcg, ONE, PRICE_100};
 use super::*;
 use clearexit_oracle_guard::OracleError;
-use clearexit_price_feed::{Asset as FeedAsset, FeedError, MAX_ATTESTATION_SECS};
-use clearexit_regulated_token::TokenError;
+use clearexit_price_feed::Asset as FeedAsset;
 use soroban_sdk::{testutils::Address as _, Address, Env};
 
 const DAY: u64 = 86_400;
@@ -142,26 +141,6 @@ fn selling_a_claim_respects_slippage_and_the_reserve_floor() {
     assert!(!h.vault().preview_redeem(&ONE).executable);
 }
 
-#[test]
-fn the_vault_and_its_settlement_token_must_differ() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let vault = ClearExitVaultContractClient::new(&env, &env.register(ClearExitVaultContract, ()));
-    assert_eq!(
-        vault.try_initialize(
-            &h.admin,
-            &h.usdc_addr,
-            &h.usdc_addr,
-            &h.guard_addr,
-            &30,
-            &500,
-            &0,
-            &0
-        ),
-        Err(Ok(VaultError::InvalidConfig))
-    );
-}
-
 // --- Pricing while the fund is closed ---
 
 fn attest_all(h: &Harness, nav7: i128, yield_bps: u32, valid_until: u64) {
@@ -207,64 +186,6 @@ fn a_friday_nav_prices_a_sunday_exit_and_stops_when_the_attestation_ends() {
     );
     let asset = FeedAsset::Stellar(h.rwa_addr.clone());
     assert_eq!(h.feed1().lastprice(&asset).unwrap().price, 1_000_480_000);
-}
-
-#[test]
-fn nav_attestations_are_bounded_and_authorized() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let asset = FeedAsset::Stellar(h.rwa_addr.clone());
-    let now = env.ledger().timestamp();
-    let feed = h.feed1();
-    for (yield_bps, valid_until) in [
-        (2_001, now + DAY),
-        (400, now),
-        (400, now + MAX_ATTESTATION_SECS + 1),
-    ] {
-        assert_eq!(
-            feed.try_attest_nav(&h.updater, &asset, &PRICE_100, &yield_bps, &valid_until),
-            Err(Ok(FeedError::InvalidAttestation))
-        );
-    }
-    assert_eq!(
-        feed.try_attest_nav(&h.updater, &asset, &0, &400, &(now + DAY)),
-        Err(Ok(FeedError::InvalidPrice))
-    );
-    let stranger = Address::generate(&env);
-    assert_eq!(
-        feed.try_attest_nav(&stranger, &asset, &PRICE_100, &400, &(now + DAY)),
-        Err(Ok(FeedError::Unauthorized))
-    );
-
-    feed.attest_nav(
-        &h.updater,
-        &asset,
-        &PRICE_100,
-        &2_000,
-        &(now + MAX_ATTESTATION_SECS),
-    );
-    assert_eq!(feed.attestation(&asset).unwrap().yield_bps, 2_000);
-    feed.set_price(&h.updater, &asset, &(PRICE_100 * 2), &now);
-    assert_eq!(feed.attestation(&asset), None);
-    assert_eq!(feed.lastprice(&asset).unwrap().price, PRICE_100 * 2);
-}
-
-#[test]
-fn anyone_can_onboard_on_the_test_token_unless_the_issuer_revoked_them() {
-    let env = Env::default();
-    let h = Harness::setup(&env);
-    let visitor = Address::generate(&env);
-    assert_eq!(
-        h.rwa().try_faucet(&visitor, &ONE),
-        Err(Ok(TokenError::NotAllowlisted))
-    );
-    h.rwa().demo_onboard(&visitor);
-    h.rwa().faucet(&visitor, &ONE);
-    h.rwa().set_allowlisted(&visitor, &false);
-    assert_eq!(
-        h.rwa().try_demo_onboard(&visitor),
-        Err(Ok(TokenError::NotAllowlisted))
-    );
 }
 
 // --- Fuzz: issuer hostility and LP exits, mixed ---

@@ -305,6 +305,7 @@ dependencies = [
 name = "clearexit-oracle-guard"
 version = "0.1.0"
 dependencies = [
+ "clearexit-price-feed",
  "soroban-sdk",
 ]
 
@@ -316,7 +317,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "clearexit-regulated-token"
+name = "clearexit-test-issuer"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",
@@ -328,7 +329,6 @@ version = "0.1.0"
 dependencies = [
  "clearexit-oracle-guard",
  "clearexit-price-feed",
- "clearexit-regulated-token",
  "soroban-sdk",
 ]
 
