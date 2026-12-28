@@ -1,0 +1,36 @@
+name: Watchman
+
+# Every half hour, weekends included: books a clawback the vault has not noticed, keeps the daily
+# price limit measured from a recent price, trips the breaker if the feeds disagree. No secrets.
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+    inputs:
+      vault:
+        description: Watch this vault instead of the two in deployment/testnet.json
+        required: false
+
+permissions:
+  contents: read
+
+concurrency: watchman
+
+jobs:
+  watch:
+    name: Watch the vaults
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # Testnet hiccups happen; three failed runs in a row are a real problem.
+      - run: for i in 1 2 3; do node tools/watch.mjs "$VAULT" && exit 0; sleep 30; done; exit 1
+        env:
+          VAULT: ${{ inputs.vault }}

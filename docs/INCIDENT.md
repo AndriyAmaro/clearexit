@@ -1,5 +1,7 @@
 # Incident runbook
 
+The [watchman](../tools/watch.mjs) takes step 1 of "A feed is wrong" and of "The issuer claws tokens back" by itself, every half hour, for the vaults of this deployment.
+
 Who acts, with which call, and what stays open meanwhile. Withdrawals stay open in every case below. The first four were rehearsed on Testnet; the transactions are in the [README](../README.md#on-the-ledger).
 
 ## A feed is wrong

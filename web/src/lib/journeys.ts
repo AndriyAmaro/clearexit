@@ -18,7 +18,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { DEPLOYMENT, NETWORK_PASSPHRASE, formatUnits, server, simulateCall, simulatePreviewRedeem } from './stellar.ts';
+import { CONTRACT_ERROR, DEPLOYMENT, NETWORK_PASSPHRASE, formatUnits, server, simulateCall, simulatePreviewRedeem } from './stellar.ts';
 
 const ONE = 10_000_000n;
 const VAULT = DEPLOYMENT.contracts.clearexit_vault.contract_id;
@@ -69,7 +69,7 @@ export async function throwawayAccount(): Promise<Keypair> {
   throw new Error('Friendbot, the Testnet faucet, is not answering. Try again in a minute.');
 }
 
-function invoke<T>(account: Keypair, contract: string, method: string, ...args: xdr.ScVal[]) {
+export function invoke<T>(account: Keypair, contract: string, method: string, ...args: xdr.ScVal[]) {
   return send<T>(account, method, new Contract(contract).call(method, ...args));
 }
 
@@ -291,6 +291,114 @@ export async function issuerJourney(on: Progress): Promise<bigint> {
   on.done({
     title: `The LP was paid ${money(exit.value[0])} tUSDC. You could not stop it`,
     detail: `that is all the cash; its ${money(claim)} frozen tokens stay in its name, and your clawback is booked as a loss`,
+    hash: exit.hash,
+    highlight: true,
+  });
+  return exit.value[0];
+}
+
+/** Runs a call the contract must refuse, and returns the number of its error. */
+async function refusal(contract: string, method: string, ...args: xdr.ScVal[]): Promise<number> {
+  const answer = await simulateCall<unknown>(contract, method, args).then(() => null, String);
+  const code = answer && CONTRACT_ERROR.exec(answer)?.[1];
+  if (!code) throw new Error(answer ?? `${method} went through: the guard believed the lie`);
+  return Number(code);
+}
+
+/**
+ * The insider: the visitor holds the keys of all three price providers and is the admin of the
+ * guard and of the vault. Every feed then tells the same lie, so no median and no spread can
+ * notice. Only the daily limit can, and no role can lift it.
+ */
+export async function insiderJourney(on: Progress): Promise<bigint> {
+  const { clearexit_vault, live_guard, oracle_guard, feed_a } = DEPLOYMENT.contracts;
+  const PRICE_MOVED_TOO_FAST = 10; // OracleError
+  const ORACLE_UNAVAILABLE = 20; // VaultError
+  const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
+  const u64 = (v: bigint) => nativeToScVal(v, { type: 'u64' });
+  const xlm = Asset.native().contractId(NETWORK_PASSPHRASE);
+  const asset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), address(xlm)]);
+  const base = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), address(TUSDC)]);
+
+  on.start('Opening your three price providers, and an LP');
+  const [you, second, third, lp] = await Promise.all([1, 2, 3, 4].map(throwawayAccount));
+  const [me, lpId] = [you, lp].map((k) => address(k.publicKey()));
+  const live = await simulateCall<{ median_price: bigint }>(live_guard.contract_id, 'get_safe_price').catch(() => null);
+  const honest = live?.median_price ?? 2_500_000n;
+  const publish = async (operator: Keypair, feed: string, price: bigint) => {
+    const { closeTime } = (await server.getLatestLedger()) as unknown as { closeTime: string };
+    return invoke(operator, feed, 'set_price', address(operator.publicKey()), asset, i128(price), u64(BigInt(closeTime)));
+  };
+  const operators = [you, second, third];
+  const [feeds] = await Promise.all([
+    Promise.all(operators.map(async (operator) => {
+      const id = address(operator.publicKey());
+      const feed = await deploy(operator, feed_a.wasm_hash, id, id, u32(7), base);
+      await publish(operator, feed.value, honest);
+      return feed;
+    })),
+    faucet(lp, [TUSDC, 1000n * ONE]),
+  ]);
+  on.done({
+    title: `Your three feeds agree: 1 XLM is $${formatUnits(honest, 7, 4)}`,
+    detail: live ? 'the live price, from Reflector' : 'a round number: Reflector is not answering right now',
+    hash: feeds[0].hash,
+  });
+
+  on.start('Deploying a guard and a vault, with you as the admin of both');
+  const guard = await deploy(
+    you, oracle_guard.wasm_hash, me, asset, xdr.ScVal.scvVec(feeds.map((f) => address(f.value))),
+    u32(2), u64(3600n), u32(200), u32(2000),
+  );
+  const vault = await deploy(
+    lp, clearexit_vault.wasm_hash, me, address(xlm), address(TUSDC), address(guard.value),
+    u32(25), u32(500), u32(1000), u64(86_400n),
+  );
+  await invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE));
+  on.done({
+    title: 'A vault for XLM is live, and an LP put 1,000 tUSDC in it',
+    detail: `${vault.value}; its price may move 20% a day`,
+    hash: vault.hash,
+  });
+
+  const lie = honest * 10n;
+  on.start('All three of your feeds tell the same lie');
+  const [told] = await Promise.all(operators.map((operator, i) => publish(operator, feeds[i].value, lie)));
+  on.done({
+    title: `Your three feeds now say $${formatUnits(lie, 7, 4)}, ten times more`,
+    detail: 'they agree perfectly, so a median and a spread check both pass',
+    hash: told.hash,
+  });
+
+  const xlms = 880n * ONE / lie; // worth 880 at the false price: nearly all the vault may pay out
+  on.start(`Selling the vault ${xlms} XLM at your price`);
+  const byVault = await refusal(vault.value, 'redeem', me, i128(xlms * ONE), i128(0n));
+  const byGuard = await refusal(guard.value, 'get_safe_price');
+  if (byVault !== ORACLE_UNAVAILABLE || byGuard !== PRICE_MOVED_TOO_FAST) {
+    throw new Error(`Refused, but for another reason: vault error ${byVault}, guard error ${byGuard}`);
+  }
+  on.done({
+    title: 'Refused: PriceMovedTooFast',
+    detail: `you wanted ${money(xlms * lie)} tUSDC for XLM worth ${money(xlms * honest)}`,
+    highlight: true,
+  });
+
+  on.start('Overruling the guard, as its admin');
+  const trip = await invoke(lp, guard.value, 'evaluate_and_trip');
+  const reset = await refusal(guard.value, 'reset_circuit_breaker');
+  if (reset !== PRICE_MOVED_TOO_FAST) throw new Error(`The reset was refused for another reason: guard error ${reset}`);
+  on.done({
+    title: 'The LP trips the breaker, and you cannot reset it',
+    detail: 'anyone may trip it on a bad price; the admin can reset it only on a good one',
+    hash: trip.hash,
+  });
+
+  on.start('The LP leaves');
+  const shares = await simulateCall<bigint>(vault.value, 'shares_of', [lpId]);
+  const exit = await invoke<[bigint, bigint]>(lp, vault.value, 'withdraw_pro_rata', lpId, i128(shares));
+  on.done({
+    title: `The LP was paid ${money(exit.value[0])} tUSDC. Your lie earned nothing`,
+    detail: 'leaving never asks for a price, so no feed can stop it',
     hash: exit.hash,
     highlight: true,
   });

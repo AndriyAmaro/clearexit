@@ -1,7 +1,8 @@
 name: Heartbeat
 
-# Twice a day, weekends included: a holder redeems, an unapproved LP leaves whole, an issuer
-# fails to trap an LP, and the deployment's storage is paid for 30 more days.
+# Twice a day, weekends included: a holder redeems, an unapproved LP leaves whole, an issuer fails
+# to trap an LP, an insider's lie earns nothing, and the deployment's storage is paid for 30 more
+# days. The deployed contracts also run on a fresh copy of mainnet's ledger.
 # No secrets: every run uses throwaway accounts funded by Friendbot.
 on:
   schedule:
@@ -29,3 +30,22 @@ jobs:
       - run: for i in 1 2 3; do node tools/heartbeat.mjs && exit 0; sleep 60; done; exit 1
       - run: python3 tools/check.py
         if: always()
+
+  mainnet:
+    name: Run the deployed contracts on today's mainnet ledger
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.101.0
+      - run: npm ci
+        working-directory: web
+      - run: node tools/fork_mainnet.mjs
+      - run: cargo test -p clearexit-vault --test mainnet -- --nocapture

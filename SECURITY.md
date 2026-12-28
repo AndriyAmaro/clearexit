@@ -20,11 +20,11 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Threat | Defense |
 |:--|:--|
 | One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on |
-| Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once |
+| Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once, so the [watchman](tools/watch.mjs) uses it every day |
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
 | Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |
-| The issuer claws tokens back | `reconcile_clawback` books the loss, split between the pool and the claims; anyone can call it, and every state change does it first |
+| The issuer claws tokens back | `reconcile_clawback` books the loss, split between the pool and the claims; anyone can call it, every state change does it first, and the watchman looks every half hour |
 | Clawbacks sliced to stay under the quarantine limit | losses add up until the admin clears the quarantine, measured against what the vault held |
 | The issuer freezes the vault, or refuses an LP | `withdraw_pro_rata` pays the cash and turns the tokens into a claim |
 | An LP leaves early to push a loss on the others | it takes its share of both assets, and its claim still shares later clawbacks |
@@ -55,7 +55,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 ## Supply chain
 
 CI builds the WASM on every push and proves that Testnet runs those exact bytes. It also scans for secrets and runs `cargo audit` and `npm audit`; the findings we accept, and why, are in
-[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the heartbeat needs none.
+[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the two robots need none.
 
 ## Report a vulnerability
 

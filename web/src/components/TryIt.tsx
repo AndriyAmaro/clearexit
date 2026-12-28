@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw } from 'lucide-react';
-import { issuerJourney, redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
+import { insiderJourney, issuerJourney, redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
 import { EXPLORER_URL, formatUnits, simulatePreviewRedeem, type RedeemPreview } from '../lib/stellar';
 
 const JOURNEYS = {
@@ -18,6 +18,11 @@ const JOURNEYS = {
     tab: 'I am the issuer, and I want my tokens back',
     pitch: 'Issue your own Stellar asset with clawback on, and get a vault for it. Claw back 200 tokens, freeze the rest, and see whether you can trap the LP.',
     button: () => 'Claw back, freeze, and try to trap the LP',
+  },
+  insider: {
+    tab: 'I control every price feed, and I lie',
+    pitch: 'Take the keys of all three price providers and the admin role. Make every feed say the same thing, ten times the real price, and try to empty the vault with it.',
+    button: () => 'Lie on all three feeds and try to cash out',
   },
 };
 type JourneyId = keyof typeof JOURNEYS;
@@ -56,7 +61,8 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
     try {
       if (journey === 'holder') await redeemJourney(amount, Number(clientId), on);
       else if (journey === 'lp') await unapprovedLpJourney(amount, on);
-      else await issuerJourney(on);
+      else if (journey === 'issuer') await issuerJourney(on);
+      else await insiderJourney(on);
       onFinished();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -95,7 +101,7 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
       <div className="tryit-grid">
         <div>
           <p className="tryit-pitch">{JOURNEYS[journey].pitch}</p>
-          {journey !== 'issuer' && (
+          {(journey === 'holder' || journey === 'lp') && (
             <>
             <span className="field-label" id="amount-label">
               Amount ({journey === 'holder' ? 'tTBILL' : 'tUSDC'})

@@ -6,7 +6,7 @@
 // an LP the issuer never approved leaves with its whole share, and an issuer fails to trap an LP
 // in a vault of its own. Then it pays for 30 more days of storage for everything a redemption touches: on Stellar anyone may extend anyone's TTL.
 import { DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
-import { issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
+import { insiderJourney, issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
 import { createRequire } from 'node:module';
 
 const { Account, Contract, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } =
@@ -83,6 +83,10 @@ ensure(out > 997_000_000n && out <= 1_000_000_000n, `LP got ${out} back for 100 
 console.log('An issuer claws back, freezes, and fails to trap the LP');
 const escaped = await issuerJourney(on);
 ensure(escaped > 470_000_000n * 10n, `the LP only got ${escaped}`);
+
+console.log('An insider lies on every feed at once and gets nothing');
+const kept = await insiderJourney(on);
+ensure(kept === 1000n * 10_000_000n, `the LP only got ${kept}`);
 
 console.log('Storage');
 await extendStorage();

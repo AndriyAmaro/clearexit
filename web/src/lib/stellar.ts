@@ -154,6 +154,9 @@ function toNum(v: unknown): number {
   return 0;
 }
 
+/** The number of the error a contract refused with, in a simulation's message. */
+export const CONTRACT_ERROR = /Error\(Contract, #(\d+)\)/;
+
 export async function simulateCall<T>(
   contractId: string,
   method: string,

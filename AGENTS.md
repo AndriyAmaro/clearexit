@@ -4,10 +4,12 @@ An instant-redemption vault for tokenized funds on Stellar. Start with [README.m
 
 ```bash
 python3 tools/check.py                          # audits the live deployment, standard library only
-cargo test                                      # 83 contract tests
+cargo test                                      # 87 contract tests
 cargo clippy --all-targets -- -D warnings
 npm ci --prefix web && npm run build --prefix web
-node tools/heartbeat.mjs                        # the page's three journeys on Testnet, after npm ci; Node 22.18+
+node tools/heartbeat.mjs                        # the page's four journeys on Testnet, after npm ci; Node 22.18+
+node tools/watch.mjs                            # reads the vaults, acts only if something needs it
+node tools/fork_mainnet.mjs                     # refreshes the mainnet copy that tests/mainnet.rs runs on
 ```
 
 | Path | What it is |
@@ -15,6 +17,7 @@ node tools/heartbeat.mjs                        # the page's three journeys on T
 | `contracts/clearexit_vault/src/lib.rs` | the vault. `regressions.rs` has one test per bug we shipped, `claims.rs` the exits, `test.rs` the rest |
 | `contracts/oracle_guard`, `price_feed`, `test_issuer` | the guard, a SEP-40 feed with attested NAV, the administrator of the two test assets |
 | `web/src/lib/journeys.ts` | the real transactions behind the page's buttons; `tools/heartbeat.mjs` runs the same code |
+| `contracts/clearexit_vault/tests/mainnet.rs` | the deployed bytes on a copy of mainnet's ledger: USDC, USTRY, BENJI, RedStone, Reflector |
 | `deployment/testnet.json` | addresses, WASM hashes, every scenario transaction and its events. Written by `scripts/deploy_testnet.mjs`; do not edit it by hand |
 
 Rules for a change:

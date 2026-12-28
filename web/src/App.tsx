@@ -17,6 +17,7 @@ import {
   shortId,
   type LiveTelemetry,
 } from './lib/stellar';
+import { Robots } from './components/Robots';
 import { TryIt } from './components/TryIt';
 
 const ProofExplorer = lazy(() =>
@@ -312,6 +313,8 @@ export function App() {
               </div>
             )}
           </div>
+
+          <Robots />
         </section>
 
         <Suspense fallback={null}>
