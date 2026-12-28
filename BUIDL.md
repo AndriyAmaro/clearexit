@@ -31,6 +31,8 @@ Claims you cannot confirm count as not made, so every claim here has a public pr
 
 Four on-chain scenarios are recorded end to end in `deployment/testnet.json`: LP deposits (50,000 tUSDC), standard and muxed redemptions, a +15% oracle attack that tripped the breaker at 1500 bps spread and blocked redemption (`Error(Contract, #5)`), and a 20% issuer clawback (1,600 tTBILL) that reconciled, quarantined, let LP2 exit, and cleared.
 
+![ClearExit live dashboard](https://raw.githubusercontent.com/AndriyAmaro/clearexit/main/docs/dashboard.png)
+
 ## How we score ourselves against the rubric
 
 - **Working product (30):** 7 contracts live on Stellar Testnet, 4 complete scenarios executed on-chain with hashes, a zero-wallet live dashboard (telemetry, redemption simulator via `simulateTransaction`, one-click browser auditor), and a 74-check public auditor that passes right now.
