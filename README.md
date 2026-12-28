@@ -8,6 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-9ca3af.svg)](LICENSE)
 
 > **Live Zero-Wallet Web Dashboard:** [https://andriyamaro.github.io/clearexit/](https://andriyamaro.github.io/clearexit/)
+> **Demo Video (1:41, synthetic narration, burned-in captions):** [github.com/AndriyAmaro/clearexit/releases/tag/demo-video](https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video)
 > **1-Command Live Testnet Auditor (0 dependencies, no wallet):** `python3 tools/check.py`
 
 ---

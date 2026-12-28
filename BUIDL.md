@@ -6,6 +6,7 @@
 
 - Repo (public, MIT): https://github.com/AndriyAmaro/clearexit
 - Live zero-wallet dashboard: https://andriyamaro.github.io/clearexit/
+- Demo video (1:41, synthetic narration, burned-in captions): https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video
 - 1-command public auditor (no wallet, no dependencies): `python3 tools/check.py` → `74/74 checks passed`
 - Vault on Stellar Expert: https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB
 
