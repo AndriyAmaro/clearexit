@@ -45,6 +45,14 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 - **The NAV attestation expired.** Each feed operator calls `attest_nav` with the fund's latest NAV. For this deployment that is due by the `nav_attestation` date in `deployment/testnet.json`.
 - **Reflector stopped** (live XLM vault only). Wait. The vault pays again when a price less than an hour old arrives.
 
+## The cash ran out
+
+**Signal:** quotes come back with `executable: false` while `get_safe_price` answers, and redemptions fail with the vault's liquidity error.
+
+1. Nothing is broken, and nobody has to act: the fee, and the reward for desks with it, climbs up to double each day until one comes. `get_liquidity()` shows both, and what is in the pot.
+2. To shorten the wait, tell the desks the issuer has approved. `preview_settle(amount)` gives them the exact price and reward.
+3. If the reward sits at its maximum and nobody comes, the base fee is too low for this token. The admin can propose a higher one, public for a day before it applies.
+
 ## The deployment is about to expire
 
 Contract storage on Stellar has to be paid for. `tools/check.py` prints the days left, and the [heartbeat](../.github/workflows/heartbeat.yml) extends it twice a day. By hand: `node tools/heartbeat.mjs`, from any computer, without keys.

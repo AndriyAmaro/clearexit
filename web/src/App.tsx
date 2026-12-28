@@ -17,6 +17,7 @@ import {
   shortId,
   type LiveTelemetry,
 } from './lib/stellar';
+import { LearnedFee } from './components/LearnedFee';
 import { Robots } from './components/Robots';
 import { TryIt } from './components/TryIt';
 
@@ -313,6 +314,8 @@ export function App() {
               </div>
             )}
           </div>
+
+          <LearnedFee liquidity={telemetry?.liquidity} />
 
           <Robots />
         </section>

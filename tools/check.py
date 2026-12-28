@@ -438,7 +438,7 @@ def audit_vault(a, name, rwa, guard, symbol):
         expect(got == (rwa, a.ids["tUSDC"], a.ids[guard]), f"wired to {got}")
 
     def covered():
-        expect(state["actual_usdc"] >= state["booked_usdc"], "USDC shortfall")
+        expect(state["actual_usdc"] >= state["booked_usdc"] + state["desk_pot"], "USDC shortfall")
         expect(state["actual_rwa"] >= state["booked_rwa"] + state["escrow_rwa"], "RWA shortfall")
         return f"{amount(state['escrow_rwa'])} {symbol} set aside for exited LPs"
 
@@ -447,10 +447,21 @@ def audit_vault(a, name, rwa, guard, symbol):
         expect(inv["all_hold"] is True, json.dumps(inv))
         return " ".join(k for k in inv if k != "all_hold")
 
+    def liquidity():
+        now = a.call(vault, "get_liquidity")
+        base = state["fee_bps"] * 100
+        expect((now["fee_min_ppm"], now["fee_max_ppm"]) == (base // 2, min(base * 4, 50_000)), "other limits")
+        expect(now["fee_min_ppm"] <= now["fee_ppm"] <= now["fee_max_ppm"], "fee outside its limits")
+        expect(abs(now["desk_reward_ppm"] - now["fee_ppm"] / 2) <= 1, "the desk is not offered half")
+        way = "climbing" if now["imbalance_bps"] > 0 else "falling" if now["imbalance_bps"] < 0 else "steady"
+        return (f"{now['fee_ppm'] / 10_000:.4f}% and {way}, between {base / 20_000:g}% and "
+                f"{now['fee_max_ppm'] / 10_000:g}%, {amount(now['desk_pot'])} tUSDC waiting for desks")
+
     a.check(f"{name}: open and funded", healthy)
     a.check(f"{name}: wired to the documented tokens and guard", wired)
     a.check(f"{name}: balances cover the books and every claim", covered)
     a.check(f"{name}: check_invariants().all_hold", invariants)
+    a.check(f"{name}: the learned fee is inside its limits", liquidity)
 
 
 def audit_live_state(a):
@@ -523,6 +534,7 @@ def audit_scenarios(a):
         expect(e.get("muxed_id") == muxed_id, f"muxed_id {e.get('muxed_id')}")
         gross = e["rwa_in"] * e["oracle_price"] // 10 ** 7
         expect(e["usdc_out"] == gross - e["fee_usdc"], "payout is not price minus fee")
+        expect(e["to_desks"] == e["fee_usdc"] // 2, "half of the fee did not go to the desks")
         return (f"{amount(e['rwa_in'])} {symbol} at {amount(e['oracle_price'])} = {amount(e['usdc_out'])} tUSDC"
                 + (f", muxed_id {muxed_id}" if muxed_id else ""))
 
@@ -578,7 +590,9 @@ def audit_scenarios(a):
 
     def settled():
         e = a.event("s6_desk_settles_rwa", vault, "rwa_settled")
-        return f"{amount(e['usdc_in'])} tUSDC in for {amount(e['rwa_out'])} tTBILL"
+        cost = -(-e["rwa_out"] * e["oracle_price"] // 10 ** 7)
+        expect(e["usdc_in"] + e["reward"] == cost and e["reward"] > 0, "not the price minus a reward")
+        return f"{amount(e['usdc_in'])} tUSDC in for {amount(e['rwa_out'])} tTBILL, {amount(e['reward'])} of reward"
 
     def every_feed_lies():
         for feed in ("feed_a", "feed_b", "feed_c"):
@@ -591,7 +605,7 @@ def audit_scenarios(a):
 
     def replay():
         """Rebuild the vault's books from nothing but its own ledger-verified events."""
-        usdc = rwa = shares = 0
+        usdc = rwa = shares = pot = 0
         for label in sorted(a.events, key=a.ledgers.get):
             for e in a.events[label]:
                 topic, d = e["topics"][0], e["data"]
@@ -600,18 +614,59 @@ def audit_scenarios(a):
                 if topic == "deposited":
                     usdc, shares = usdc + d["usdc_in"], shares + d["shares_minted"]
                 elif topic == "redeemed":
-                    usdc, rwa = usdc - d["usdc_out"], rwa + d["rwa_in"]
+                    usdc, rwa = usdc - d["usdc_out"] - d["to_desks"], rwa + d["rwa_in"]
+                    pot += d["to_desks"]
                 elif topic == "withdrawn":
                     usdc, shares = usdc - d["usdc_out"], shares - d["shares_burned"]
                     rwa -= d["rwa_out"] + d["rwa_claimed"]
                 elif topic == "clawback_reconciled":
                     rwa -= d["shortfall"]
                 elif topic == "rwa_settled":
-                    usdc, rwa = usdc + d["usdc_in"], rwa - d["rwa_out"]
+                    usdc, rwa = usdc + d["usdc_in"] + d["reward"], rwa - d["rwa_out"]
+                    pot -= d["reward"]
         final = a.dep["final_state"]
-        expect([str(usdc), str(rwa), str(shares)] == [final["booked_usdc"], final["booked_rwa"], final["total_shares"]],
-               f"events give {usdc} / {rwa} / {shares}")
-        return f"{amount(usdc)} tUSDC, {amount(rwa)} tTBILL, {amount(shares)} shares"
+        expect([str(usdc), str(rwa), str(shares), str(pot)]
+               == [final[k] for k in ("booked_usdc", "booked_rwa", "total_shares", "desk_pot")],
+               f"events give {usdc} / {rwa} / {shares} / {pot}")
+        return f"{amount(usdc)} tUSDC, {amount(rwa)} tTBILL, {amount(shares)} shares, {amount(pot)} for desks"
+
+    def learned():
+        """Work out the fee of every trade again, from the rule and the trades before it."""
+        one, day = 10 ** 12, 86_400
+        base = a.dep["contracts"]["clearexit_vault"]["fee_bps"] * one // 10_000
+        rate, mix, since, usdc, rwa, seen = base, 0, 0, 0, 0, []
+        for label in sorted(a.events, key=a.ledgers.get):
+            for e in a.events[label]:
+                topic, d = e["topics"][0], e["data"]
+                if e["contract"] != vault:
+                    continue
+                if topic == "withdrawn":
+                    usdc, rwa = usdc - d["usdc_out"], rwa - d["rwa_out"] - d["rwa_claimed"]
+                elif topic == "clawback_reconciled":
+                    rwa -= d["shortfall"]
+                elif topic in ("deposited", "redeemed", "rwa_settled"):
+                    still, moved = 10_000 * day, 10_000 * day + abs(mix) * (d["timestamp"] - since)
+                    if since:
+                        rate = rate * moved // still if mix > 0 else rate * still // moved
+                    rate, since = min(max(rate, base // 2), base * 4, one // 20), d["timestamp"]
+                    price = d.get("oracle_price", 0)
+                    if topic == "deposited":
+                        expect(rwa == 0, "a deposit into a pool with RWA does not say its price")
+                        usdc += d["usdc_in"]
+                    elif topic == "redeemed":
+                        gross = d["rwa_in"] * price // 10 ** 7
+                        expect(d["fee_usdc"] == -(-gross * rate // one), f"{label}: fee {d['fee_usdc']}, the rule gives {rate}")
+                        usdc, rwa = usdc - d["usdc_out"] - d["to_desks"], rwa + d["rwa_in"]
+                        seen.append(rate)
+                    else:
+                        cost = d["usdc_in"] + d["reward"]
+                        expect(d["reward"] == cost * (rate // 2) // one, f"{label}: reward {d['reward']}, the rule gives {rate}")
+                        usdc, rwa = usdc + cost, rwa - d["rwa_out"]
+                        seen.append(rate)
+                    value = rwa * price // 10 ** 7
+                    gap = (value - usdc) * 10_000
+                    mix = gap // (value + usdc) if gap >= 0 else -(-gap // (value + usdc))
+        return f"{len(seen)} trades, from {seen[0] / 10 ** 10:.6f}% to {seen[-1] / 10 ** 10:.6f}%"
 
     a.check("1. lp1 funds the vault", lambda: deposit("lp1"))
     a.check("1. lp2 funds the vault", lambda: deposit("lp2"))
@@ -630,6 +685,7 @@ def audit_scenarios(a):
     a.check("8. real XLM redeemed at Reflector's price",
             lambda: redeem("live_redeem_xlm", contract=a.ids["live_vault"], symbol="XLM"))
     a.check("events replayed from zero rebuild the vault's books", replay)
+    a.check("the fee of every trade is the one the rule gives", learned)
 
 
 def main():

@@ -183,6 +183,16 @@ fn ustry_redeems_into_usdc_at_the_price_two_unrelated_oracles_agree_on() {
     assert_eq!(paid, gross - (gross * 25 + 9_999) / 10_000);
     assert_eq!(balance(&env, &p.usdc.address, &holder), paid);
     assert_eq!(balance(&env, &p.rwa.address, &p.vault.address), 100 * ONE);
+
+    // Half of the fee waited for whoever brings the dollars back.
+    let desk = Address::generate(&env);
+    p.usdc.mint(&desk, &gross);
+    p.rwa.set_authorized(&desk, &true);
+    let reward = p.vault.get_state().desk_pot;
+    assert_eq!(reward, (gross - paid) / 2);
+    let cost = p.vault.settle_rwa(&desk, &(100 * ONE), &gross);
+    assert!((gross - cost - reward).abs() <= 1);
+    assert_eq!(balance(&env, &p.rwa.address, &desk), 100 * ONE);
     assert!(p.vault.check_invariants().all_hold);
     println!(
         "ledger {}: USTRY at {} to {}, 100 redeemed for {paid} units of USDC",
@@ -210,7 +220,7 @@ fn ustry_clawed_back_and_frozen_by_its_issuer_does_not_trap_the_lp() {
         (400 * ONE, true)
     );
     let (usdc_out, rwa_out) = p.vault.withdraw_pro_rata(&p.lp, &p.shares);
-    assert_eq!((usdc_out, rwa_out), (10_000 * ONE - paid, 0));
+    assert_eq!((usdc_out, rwa_out), (10_000 * ONE - paid, 0)); // the desks' pot included
     assert_eq!(p.vault.claim_of(&p.lp), 600 * ONE);
 
     p.rwa.set_authorized(&p.vault.address, &true);

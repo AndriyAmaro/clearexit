@@ -144,7 +144,9 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
     const { oracle_price } = await simulatePreviewRedeem(units);
     const cost = (amount * oracle_price) / ONE + ONE;
     await faucet(account, [TUSDC, cost]);
-    return invoke<bigint>(account, VAULT, 'settle_rwa', me, i128(amount), i128(cost));
+    const { reward } = await simulateCall<{ reward: bigint }>(VAULT, 'preview_settle', [i128(amount)]);
+    const refill = await invoke<bigint>(account, VAULT, 'settle_rwa', me, i128(amount), i128(cost));
+    return { ...refill, detail: `${money(refill.value)} tUSDC in, after ${money(reward)} of reward paid by earlier fees` };
   };
 
   let quote = await simulatePreviewRedeem(units);
@@ -153,7 +155,7 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   if (refillFirst) {
     on.start('The vault is at its reserve floor: a desk refills it first');
     const refill = await desk();
-    on.done({ title: 'Desk refilled the vault', detail: `${money(refill.value)} tUSDC in`, hash: refill.hash });
+    on.done({ title: 'Desk refilled the vault, and was paid to', detail: refill.detail, hash: refill.hash });
     quote = await simulatePreviewRedeem(units);
   }
 
@@ -173,7 +175,7 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   if (!refillFirst) {
     on.start('A desk buys the tTBILL from the vault');
     const refill = await desk();
-    on.done({ title: 'Desk refilled the vault', detail: `${money(refill.value)} tUSDC in`, hash: refill.hash });
+    on.done({ title: 'Desk refilled the vault, and was paid to', detail: refill.detail, hash: refill.hash });
   }
   return redeemed.value;
 }
@@ -208,7 +210,7 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
   const total = exit.value[0] + sold.value;
   on.done({
     title: `Claim sold for ${money(sold.value)} tUSDC`,
-    detail: `${units}.00 in, ${money(total)} out: the difference is the 0.25% redemption fee on the claim`,
+    detail: `${units}.00 in, ${money(total)} out: the difference is the redemption fee on the claim`,
     hash: sold.hash,
     highlight: true,
   });

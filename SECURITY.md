@@ -7,7 +7,7 @@ The steps an operator takes during an incident are in [docs/INCIDENT.md](docs/IN
 
 `check_invariants()` answers these at any ledger, the randomized tests check them after every step, and `tools/check.py` checks them on Testnet:
 
-1. The vault holds at least the USDC in its books.
+1. The vault holds at least the USDC in its books, pool and desks' pot together.
 2. The vault holds at least the RWA in its books, pool and claims together.
 3. No book is negative.
 4. No clawback is waiting to be booked.
@@ -29,9 +29,12 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | The issuer freezes the vault, or refuses an LP | `withdraw_pro_rata` pays the cash and turns the tokens into a claim |
 | An LP leaves early to push a loss on the others | it takes its share of both assets, and its claim still shares later clawbacks |
 | Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
+| Someone redeems and restocks in a circle to farm the reward | each lap costs the whole fee and pays back at most half of it |
+| Someone drains the pool to push the reward up | they pay the fee on the way, any desk can take the reward first, and it can never be more than the pot |
+| The learned fee runs away | it stays between half and four times the base fee, and under 5%; holders sign a minimum |
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
-| A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the fee (up to 5%), the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
+| A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the base fee (up to 5%), which restarts the learning,, the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
 | Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts
@@ -39,13 +42,16 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 - **The USDC issuer.** Circle can freeze USDC like any issuer. If it froze the vault's USDC, nobody could be paid in cash until it was lifted. Claims do not help there. The exit fails whole, so no shares are burned.
 - **The issuer's say over its own token.** A clawback is a real loss for LPs. ClearExit makes it visible and fair; it does not undo it.
 - **The feeds' operators, up to the guard's limits.** A credit event that no feed reports yet lets holders exit at the old NAV, at the LPs' cost. The quarantine, the breaker and the 10% reserve limit that; they do not remove it.
-- **Desks to restock at a fair moment.** `settle_rwa` is open to anyone at the oracle price and takes no fee. A desk that knows the next NAV will be higher buys at the old one, at the LPs' cost; at a yield of 4.2% a year, one day of that is about 0.01%.
+- **Desks to restock at a fair moment.** `settle_rwa` is open to anyone at the oracle price, minus a reward paid by earlier fees. A desk that knows the next NAV will be higher buys at the old one, at the LPs' cost; at a yield of 4.2% a year, one day of that is about 0.01%.
 - **The admin to be prompt.** Clearing a quarantine and resetting the breaker need its signature. Meanwhile holders wait, LPs do not.
 
 ## Known limits
 
 - A real fall of more than the daily limit also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
 - The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
+- The fee learns only as fast as time passes: after a sudden rush the vault can wait a day or two for a desk that wants much more than the last one did. If no desk is allowed to hold the token, no fee helps.
+- A clawback changes the mix of the pool without a price, so the fee takes its new direction at the next trade.
+- The desks' pot goes to the last LP out, when there is nothing left to restock.
 - A claim is only as good as the token. If the issuer never lifts a freeze, the claim cannot be delivered; it can be sold to the vault while the pool has cash for it.
 - The second vault prices XLM from one feed, with a daily limit of 20%.
 - Our NAV statements last 45 days, so that this deployment outlives the judging. During that time the guard's one-hour freshness limit does not notice an operator who went silent; the expiry does. A real fund should sign one per business day.

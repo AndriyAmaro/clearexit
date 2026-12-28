@@ -248,24 +248,35 @@ fn new_parameters_start_the_learning_over() {
 }
 
 /// Thirty days, in steps of four hours. Holders redeem 400 each time out of a pool of 10,000 if the
-/// vault lets them. One desk brings cash back, only for a reward of `ask` or more. Returns the steps in which
-/// a redemption was refused, and the average fee of the last week in ppm.
-fn a_month(ask_ppm: u32, learning: bool) -> (std::vec::Vec<u64>, u32) {
+/// vault lets them. One desk brings cash back, only for a reward of `ask` or more. After each step
+/// it notes how much of the pool is cash.
+struct Month {
+    cash_percent: std::vec::Vec<i128>,
+    /// The steps in which a redemption was refused.
+    refused: std::vec::Vec<u32>,
+    last_week_fee_ppm: u32,
+}
+
+fn a_month(ask_ppm: u32, learning: bool) -> Month {
     let env = Env::default();
     let (h, _, holder, desk) = market(&env);
     attest_all(&h, PRICE_100, 0, env.ledger().timestamp() + 40 * DAY);
-    let (mut refused, mut fees) = (std::vec![], 0);
+    let mut month = Month {
+        cash_percent: std::vec![],
+        refused: std::vec![],
+        last_week_fee_ppm: 0,
+    };
     for step in 0..30 * 6 {
         h.advance(4 * HOUR);
         if !learning {
             set_learned(&h, FEE, 0); // the same vault with a fee that stays where it was put
         }
         if h.vault().try_redeem(&holder, &(4 * ONE), &0).is_err() {
-            refused.push(step);
+            month.refused.push(step);
         }
         let now = h.vault().get_liquidity();
         if step >= 23 * 6 {
-            fees += now.fee_ppm;
+            month.last_week_fee_ppm += now.fee_ppm / (7 * 6);
         }
         if now.desk_reward_ppm >= ask_ppm {
             // As much as the pot pays for at that reward.
@@ -275,35 +286,38 @@ fn a_month(ask_ppm: u32, learning: bool) -> (std::vec::Vec<u64>, u32) {
                 h.vault().settle_rwa(&desk, &amount, &(1_000_000 * ONE));
             }
         }
+        let st = h.vault().get_state();
+        let pool = st.booked_usdc + st.booked_rwa * PRICE_100 / ONE;
+        month.cash_percent.push(st.booked_usdc * 100 / pool);
         assert!(h.vault().check_invariants().all_hold, "step {step}");
     }
-    (refused, fees / (7 * 6))
+    month
 }
 
 #[test]
 fn a_fixed_fee_leaves_the_vault_dry_and_a_learned_one_finds_what_the_desk_wants() {
     // The desk wants 0.20%. The vault starts by offering 0.15%, and nobody tells it.
-    let (dry, _) = a_month(2_000, false);
-    let (learned, fee) = a_month(2_000, true);
-    std::println!(
-        "fixed fee: refused {} of 180; learned: {}, fee {fee} ppm",
-        dry.len(),
-        learned.len()
+    let fixed = a_month(2_000, false);
+    let learned = a_month(2_000, true);
+    // The page draws this file, so the chart is what the contract does.
+    let drawn = std::format!(
+        "{{\n  \"fixed\": {{ \"refused\": {}, \"cash_percent\": {:?} }},\n  \"learned\": {{ \"refused\": {}, \"cash_percent\": {:?} }}\n}}\n",
+        fixed.refused.len(),
+        fixed.cash_percent,
+        learned.refused.len(),
+        learned.cash_percent
     );
-    assert!(dry.len() > 125, "refused in {} of 180 steps", dry.len());
-    assert!(learned.len() < 3, "refused at {learned:?}");
-    assert!(
-        (3_600..4_600).contains(&fee),
-        "settled at {fee} ppm, not at 4,000"
-    );
+    assert_eq!(include_str!("month.json"), drawn);
+    assert_eq!((fixed.refused.len(), learned.refused.len()), (155, 1));
+    let fee = learned.last_week_fee_ppm;
+    assert!((3_900..4_100).contains(&fee), "{fee} ppm, not about 4,000");
 
     // A desk that wants much more. The vault runs dry once, learns, and stays open.
-    let (learned, fee) = a_month(5_000, true);
-    std::println!("a dearer desk: refused {learned:?}, fee {fee} ppm");
-    assert!(learned.len() < 15, "refused in {} steps", learned.len());
-    assert!(learned.iter().all(|step| *step < 10 * 6), "{learned:?}");
+    let learned = a_month(5_000, true);
+    assert_eq!(learned.refused, (25..36).collect::<std::vec::Vec<_>>());
+    let fee = learned.last_week_fee_ppm;
     assert!(
-        (9_000..11_500).contains(&fee),
-        "settled at {fee} ppm, not at 10,000"
+        (9_800..10_200).contains(&fee),
+        "{fee} ppm, not about 10,000"
     );
 }

@@ -278,7 +278,9 @@ await run(s5, 's5_lp1_claim_to_custodian', 'lp1', V, 'claim_rwa', [addr(G.lp1), 
 console.log('== Scenario 6: a desk refills the vault');
 const s6 = [];
 const refill = await run(s6, 's6_desk_settles_rwa', 'custodian', V, 'settle_rwa', [addr(G.custodian), i128(2_000n * ONE), i128(100_000n * ONE)]);
-s6.at(-1).note = `desk takes 2,000 tTBILL and puts ${fmt(refill)} tUSDC back into the vault`;
+const { reward } = scValToNative(xdr.InvokeHostFunctionSuccessPreImage.fromXDR(s6.at(-1).preimage, 'base64')
+  .events().at(-1).body().v0().data());
+s6.at(-1).note = `desk takes 2,000 tTBILL and puts ${fmt(refill)} tUSDC back into the vault, ${fmt(reward)} below the price: its reward, paid by earlier fees`;
 
 console.log('== Scenario 7: all three feeds lie together');
 const s7 = [];
@@ -354,7 +356,7 @@ const manifest = {
       transactions: s5,
     },
     scenario_6_desk_refills_the_vault: {
-      description: 'A desk buys tTBILL out of the vault at the guarded price, turning inventory back into USDC for the next redemption.',
+      description: 'A desk buys tTBILL out of the vault at the guarded price, turning inventory back into USDC for the next redemption. Half of every fee so far was set aside to pay it for coming.',
       transactions: s6,
     },
     scenario_7_every_feed_lies_together: {
@@ -375,6 +377,7 @@ const manifest = {
   final_state: {
     booked_usdc: state.booked_usdc.toString(),
     booked_rwa: state.booked_rwa.toString(),
+    desk_pot: state.desk_pot.toString(),
     total_shares: state.total_shares.toString(),
     median_price: price.median_price.toString(),
     live_xlm_price: xlmPrice.median_price.toString(),

@@ -48,6 +48,17 @@ export interface VaultState {
   has_pending_params: boolean;
 }
 
+/** The fee the vault has learned. Rates in parts per million: 2,500 is 0.25%. */
+export interface Liquidity {
+  fee_ppm: number;
+  fee_min_ppm: number;
+  fee_max_ppm: number;
+  /** 10,000: the pool is all RWA. -10,000: all cash. */
+  imbalance_bps: number;
+  desk_reward_ppm: number;
+  desk_pot: bigint;
+}
+
 export interface InvariantReport {
   usdc_solvent: boolean;
   rwa_solvent: boolean;
@@ -113,6 +124,7 @@ export interface LiveTelemetry {
   protocolVersion: number;
   fetchedAt: number;
   vaultState: VaultState;
+  liquidity: Liquidity;
   invariants: InvariantReport;
   safePrice: SafePrice;
   guardConfig: GuardConfig;
@@ -230,6 +242,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
   const [
     ledgerInfo,
     rawState,
+    liquidity,
     rawInv,
     rawSafe,
     rawConfig,
@@ -240,6 +253,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
   ] = await Promise.all([
     server.getLatestLedger(),
     simulateCall<Record<string, unknown>>(vaultId, 'get_state'),
+    simulateCall<Liquidity>(vaultId, 'get_liquidity'),
     simulateCall<Record<string, unknown>>(vaultId, 'check_invariants'),
     // A tripped breaker refuses to price. That is a state to show, not a page that fails to load.
     simulateCall<Record<string, unknown>>(guardId, 'get_safe_price').catch((): Record<string, unknown> => ({})),
@@ -321,6 +335,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
     protocolVersion: toNum(ledgerInfo.protocolVersion),
     fetchedAt: Date.now(),
     vaultState,
+    liquidity,
     invariants,
     safePrice,
     guardConfig,
