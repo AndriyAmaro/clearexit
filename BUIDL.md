@@ -7,7 +7,7 @@
 - Repo (public, MIT): https://github.com/AndriyAmaro/clearexit
 - Live zero-wallet dashboard: https://andriyamaro.github.io/clearexit/
 - Demo video (1:41, synthetic narration, burned-in captions): https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video
-- 1-command public auditor (no wallet, no dependencies): `python3 tools/check.py` → `74/74 checks passed`
+- 1-command public auditor (no wallet, no dependencies): `python3 tools/check.py` → `78/78 checks passed`
 - Vault on Stellar Expert: https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB
 
 ## The problem
@@ -26,7 +26,7 @@ Tokenized U.S. Treasuries and money-market funds (over $15B on-chain as of late 
 Claims you cannot confirm count as not made, so every claim here has a public proof:
 
 1. Open the live dashboard and click **Run Live Audit**: it re-queries Soroban RPC and Horizon from your browser. Expected: invariants `5/5 HOLD`, median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
-2. Run `python3 tools/check.py` locally. Expected tail: `74/74 checks passed`, `RESULT: PASS`. It re-reads all 7 contracts and re-verifies 30+ recorded transactions.
+2. Run `python3 tools/check.py` locally. Expected tail: `78/78 checks passed`, `RESULT: PASS`. It re-reads all 7 contracts and re-verifies 30+ recorded transactions.
 3. Spot-check the CAP-84 muxed redemption tx `0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d` (3,000 tTBILL → 3,119.68125 tUSDC, event `muxed_id=42001`) and the quarantined LP exit tx `ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6` (4,168.085 tUSDC out while quarantined).
 
 Four on-chain scenarios are recorded end to end in `deployment/testnet.json`: LP deposits (50,000 tUSDC), standard and muxed redemptions, a +15% oracle attack that tripped the breaker at 1500 bps spread and blocked redemption (`Error(Contract, #5)`), and a 20% issuer clawback (1,600 tTBILL) that reconciled, quarantined, let LP2 exit, and cleared.
@@ -51,7 +51,7 @@ Testnet only. `tTBILL` and `tUSDC` are our own SEP-41 test contracts built to ex
 ## Run it
 
 ```bash
-python3 tools/check.py        # audit the live Testnet deployment (74 checks)
+python3 tools/check.py        # audit the live Testnet deployment (78 checks)
 cargo test                    # 48 tests incl. 3 invariant suites
 cd web && npm ci && npm run dev   # live dashboard locally
 ```

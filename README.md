@@ -18,7 +18,7 @@
 No wallet, no keys, no local build. Three steps, in order:
 
 1. **Open the [live dashboard](https://andriyamaro.github.io/clearexit/)** and click **Run Live Audit**. It queries Soroban Testnet RPC and Horizon from your browser and replays the proof transactions below. Expected: every check green, vault invariants `5/5 HOLD`, SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
-2. **Run the public auditor locally:** `python3 tools/check.py` (Python standard library only). Expected tail: `74/74 checks passed` and `RESULT: PASS`. It re-reads all 7 deployed contracts, re-verifies 30+ recorded proof transactions on Horizon, and calls live `check_invariants()` and `get_safe_price()`.
+2. **Run the public auditor locally:** `python3 tools/check.py` (Python standard library only). Expected tail: `78/78 checks passed` and `RESULT: PASS`. It re-reads all 7 deployed contracts, re-verifies 30+ recorded proof transactions on Horizon, and calls live `check_invariants()` and `get_safe_price()`.
 3. **Spot-check one proof yourself:** the CAP-84 muxed redemption [tx `0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) settled 3,000 `tTBILL` to 3,119.68125 `tUSDC` and its `Redeemed` event carries `muxed_id=42001`. Then the quarantined LP exit [tx `ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6): an LP withdrew 4,168.085 `tUSDC` while the vault was quarantined after a 20% issuer clawback.
 
 If a claim below has no working proof in these three steps, treat the claim as not made. That is the standard this README holds itself to.
@@ -53,7 +53,7 @@ Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBA
 | Price cannot be trusted at settlement (risk desk, every redemption) | 3-feed SEP-40 median (7/8/14 decimals normalized on-chain), quorum, staleness, latching breaker at 200 bps spread | Attack txs `9317c29f…` → trip `20420464…` (1500 bps, redemption rejected) → reset `4e84031a…` |
 | Omnibus settlement: one pooled account, thousands of clients (exchange back office) | CAP-84 `redeem_muxed`: net USDC to the G-account, `muxed_id` in the `Redeemed` event | Tx `0fb540fe…95a2d`: `muxed_id=42001`, 3,119.68125 tUSDC |
 | Issuer claws back tokens and the vault bricks, trapping LPs (every Stellar RWA holder, by law of the asset flags) | Permissionless `reconcile_clawback()`, auto-quarantine, pro-rata LP withdrawals that never close | Clawback `f774f6e8…` → reconcile `adc3006b…` → LP exit while quarantined `ccf24254…` (4,168.085 tUSDC) → clear `f15f2fce…` |
-| "Show me, do not tell me" (judge, auditor, compliance) | Zero-dependency public auditor rebuilds every claim from RPC and Horizon | `python3 tools/check.py` → 74/74 PASS, run it now |
+| "Show me, do not tell me" (judge, auditor, compliance) | Zero-dependency public auditor rebuilds every claim from RPC and Horizon | `python3 tools/check.py` → 78/78 PASS, run it now |
 
 Against the alternatives a judge will compare: a naive vault bricks on the first clawback; an oracle-only integration prices the exit but provides no liquidity and no clawback accounting; a centralized weekend desk is a promise, not a contract. ClearExit is the three missing layers in one system, each with an on-chain receipt.
 
@@ -79,7 +79,7 @@ Every claim below is verifiable on live Stellar Testnet right now — via the [L
 | 5 | **CAP-84 `redeem_muxed` with `muxed_id = 42001`** | Tx [`0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) (Ledger `6486604`): 3,000 `tTBILL` → `3,119.68125 tUSDC`, `Redeemed` event carries `muxed_id=42001` |
 | 6 | **+15% Oracle Attack Tripped Circuit Breaker** | Manipulate [`9317c29f…5d7b3`](https://stellar.expert/explorer/testnet/tx/9317c29fb2c8ea266b573d7c5d5ae0393ad02a855108f152376f0e411e05d7b3) → Trip [`20420464…2203c`](https://stellar.expert/explorer/testnet/tx/20420464e90422e6e92098629bf90d07f8c7cf729ef39e26ab90bef50b12203c) (`spread_bps=1500`, `redeem` rejected `Error(Contract, #5)`) → Reset [`4e84031a…35d99`](https://stellar.expert/explorer/testnet/tx/4e84031ac7751e9f38352e2dbb4e00544761aadc50e903b9319aa5302f535d99) |
 | 7 | **20% Issuer Clawback + Non-Brickable LP Exit** | Clawback 1,600 `tTBILL` [`f774f6e8…8ec32`](https://stellar.expert/explorer/testnet/tx/f774f6e89831b9f95c46dea0ffba4b236a15b159c45f9e0edea59eaf5758ec32) → Reconcile & Quarantine [`adc3006b…589edc`](https://stellar.expert/explorer/testnet/tx/adc3006b653db60acf6cac1165ff0b2e31e6b1480f4c5c6ee5b91c8f61589edc) → **LP2 exited `4,168.085 tUSDC` while quarantined** [`ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6) → Clear [`f15f2fce…53861`](https://stellar.expert/explorer/testnet/tx/f15f2fce23582e59e62db429b7583d8c7d468b3028b439c4cc0c50f7f2a53861) |
-| 8 | **Zero-Dependency Public Auditor** | `python3 tools/check.py` passes **74/74 checks** against live Soroban Testnet RPC & Horizon (standard library only, no keys) |
+| 8 | **Zero-Dependency Public Auditor** | `python3 tools/check.py` passes **78/78 checks** against live Soroban Testnet RPC & Horizon (standard library only, no keys) |
 
 ---
 
@@ -152,7 +152,7 @@ All 7 contracts are live on Stellar Testnet (`Test SDF Network ; September 2015`
 ```bash
 python3 tools/check.py
 ```
-Verifies all 7 deployed contracts, 32+ on-chain proof transactions via Horizon, live `check_invariants()`, live `get_safe_price()`, and vault solvency (**74/74 checks**).
+Verifies all 7 deployed contracts, 32+ on-chain proof transactions via Horizon, live `check_invariants()`, live `get_safe_price()`, and vault solvency (**78/78 checks**).
 
 ### 2. Run Rust Unit & Randomized Invariant Tests
 ```bash
@@ -192,7 +192,7 @@ deployment/
 scripts/
   deploy_testnet.sh   # Reproducible end-to-end Stellar Testnet deployment & proof runner
 tools/
-  check.py            # Zero-dependency public Testnet auditor (74 checks)
+  check.py            # Zero-dependency public Testnet auditor (78 checks)
 web/                  # Zero-wallet Vite + React + TypeScript live dashboard (GitHub Pages)
 SECURITY.md           # Threat model and invariant specification
 ```

@@ -72,7 +72,7 @@ export function LiveAuditor() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                 Click <strong>Run Live Audit</strong> to execute 18 real-time Soroban RPC &amp; Horizon checks from this browser, or run{' '}
-                <span className="mono" style={{ color: 'var(--text)' }}>python3 tools/check.py</span> locally (74 full checks, zero dependencies).
+                <span className="mono" style={{ color: 'var(--text)' }}>python3 tools/check.py</span> locally (78 full checks, zero dependencies).
               </span>
               <span className="pill mono">0 Wallets · 100% Public RPC</span>
             </div>

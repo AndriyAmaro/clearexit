@@ -525,6 +525,43 @@ def main():
     except Exception as e:
         rep.add("proofs", "scenario 4 clawback", False, str(e))
 
+    # 5. real protocol SAC proof (second deployment): settlement through the
+    # native XLM Stellar Asset Contract, verified the same way as the main stack.
+    sac_path = os.path.join(ROOT, "deployment", "sac-proof.json")
+    if os.path.exists(sac_path):
+        try:
+            with open(sac_path) as f:
+                sac = json.load(f)
+            sac_vault = sac["contracts"]["clearexit_vault_sac"]
+            sac_source = sac["accounts"]["admin"]
+            sac_txs = {t["label"]: t for t in sac["txs"]}
+            for label, desc in (("sac_deposit_lp1", "LP deposited native XLM through real SAC"),
+                                ("sac_redeem_xlm", "holder redeemed tTBILL, paid native XLM by real SAC")):
+                try:
+                    status, body = http_json(f"{horizon}/transactions/{sac_txs[label]['hash']}")
+                    ok = status == 200 and body is not None and body.get("successful") is True
+                    rep.add("sac", desc, ok, f"{sac_txs[label]['hash'][:12]}… successful={body.get('successful') if body else None}")
+                except Exception as e:
+                    rep.add("sac", desc, False, str(e))
+            try:
+                r = simulate_view(rpc_url, sac_source, sac_vault, "get_state")
+                st = r.get("value")
+                ok = (isinstance(st, dict) and st["usdc_token"] == sac["sac"]
+                      and int(st["actual_usdc"]) > 0 and int(st["total_shares"]) > 0)
+                rep.add("sac", "SAC vault wired to native XLM SAC and holding XLM", ok,
+                        f"usdc_token={st['usdc_token'][:12]}… XLM={fmt_amount(int(st['actual_usdc']))} shares={fmt_amount(int(st['total_shares']))}" if isinstance(st, dict) else str(r))
+            except Exception as e:
+                rep.add("sac", "SAC vault get_state", False, str(e))
+            try:
+                r = simulate_view(rpc_url, sac_source, sac_vault, "check_invariants")
+                inv2 = r.get("value")
+                rep.add("sac", "SAC vault check_invariants().all_hold",
+                        isinstance(inv2, dict) and inv2.get("all_hold") is True, json.dumps(inv2, sort_keys=True) if inv2 is not None else str(r))
+            except Exception as e:
+                rep.add("sac", "SAC vault check_invariants", False, str(e))
+        except Exception as e:
+            rep.add("sac", "sac-proof manifest", False, str(e))
+
     # print table
     width_name = max(len(r[1]) for r in rep.rows)
     section = None
