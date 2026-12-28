@@ -1,0 +1,17 @@
+# cargo-audit risk acceptances. Each entry states why the advisory does not
+# apply to this deployment. Anything NOT listed here still fails the gate.
+
+[advisories]
+ignore = [
+    # crypto-bigint 0.5.5 (via soroban-sdk transitive deps): timing variability
+    # in operations meant to be constant-time. Contracts execute as
+    # deterministic wasm32v1-none inside Soroban hosts; there is no local
+    # secret-dependent timing channel available to an attacker, and no patched
+    # release exists on the 0.5 line our SDK pins. Revisit on soroban-sdk bump.
+    "RUSTSEC-2026-0387",
+    # curve25519-dalek 4.1.4: incorrect scalar multiplication ONLY in the
+    # AVX-512 backend, which requires an explicit cfg/target_feature opt-in on
+    # x86_64. Our build target is wasm32v1-none (serial backend); the affected
+    # code path cannot be compiled into the deployed WASMs.
+    "RUSTSEC-2026-0620",
+]
