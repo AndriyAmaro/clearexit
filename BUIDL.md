@@ -33,6 +33,10 @@ Four on-chain scenarios are recorded end to end in `deployment/testnet.json`: LP
 
 ![ClearExit live dashboard](https://raw.githubusercontent.com/AndriyAmaro/clearexit/main/docs/dashboard.png)
 
+## The pains nobody puts in the demo
+
+Beyond the happy path, ClearExit is tested against the corners that actually destroy institutional money: salami clawbacks sliced small enough to evade per-event alarms (quarantine tracks cumulative loss), the 10,000,000x mispricing from reading a 14-decimal feed as 7 decimals (all feeds normalized on-chain before the median), incident pauses that freeze LP exits and start bank runs (pause and quarantine here never block withdrawals, and `settle_rwa` restores liquidity during quarantine), dust redemptions that round the LP fee to zero (the fee rounds up), first-depositor donation inflation (priced against oracle NAV, immune by construction), future-dated feed timestamps that fake freshness forever (ignored outright, with an exact 200/201 bps breaker boundary), and Soroban's silent state expiry (this deployment's TTL extended to the protocol maximum on Dec 28, and printed by the auditor on every run). Each one is a named test in the repo or a transaction on Testnet, detailed in the README section of the same name.
+
 ## How we score ourselves against the rubric
 
 - **Working product (30):** 7 contracts live on Stellar Testnet, 4 complete scenarios executed on-chain with hashes, a zero-wallet live dashboard (telemetry, redemption simulator via `simulateTransaction`, one-click browser auditor), and a 74-check public auditor that passes right now.
