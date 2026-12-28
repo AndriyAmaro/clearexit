@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -41,6 +41,15 @@ export function LiveAuditor() {
     }
   };
 
+  // Run once on open: a judge who never clicks still sees live proof, not a button.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current) return;
+    autoRan.current = true;
+    void handleRun();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const passedCount = checks ? checks.filter((c) => c.passed).length : 0;
 
   return (
@@ -53,7 +62,7 @@ export function LiveAuditor() {
               One-Click Browser On-Chain Auditor
             </h2>
             <p className="section-subtitle">
-              Mirrors <span className="mono">python3 tools/check.py</span> directly in your browser: audits Soroban RPC, all 7 contracts, live invariants, SEP-40 quorum, and 8 key Horizon proof transactions.
+              Mirrors <span className="mono">python3 tools/check.py</span> directly in your browser: audits Soroban RPC, all 7 contracts, live invariants, SEP-40 quorum, and 8 key Horizon proof transactions. It runs automatically when this page opens; re-run it any time.
             </p>
           </div>
           <button
