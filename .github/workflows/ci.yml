@@ -43,12 +43,12 @@ jobs:
         run: |
           stellar contract build
           sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Audit Testnet, and prove it runs the bytes built here
-        run: python3 tools/check.py --wasm target/wasm32v1-none/release
       - uses: actions/upload-artifact@v4
         with:
           name: wasm
           path: target/wasm32v1-none/release/*.wasm
+      - name: Audit Testnet, and prove it runs the bytes built here
+        run: python3 tools/check.py --wasm target/wasm32v1-none/release
 
   web:
     name: Web Dashboard (tsc + Vite build)
