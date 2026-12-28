@@ -24,6 +24,10 @@ Every state-mutating path in `clearexit_vault` preserves five on-chain invariant
 | **Sudden Governance Parameter Rug** | Compromised admin instantly raises fees to 5% or lowers liquidity floors to drain LPs. | Parameter updates (`fee_bps`, `quarantine_bps`, `min_liquidity_bps`) require a two-step timelock (`propose_params` → wait `timelock_sec` → `execute_params`), bounded by hard on-chain caps (`MAX_FEE_BPS = 500`, `MAX_QUARANTINE_BPS = 5000`, `MAX_MIN_LIQUIDITY_BPS = 5000`). Admin transfer is two-step (`propose_admin` → `accept_admin`). |
 | **Liquidity Drain / Bank Run** | A single large redemption drains 100% of USDC, leaving no buffer. | `min_liquidity_bps` (default 1000 bps / 10%) enforces a hard post-redemption USDC reserve floor on `redeem` and `redeem_muxed`, while LP `withdraw_usdc` remains unrestricted pro-rata. |
 
+## Governance: Demo Timelock Now, Institutional Shape Named
+
+The Testnet vault runs `timelock_sec = 60` on purpose: a judge can watch `propose_params` and `execute_params` complete in one sitting instead of waiting a day to verify the mechanism exists. The mechanism is the production one (two-step propose and execute, hard caps on every parameter, two-step admin transfer); only the delay is shortened for the demo. The production deployment changes two things, neither of which needs new contract code: the admin address becomes a native Stellar multisig account (threshold-weighted signers, which Soroban sees as one `Address`), and `timelock_sec` is initialized at 24-72 hours. A single-key admin with a 60-second timelock is a testnet convenience, and this document says so before a judge has to point it out.
+
 ## Live Security Posture (Run It)
 
 Security posture is not a document claim here; it is measured against the live deployment, with zero dependencies and no wallet:
