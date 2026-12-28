@@ -13,6 +13,10 @@ pub const MAX_QUARANTINE_BPS: u32 = 5_000; // 50.00%
 pub const MAX_MIN_LIQUIDITY_BPS: u32 = 5_000; // 50.00%
 pub const MIN_DEPOSIT_USDC: i128 = 10_000; // 0.001 tUSDC (7 decimals)
 
+const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
+const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
+const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
+
 /// Matches OracleGuardContract::SafePrice wire format.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -70,6 +74,7 @@ pub struct RedeemPreview {
     pub gross_usdc: i128,
     pub fee_usdc: i128,
     pub net_usdc: i128,
+    /// USDC that can leave right now without breaching the reserve floor.
     pub available_usdc: i128,
     pub executable: bool,
 }
@@ -93,6 +98,7 @@ pub struct VaultState {
     pub oracle_guard: Address,
     pub booked_usdc: i128,
     pub booked_rwa: i128,
+    pub escrow_rwa: i128,
     pub actual_usdc: i128,
     pub actual_rwa: i128,
     pub total_shares: i128,
@@ -118,7 +124,18 @@ pub struct InvariantReport {
     pub rwa_solvent: bool,
     pub non_negative_books: bool,
     pub no_unreconciled_clawback: bool,
+    pub no_orphaned_value: bool,
     pub all_hold: bool,
+}
+
+/// An exited LP's stake in the escrowed RWA the token would not deliver to it.
+/// Held in shares so that a later clawback is spread over everyone still exposed to it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RwaClaim {
+    pub shares: i128,
+    /// A claim from before a total wipe of the escrow is worth nothing afterwards.
+    pub epoch: u32,
 }
 
 #[contracttype]
@@ -140,9 +157,11 @@ enum DataKey {
     TotalClawbackLossUsdc,
     ClawbackSinceResetRwa,
     ClawbackSinceResetUsdc,
-    PeakRwaSinceReset,
-    PeakUsdcSinceReset,
     ClawbackEventsCount,
+    EscrowRwa,
+    TotalClaimShares,
+    ClaimEpoch,
+    Claim(Address),
     FeeBps,
     QuarantineBps,
     MinLiquidityBps,
@@ -173,6 +192,8 @@ pub enum VaultError {
     MathOverflow = 15,
     UnexpectedTransferDelta = 16,
     MinDepositNotMet = 17,
+    NoClaim = 18,
+    PoolWiped = 19,
 }
 
 #[contractevent]
@@ -190,6 +211,17 @@ pub struct Withdrawn {
     pub lp: Address,
     pub shares_burned: i128,
     pub usdc_out: i128,
+    pub rwa_out: i128,
+    /// RWA owed to the LP but not delivered: collect with claim_rwa or redeem_claim.
+    pub rwa_claimed: i128,
+    pub timestamp: u64,
+}
+
+#[contractevent]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ClaimDelivered {
+    pub owner: Address,
+    pub to: Address,
     pub rwa_out: i128,
     pub timestamp: u64,
 }
@@ -348,175 +380,331 @@ impl ClearExitVaultContract {
         Ok(())
     }
 
-    /// Reconciles actual on-chain balances of both RWA and USDC tokens against internal books.
-    /// If an issuer clawed back tokens from the vault, absorbs the shortfall proportionally into
-    /// booked balances (so LP claims stay strictly solvent) and activates quarantine if cumulative
-    /// clawback ratio reaches quarantine_bps.
+    fn amount(env: &Env, key: &DataKey) -> i128 {
+        env.storage().instance().get(key).unwrap_or(0)
+    }
+
+    fn add_amount(env: &Env, key: &DataKey, delta: i128) -> Result<i128, VaultError> {
+        let next = Self::amount(env, key)
+            .checked_add(delta)
+            .ok_or(VaultError::MathOverflow)?;
+        env.storage().instance().set(key, &next);
+        Ok(next)
+    }
+
+    /// a * b / c, rounded down.
+    fn mul_div(a: i128, b: i128, c: i128) -> Result<i128, VaultError> {
+        a.checked_mul(b)
+            .and_then(|x| x.checked_div(c))
+            .ok_or(VaultError::MathOverflow)
+    }
+
+    fn set_lp_shares(env: &Env, lp: &Address, shares: i128) {
+        let key = DataKey::Shares(lp.clone());
+        env.storage().persistent().set(&key, &shares);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+    }
+
+    /// What the pool and the escrow own once `actual` is all the RWA the vault still holds:
+    /// (pool, escrow). A clawback takes the same fraction from both; rounding falls on the pool.
+    fn split_rwa(env: &Env, actual: i128) -> Result<(i128, i128), VaultError> {
+        let pool = Self::booked_rwa(env);
+        let escrow = Self::amount(env, &DataKey::EscrowRwa);
+        let expected = pool.checked_add(escrow).ok_or(VaultError::MathOverflow)?;
+        if actual >= expected {
+            return Ok((pool, escrow));
+        }
+        let escrow_loss = Self::mul_div(expected - actual, escrow, expected)?;
+        let escrow_left = escrow - escrow_loss;
+        Ok((actual - escrow_left, escrow_left))
+    }
+
+    /// Reconciles the token balances against the books. If an issuer clawed tokens back, the
+    /// shortfall is absorbed proportionally (so every claim on the vault stays covered) and the
+    /// vault is quarantined once cumulative losses reach quarantine_bps.
     fn internal_reconcile_clawback(env: &Env) -> Result<ClawbackDelta, VaultError> {
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+
         let vault = env.current_contract_address();
         let rwa_addr = Self::get_rwa_token(env)?;
         let usdc_addr = Self::get_usdc_token(env)?;
-        let rwa_client = token::Client::new(env, &rwa_addr);
-        let usdc_client = token::Client::new(env, &usdc_addr);
 
-        let quarantine_bps: u32 = env
+        let expected_rwa = Self::booked_rwa(env)
+            .checked_add(Self::amount(env, &DataKey::EscrowRwa))
+            .ok_or(VaultError::MathOverflow)?;
+        let actual_rwa = self_balance(env, &rwa_addr, &vault);
+        if actual_rwa < expected_rwa {
+            let had_escrow = expected_rwa > Self::booked_rwa(env);
+            let (pool, escrow) = Self::split_rwa(env, actual_rwa)?;
+            env.storage().instance().set(&DataKey::BookedRwa, &pool);
+            env.storage().instance().set(&DataKey::EscrowRwa, &escrow);
+            if had_escrow && escrow == 0 {
+                let epoch = Self::claim_epoch(env).saturating_add(1);
+                env.storage().instance().set(&DataKey::ClaimEpoch, &epoch);
+                env.storage()
+                    .instance()
+                    .set(&DataKey::TotalClaimShares, &0_i128);
+            }
+            Self::record_loss(
+                env,
+                rwa_addr,
+                expected_rwa,
+                actual_rwa,
+                DataKey::TotalClawbackLossRwa,
+                DataKey::ClawbackSinceResetRwa,
+            )?;
+        }
+
+        let expected_usdc = Self::booked_usdc(env);
+        let actual_usdc = self_balance(env, &usdc_addr, &vault);
+        if actual_usdc < expected_usdc {
+            env.storage()
+                .instance()
+                .set(&DataKey::BookedUsdc, &actual_usdc);
+            Self::record_loss(
+                env,
+                usdc_addr,
+                expected_usdc,
+                actual_usdc,
+                DataKey::TotalClawbackLossUsdc,
+                DataKey::ClawbackSinceResetUsdc,
+            )?;
+        }
+
+        Ok(ClawbackDelta {
+            rwa_shortfall: (expected_rwa - actual_rwa).max(0),
+            usdc_shortfall: (expected_usdc - actual_usdc).max(0),
+            quarantined_now: Self::is_quarantined(env),
+        })
+    }
+
+    fn record_loss(
+        env: &Env,
+        asset: Address,
+        expected: i128,
+        actual: i128,
+        total_key: DataKey,
+        since_reset_key: DataKey,
+    ) -> Result<(), VaultError> {
+        let shortfall = expected - actual;
+        Self::add_amount(env, &total_key, shortfall)?;
+        let lost_before = Self::amount(env, &since_reset_key);
+        let lost = Self::add_amount(env, &since_reset_key, shortfall)?;
+
+        // Losses are measured against what the vault would hold had nothing been clawed back
+        // since the last reset. Slicing a clawback does not dilute it, and neither do outflows.
+        let baseline = expected
+            .checked_add(lost_before)
+            .ok_or(VaultError::MathOverflow)?;
+        let threshold: u32 = env
             .storage()
             .instance()
             .get(&DataKey::QuarantineBps)
             .unwrap_or(500);
-        let mut quarantined = Self::is_quarantined(env);
-        let mut events_count: u32 = env
+        if Self::mul_div(lost, BPS_DENOMINATOR, baseline)? >= threshold as i128 {
+            env.storage().instance().set(&DataKey::Quarantined, &true);
+        }
+
+        let events: u32 = env
             .storage()
             .instance()
             .get(&DataKey::ClawbackEventsCount)
             .unwrap_or(0);
-        let now = env.ledger().timestamp();
+        env.storage()
+            .instance()
+            .set(&DataKey::ClawbackEventsCount, &events.saturating_add(1));
 
-        let mut rwa_shortfall: i128 = 0;
-        let booked_rwa = Self::booked_rwa(env);
-        let actual_rwa = rwa_client.balance(&vault);
-        if actual_rwa < booked_rwa {
-            rwa_shortfall = booked_rwa
-                .checked_sub(actual_rwa)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::BookedRwa, &actual_rwa);
+        ClawbackReconciled {
+            asset,
+            expected,
+            actual,
+            shortfall,
+            quarantined: Self::is_quarantined(env),
+            timestamp: env.ledger().timestamp(),
+        }
+        .publish(env);
+        Ok(())
+    }
 
-            let total_loss: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::TotalClawbackLossRwa)
-                .unwrap_or(0);
-            let new_total_loss = total_loss
-                .checked_add(rwa_shortfall)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::TotalClawbackLossRwa, &new_total_loss);
+    fn claim_epoch(env: &Env) -> u32 {
+        env.storage()
+            .instance()
+            .get(&DataKey::ClaimEpoch)
+            .unwrap_or(0)
+    }
 
-            let since_reset: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::ClawbackSinceResetRwa)
-                .unwrap_or(0);
-            let new_since_reset = since_reset
-                .checked_add(rwa_shortfall)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::ClawbackSinceResetRwa, &new_since_reset);
+    fn claim_shares(env: &Env, owner: &Address) -> i128 {
+        let claim: Option<RwaClaim> = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Claim(owner.clone()));
+        match claim {
+            Some(c) if c.epoch == Self::claim_epoch(env) => c.shares,
+            _ => 0,
+        }
+    }
 
-            let peak: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::PeakRwaSinceReset)
-                .unwrap_or(booked_rwa)
-                .max(booked_rwa);
+    fn open_claim(env: &Env, owner: &Address, rwa_amount: i128) -> Result<(), VaultError> {
+        let escrow = Self::amount(env, &DataKey::EscrowRwa);
+        let shares = if escrow == 0 {
+            rwa_amount
+        } else {
+            Self::mul_div(
+                rwa_amount,
+                Self::amount(env, &DataKey::TotalClaimShares),
+                escrow,
+            )?
+        };
+        let claim = RwaClaim {
+            shares: Self::claim_shares(env, owner)
+                .checked_add(shares)
+                .ok_or(VaultError::MathOverflow)?,
+            epoch: Self::claim_epoch(env),
+        };
+        let key = DataKey::Claim(owner.clone());
+        env.storage().persistent().set(&key, &claim);
+        env.storage()
+            .persistent()
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        Self::add_amount(env, &DataKey::TotalClaimShares, shares)?;
+        Self::add_amount(env, &DataKey::EscrowRwa, rwa_amount)?;
+        Ok(())
+    }
 
-            if peak > 0 {
-                let ratio_bps = new_since_reset
-                    .checked_mul(BPS_DENOMINATOR)
-                    .ok_or(VaultError::MathOverflow)?
-                    .checked_div(peak)
-                    .ok_or(VaultError::MathOverflow)?;
-                if ratio_bps >= quarantine_bps as i128 {
-                    quarantined = true;
-                    env.storage().instance().set(&DataKey::Quarantined, &true);
-                }
-            }
+    /// Takes the owner's whole claim out of the escrow and returns the RWA it was worth.
+    fn close_claim(env: &Env, owner: &Address) -> Result<i128, VaultError> {
+        let shares = Self::claim_shares(env, owner);
+        if shares == 0 {
+            return Err(VaultError::NoClaim);
+        }
+        let rwa_amount = Self::mul_div(
+            shares,
+            Self::amount(env, &DataKey::EscrowRwa),
+            Self::amount(env, &DataKey::TotalClaimShares),
+        )?;
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Claim(owner.clone()));
+        Self::add_amount(env, &DataKey::TotalClaimShares, -shares)?;
+        Self::add_amount(env, &DataKey::EscrowRwa, -rwa_amount)?;
+        Ok(rwa_amount)
+    }
 
-            events_count = events_count.saturating_add(1);
-            env.storage()
-                .instance()
-                .set(&DataKey::ClawbackEventsCount, &events_count);
+    /// USDC that may leave through redemptions without breaching the reserve floor.
+    fn redeemable_usdc(env: &Env, usdc: i128, rwa: i128, price: i128) -> Result<i128, VaultError> {
+        let floor_bps: u32 = env
+            .storage()
+            .instance()
+            .get(&DataKey::MinLiquidityBps)
+            .unwrap_or(0);
+        let nav = Self::mul_div(rwa, price, PRICE_SCALE)?
+            .checked_add(usdc)
+            .ok_or(VaultError::MathOverflow)?;
+        let floor = Self::mul_div(nav, floor_bps as i128, BPS_DENOMINATOR)?;
+        Ok((usdc - floor).max(0))
+    }
 
-            ClawbackReconciled {
-                asset: rwa_addr,
-                expected: booked_rwa,
-                actual: actual_rwa,
-                shortfall: rwa_shortfall,
-                quarantined,
-                timestamp: now,
-            }
-            .publish(env);
+    /// Every gate and every book entry of a redemption, for tokens arriving from a holder or
+    /// already in escrow. Returns (net USDC to pay, fee, oracle price).
+    fn book_redemption(
+        env: &Env,
+        rwa_amount: i128,
+        min_usdc_out: i128,
+    ) -> Result<(i128, i128, i128), VaultError> {
+        if Self::is_paused(env) {
+            return Err(VaultError::VaultPaused);
+        }
+        if Self::is_quarantined(env) {
+            return Err(VaultError::VaultQuarantined);
+        }
+        if rwa_amount <= 0 || min_usdc_out < 0 {
+            return Err(VaultError::InvalidAmount);
         }
 
-        let mut usdc_shortfall: i128 = 0;
-        let booked_usdc = Self::booked_usdc(env);
-        let actual_usdc = usdc_client.balance(&vault);
-        if actual_usdc < booked_usdc {
-            usdc_shortfall = booked_usdc
-                .checked_sub(actual_usdc)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::BookedUsdc, &actual_usdc);
-
-            let total_loss: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::TotalClawbackLossUsdc)
-                .unwrap_or(0);
-            let new_total_loss = total_loss
-                .checked_add(usdc_shortfall)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::TotalClawbackLossUsdc, &new_total_loss);
-
-            let since_reset: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::ClawbackSinceResetUsdc)
-                .unwrap_or(0);
-            let new_since_reset = since_reset
-                .checked_add(usdc_shortfall)
-                .ok_or(VaultError::MathOverflow)?;
-            env.storage()
-                .instance()
-                .set(&DataKey::ClawbackSinceResetUsdc, &new_since_reset);
-
-            let peak: i128 = env
-                .storage()
-                .instance()
-                .get(&DataKey::PeakUsdcSinceReset)
-                .unwrap_or(booked_usdc)
-                .max(booked_usdc);
-
-            if peak > 0 {
-                let ratio_bps = new_since_reset
-                    .checked_mul(BPS_DENOMINATOR)
-                    .ok_or(VaultError::MathOverflow)?
-                    .checked_div(peak)
-                    .ok_or(VaultError::MathOverflow)?;
-                if ratio_bps >= quarantine_bps as i128 {
-                    quarantined = true;
-                    env.storage().instance().set(&DataKey::Quarantined, &true);
-                }
-            }
-
-            events_count = events_count.saturating_add(1);
-            env.storage()
-                .instance()
-                .set(&DataKey::ClawbackEventsCount, &events_count);
-
-            ClawbackReconciled {
-                asset: usdc_addr,
-                expected: booked_usdc,
-                actual: actual_usdc,
-                shortfall: usdc_shortfall,
-                quarantined,
-                timestamp: now,
-            }
-            .publish(env);
+        let guard = OracleGuardClient::new(env, &Self::get_oracle_guard(env)?);
+        let price = guard.check_and_get_price().median_price;
+        let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
+        let (_, fee_usdc, net_usdc) = Self::compute_redemption_amounts(rwa_amount, price, fee_bps)?;
+        if net_usdc < min_usdc_out {
+            return Err(VaultError::SlippageExceeded);
+        }
+        let available =
+            Self::redeemable_usdc(env, Self::booked_usdc(env), Self::booked_rwa(env), price)?;
+        if net_usdc > available {
+            return Err(VaultError::InsufficientLiquidity);
         }
 
-        Ok(ClawbackDelta {
-            rwa_shortfall,
-            usdc_shortfall,
-            quarantined_now: quarantined,
-        })
+        Self::add_amount(env, &DataKey::BookedRwa, rwa_amount)?;
+        Self::add_amount(env, &DataKey::BookedUsdc, -net_usdc)?;
+        Self::add_amount(env, &DataKey::TotalFeesUsdc, fee_usdc)?;
+        Self::add_amount(env, &DataKey::TotalRedeemedRwa, rwa_amount)?;
+        Self::add_amount(env, &DataKey::TotalRedeemedUsdc, net_usdc)?;
+        Ok((net_usdc, fee_usdc, price))
+    }
+
+    /// Burns LP shares for their part of both assets. USDC is always paid. The RWA part is
+    /// delivered if asked for and if the token allows it; otherwise it stays owed as a claim,
+    /// so an allowlist or a freeze can delay the RWA leg but never cost the LP anything.
+    fn exit(
+        env: &Env,
+        lp: Address,
+        shares: i128,
+        in_kind: bool,
+    ) -> Result<(i128, i128), VaultError> {
+        lp.require_auth();
+        Self::internal_reconcile_clawback(env)?;
+
+        if shares <= 0 {
+            return Err(VaultError::InvalidAmount);
+        }
+        let user_shares = Self::lp_shares(env, &lp);
+        if user_shares < shares {
+            return Err(VaultError::InsufficientShares);
+        }
+
+        let total_shares = Self::total_shares(env);
+        let usdc_out = Self::mul_div(shares, Self::booked_usdc(env), total_shares)?;
+        let rwa_share = Self::mul_div(shares, Self::booked_rwa(env), total_shares)?;
+
+        Self::add_amount(env, &DataKey::BookedUsdc, -usdc_out)?;
+        Self::add_amount(env, &DataKey::BookedRwa, -rwa_share)?;
+        Self::add_amount(env, &DataKey::TotalShares, -shares)?;
+        Self::set_lp_shares(env, &lp, user_shares - shares);
+
+        let vault = env.current_contract_address();
+        if usdc_out > 0 {
+            token::Client::new(env, &Self::get_usdc_token(env)?).transfer(&vault, &lp, &usdc_out);
+        }
+        let delivered = rwa_share > 0
+            && in_kind
+            && matches!(
+                token::Client::new(env, &Self::get_rwa_token(env)?)
+                    .try_transfer(&vault, &lp, &rwa_share),
+                Ok(Ok(()))
+            );
+        let (rwa_out, rwa_claimed) = if delivered {
+            (rwa_share, 0)
+        } else {
+            (0, rwa_share)
+        };
+        if rwa_claimed > 0 {
+            Self::open_claim(env, &lp, rwa_claimed)?;
+        }
+
+        Withdrawn {
+            lp,
+            shares_burned: shares,
+            usdc_out,
+            rwa_out,
+            rwa_claimed,
+            timestamp: env.ledger().timestamp(),
+        }
+        .publish(env);
+        Ok((usdc_out, rwa_out))
     }
 
     fn compute_redemption_amounts(
@@ -587,6 +775,9 @@ impl ClearExitVaultContract {
             return Err(VaultError::AlreadyInitialized);
         }
         Self::validate_params(fee_bps, quarantine_bps, min_liquidity_bps)?;
+        if rwa_token == usdc_token {
+            return Err(VaultError::InvalidConfig);
+        }
         admin.require_auth();
 
         env.storage().instance().set(&DataKey::Admin, &admin);
@@ -621,12 +812,6 @@ impl ClearExitVaultContract {
         env.storage()
             .instance()
             .set(&DataKey::ClawbackSinceResetUsdc, &0_i128);
-        env.storage()
-            .instance()
-            .set(&DataKey::PeakRwaSinceReset, &0_i128);
-        env.storage()
-            .instance()
-            .set(&DataKey::PeakUsdcSinceReset, &0_i128);
         env.storage()
             .instance()
             .set(&DataKey::ClawbackEventsCount, &0_u32);
@@ -676,14 +861,10 @@ impl ClearExitVaultContract {
         } else {
             let nav_usdc = Self::vault_nav_usdc(&env, booked_usdc, booked_rwa)?;
             if nav_usdc <= 0 {
-                usdc_amount
-            } else {
-                usdc_amount
-                    .checked_mul(total_shares)
-                    .ok_or(VaultError::MathOverflow)?
-                    .checked_div(nav_usdc)
-                    .ok_or(VaultError::MathOverflow)?
+                // Old shares would take a cut of the new money for nothing.
+                return Err(VaultError::PoolWiped);
             }
+            Self::mul_div(usdc_amount, total_shares, nav_usdc)?
         };
 
         if shares_minted <= 0 {
@@ -718,20 +899,7 @@ impl ClearExitVaultContract {
         env.storage()
             .instance()
             .set(&DataKey::TotalShares, &new_total_shares);
-        env.storage()
-            .persistent()
-            .set(&DataKey::Shares(lp.clone()), &new_lp_shares);
-
-        let peak_usdc: i128 = env
-            .storage()
-            .instance()
-            .get(&DataKey::PeakUsdcSinceReset)
-            .unwrap_or(0);
-        if new_booked_usdc > peak_usdc {
-            env.storage()
-                .instance()
-                .set(&DataKey::PeakUsdcSinceReset, &new_booked_usdc);
-        }
+        Self::set_lp_shares(&env, &lp, new_lp_shares);
 
         Deposited {
             lp,
@@ -744,147 +912,69 @@ impl ClearExitVaultContract {
         Ok(shares_minted)
     }
 
-    /// Withdraw pro-rata liquid USDC for burned LP shares.
-    /// NEVER blocked by pause or quarantine so LP funds can never be locked.
+    /// Burn LP shares for liquid USDC now. The shares' part of the RWA the vault holds is kept as
+    /// a claim (claim_rwa, redeem_claim): leaving in USDC never forfeits it to the other LPs.
+    /// NEVER blocked by pause, quarantine or a stale oracle.
     pub fn withdraw_usdc(env: Env, lp: Address, shares: i128) -> Result<i128, VaultError> {
-        lp.require_auth();
-        Self::internal_reconcile_clawback(&env)?;
-
-        if shares <= 0 {
-            return Err(VaultError::InvalidAmount);
-        }
-        let user_shares = Self::lp_shares(&env, &lp);
-        if user_shares < shares {
-            return Err(VaultError::InsufficientShares);
-        }
-
-        let total_shares = Self::total_shares(&env);
-        let booked_usdc = Self::booked_usdc(&env);
-
-        // Floor division strictly guarantees usdc_out <= booked_usdc for all shares <= total_shares.
-        let usdc_out = shares
-            .checked_mul(booked_usdc)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(total_shares)
-            .ok_or(VaultError::MathOverflow)?;
-
-        let new_booked_usdc = booked_usdc
-            .checked_sub(usdc_out)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_total_shares = total_shares
-            .checked_sub(shares)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_user_shares = user_shares
-            .checked_sub(shares)
-            .ok_or(VaultError::MathOverflow)?;
-
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedUsdc, &new_booked_usdc);
-        env.storage()
-            .instance()
-            .set(&DataKey::TotalShares, &new_total_shares);
-        env.storage()
-            .persistent()
-            .set(&DataKey::Shares(lp.clone()), &new_user_shares);
-
-        if usdc_out > 0 {
-            let usdc_addr = Self::get_usdc_token(&env)?;
-            let usdc_client = token::Client::new(&env, &usdc_addr);
-            usdc_client.transfer(&env.current_contract_address(), &lp, &usdc_out);
-        }
-
-        Withdrawn {
-            lp,
-            shares_burned: shares,
-            usdc_out,
-            rwa_out: 0,
-            timestamp: env.ledger().timestamp(),
-        }
-        .publish(&env);
-
-        Ok(usdc_out)
+        Self::exit(&env, lp, shares, false).map(|(usdc_out, _)| usdc_out)
     }
 
-    /// Withdraw pro-rata liquid USDC AND pro-rata accumulated RWA (for allowlisted LPs).
-    /// NEVER blocked by pause or quarantine.
+    /// Burn LP shares for pro-rata USDC and RWA. If the RWA token refuses the transfer (LP not
+    /// allowlisted, vault frozen by the issuer), USDC is still paid and the RWA becomes a claim.
+    /// Returns (usdc_out, rwa_out actually delivered). NEVER blocked by pause or quarantine.
     pub fn withdraw_pro_rata(
         env: Env,
         lp: Address,
         shares: i128,
     ) -> Result<(i128, i128), VaultError> {
-        lp.require_auth();
+        Self::exit(&env, lp, shares, true)
+    }
+
+    /// Deliver the owner's escrowed RWA to any address the token accepts, such as the owner's
+    /// allowlisted custodian. NEVER blocked by pause or quarantine.
+    pub fn claim_rwa(env: Env, owner: Address, to: Address) -> Result<i128, VaultError> {
+        owner.require_auth();
         Self::internal_reconcile_clawback(&env)?;
-
-        if shares <= 0 {
-            return Err(VaultError::InvalidAmount);
-        }
-        let user_shares = Self::lp_shares(&env, &lp);
-        if user_shares < shares {
-            return Err(VaultError::InsufficientShares);
-        }
-
-        let total_shares = Self::total_shares(&env);
-        let booked_usdc = Self::booked_usdc(&env);
-        let booked_rwa = Self::booked_rwa(&env);
-
-        let usdc_out = shares
-            .checked_mul(booked_usdc)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(total_shares)
-            .ok_or(VaultError::MathOverflow)?;
-        let rwa_out = shares
-            .checked_mul(booked_rwa)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(total_shares)
-            .ok_or(VaultError::MathOverflow)?;
-
-        let new_booked_usdc = booked_usdc
-            .checked_sub(usdc_out)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_booked_rwa = booked_rwa
-            .checked_sub(rwa_out)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_total_shares = total_shares
-            .checked_sub(shares)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_user_shares = user_shares
-            .checked_sub(shares)
-            .ok_or(VaultError::MathOverflow)?;
-
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedUsdc, &new_booked_usdc);
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedRwa, &new_booked_rwa);
-        env.storage()
-            .instance()
-            .set(&DataKey::TotalShares, &new_total_shares);
-        env.storage()
-            .persistent()
-            .set(&DataKey::Shares(lp.clone()), &new_user_shares);
-
-        let vault = env.current_contract_address();
-        if usdc_out > 0 {
-            let usdc_addr = Self::get_usdc_token(&env)?;
-            token::Client::new(&env, &usdc_addr).transfer(&vault, &lp, &usdc_out);
-        }
-        if rwa_out > 0 {
-            let rwa_addr = Self::get_rwa_token(&env)?;
-            token::Client::new(&env, &rwa_addr).transfer(&vault, &lp, &rwa_out);
-        }
-
-        Withdrawn {
-            lp,
-            shares_burned: shares,
-            usdc_out,
+        let rwa_out = Self::close_claim(&env, &owner)?;
+        token::Client::new(&env, &Self::get_rwa_token(&env)?).transfer(
+            &env.current_contract_address(),
+            &to,
+            &rwa_out,
+        );
+        ClaimDelivered {
+            owner,
+            to,
             rwa_out,
             timestamp: env.ledger().timestamp(),
         }
         .publish(&env);
+        Ok(rwa_out)
+    }
 
-        Ok((usdc_out, rwa_out))
+    /// Sell the owner's escrowed RWA to the pool for USDC, at the same guarded price, fee and
+    /// limits as any redemption. The way out in cash for an LP that can never hold the RWA.
+    pub fn redeem_claim(env: Env, owner: Address, min_usdc_out: i128) -> Result<i128, VaultError> {
+        owner.require_auth();
+        Self::internal_reconcile_clawback(&env)?;
+        let rwa_in = Self::close_claim(&env, &owner)?;
+        let (usdc_out, fee_usdc, oracle_price) = Self::book_redemption(&env, rwa_in, min_usdc_out)?;
+        token::Client::new(&env, &Self::get_usdc_token(&env)?).transfer(
+            &env.current_contract_address(),
+            &owner,
+            &usdc_out,
+        );
+        Redeemed {
+            from: owner.clone(),
+            to: owner,
+            muxed_id: None,
+            rwa_in,
+            usdc_out,
+            fee_usdc,
+            oracle_price,
+            timestamp: env.ledger().timestamp(),
+        }
+        .publish(&env);
+        Ok(usdc_out)
     }
 
     /// 24/7 RWA instant redemption into USDC, with CAP-84 Protocol 30 MuxedAddress payout support.
@@ -899,141 +989,31 @@ impl ClearExitVaultContract {
     ) -> Result<i128, VaultError> {
         from.require_auth();
         Self::internal_reconcile_clawback(&env)?;
-
-        if Self::is_paused(&env) {
-            return Err(VaultError::VaultPaused);
-        }
-        if Self::is_quarantined(&env) {
-            return Err(VaultError::VaultQuarantined);
-        }
-        if rwa_amount <= 0 || min_usdc_out < 0 {
-            return Err(VaultError::InvalidAmount);
-        }
-
-        let guard_addr = Self::get_oracle_guard(&env)?;
-        let safe_price = OracleGuardClient::new(&env, &guard_addr).check_and_get_price();
-
-        let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
-        let (_, fee_usdc, net_usdc) =
-            Self::compute_redemption_amounts(rwa_amount, safe_price.median_price, fee_bps)?;
-
-        if net_usdc < min_usdc_out {
-            return Err(VaultError::SlippageExceeded);
-        }
-
-        let booked_usdc = Self::booked_usdc(&env);
-        let booked_rwa = Self::booked_rwa(&env);
-        if net_usdc > booked_usdc {
-            return Err(VaultError::InsufficientLiquidity);
-        }
-
-        let min_liq_bps: u32 = env
-            .storage()
-            .instance()
-            .get(&DataKey::MinLiquidityBps)
-            .unwrap_or(0);
-        let remaining_usdc = booked_usdc
-            .checked_sub(net_usdc)
-            .ok_or(VaultError::MathOverflow)?;
-        if min_liq_bps > 0 {
-            let nav = Self::vault_nav_usdc(&env, booked_usdc, booked_rwa)?;
-            let required_reserve = nav
-                .checked_mul(min_liq_bps as i128)
-                .ok_or(VaultError::MathOverflow)?
-                .checked_div(BPS_DENOMINATOR)
-                .ok_or(VaultError::MathOverflow)?;
-            if remaining_usdc < required_reserve {
-                return Err(VaultError::InsufficientLiquidity);
-            }
-        }
+        let (net_usdc, fee_usdc, oracle_price) =
+            Self::book_redemption(&env, rwa_amount, min_usdc_out)?;
 
         let vault = env.current_contract_address();
-        let rwa_addr = Self::get_rwa_token(&env)?;
-        let usdc_addr = Self::get_usdc_token(&env)?;
-        let rwa_client = token::Client::new(&env, &rwa_addr);
-        let usdc_client = token::Client::new(&env, &usdc_addr);
-
+        let rwa_client = token::Client::new(&env, &Self::get_rwa_token(&env)?);
         let rwa_before = rwa_client.balance(&vault);
         rwa_client.transfer(&from, &vault, &rwa_amount);
-        let rwa_after = rwa_client.balance(&vault);
-        let rwa_received = rwa_after
-            .checked_sub(rwa_before)
-            .ok_or(VaultError::MathOverflow)?;
-        if rwa_received != rwa_amount {
+        if rwa_client.balance(&vault).checked_sub(rwa_before) != Some(rwa_amount) {
             return Err(VaultError::UnexpectedTransferDelta);
         }
 
         let recipient = to.address();
-        let muxed_id = to.id();
         if net_usdc > 0 {
-            usdc_client.transfer(&vault, &recipient, &net_usdc);
+            token::Client::new(&env, &Self::get_usdc_token(&env)?)
+                .transfer(&vault, &recipient, &net_usdc);
         }
-
-        let new_booked_rwa = booked_rwa
-            .checked_add(rwa_amount)
-            .ok_or(VaultError::MathOverflow)?;
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedRwa, &new_booked_rwa);
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedUsdc, &remaining_usdc);
-
-        let peak_rwa: i128 = env
-            .storage()
-            .instance()
-            .get(&DataKey::PeakRwaSinceReset)
-            .unwrap_or(0);
-        if new_booked_rwa > peak_rwa {
-            env.storage()
-                .instance()
-                .set(&DataKey::PeakRwaSinceReset, &new_booked_rwa);
-        }
-
-        let total_fees: i128 = env
-            .storage()
-            .instance()
-            .get(&DataKey::TotalFeesUsdc)
-            .unwrap_or(0);
-        env.storage().instance().set(
-            &DataKey::TotalFeesUsdc,
-            &total_fees
-                .checked_add(fee_usdc)
-                .ok_or(VaultError::MathOverflow)?,
-        );
-
-        let total_red_rwa: i128 = env
-            .storage()
-            .instance()
-            .get(&DataKey::TotalRedeemedRwa)
-            .unwrap_or(0);
-        env.storage().instance().set(
-            &DataKey::TotalRedeemedRwa,
-            &total_red_rwa
-                .checked_add(rwa_amount)
-                .ok_or(VaultError::MathOverflow)?,
-        );
-
-        let total_red_usdc: i128 = env
-            .storage()
-            .instance()
-            .get(&DataKey::TotalRedeemedUsdc)
-            .unwrap_or(0);
-        env.storage().instance().set(
-            &DataKey::TotalRedeemedUsdc,
-            &total_red_usdc
-                .checked_add(net_usdc)
-                .ok_or(VaultError::MathOverflow)?,
-        );
 
         Redeemed {
             from,
             to: recipient,
-            muxed_id,
+            muxed_id: to.id(),
             rwa_in: rwa_amount,
             usdc_out: net_usdc,
             fee_usdc,
-            oracle_price: safe_price.median_price,
+            oracle_price,
             timestamp: env.ledger().timestamp(),
         }
         .publish(&env);
@@ -1230,12 +1210,6 @@ impl ClearExitVaultContract {
         env.storage()
             .instance()
             .set(&DataKey::ClawbackSinceResetUsdc, &0_i128);
-        env.storage()
-            .instance()
-            .set(&DataKey::PeakRwaSinceReset, &Self::booked_rwa(&env));
-        env.storage()
-            .instance()
-            .set(&DataKey::PeakUsdcSinceReset, &Self::booked_usdc(&env));
 
         QuarantineCleared {
             timestamp: env.ledger().timestamp(),
@@ -1275,6 +1249,22 @@ impl ClearExitVaultContract {
         Self::lp_shares(&env, &lp)
     }
 
+    /// RWA the owner can collect with claim_rwa or sell with redeem_claim.
+    pub fn claim_of(env: Env, owner: Address) -> Result<i128, VaultError> {
+        let shares = Self::claim_shares(&env, &owner);
+        if shares == 0 {
+            return Ok(0);
+        }
+        let vault = env.current_contract_address();
+        let actual = self_balance(&env, &Self::get_rwa_token(&env)?, &vault);
+        let (_, escrow) = Self::split_rwa(&env, actual)?;
+        Self::mul_div(
+            shares,
+            escrow,
+            Self::amount(&env, &DataKey::TotalClaimShares),
+        )
+    }
+
     pub fn get_state(env: Env) -> Result<VaultState, VaultError> {
         let admin = Self::get_admin(&env)?;
         let rwa_token = Self::get_rwa_token(&env)?;
@@ -1293,6 +1283,7 @@ impl ClearExitVaultContract {
             oracle_guard,
             booked_usdc: Self::booked_usdc(&env),
             booked_rwa: Self::booked_rwa(&env),
+            escrow_rwa: Self::amount(&env, &DataKey::EscrowRwa),
             actual_usdc,
             actual_rwa,
             total_shares: Self::total_shares(&env),
@@ -1359,11 +1350,23 @@ impl ClearExitVaultContract {
             Self::compute_redemption_amounts(rwa_amount, safe_price.median_price, fee_bps)?;
 
         let vault = env.current_contract_address();
-        let usdc_addr = Self::get_usdc_token(&env)?;
-        let actual_usdc = token::Client::new(&env, &usdc_addr).balance(&vault);
-        let available_usdc = Self::booked_usdc(&env).min(actual_usdc);
-        let executable =
-            !Self::is_paused(&env) && !Self::is_quarantined(&env) && net_usdc <= available_usdc;
+        let booked_usdc = Self::booked_usdc(&env);
+        let actual_usdc = self_balance(&env, &Self::get_usdc_token(&env)?, &vault);
+        let actual_rwa = self_balance(&env, &Self::get_rwa_token(&env)?, &vault);
+        let (pool_rwa, _) = Self::split_rwa(&env, actual_rwa)?;
+        let available_usdc = Self::redeemable_usdc(
+            &env,
+            booked_usdc.min(actual_usdc),
+            pool_rwa,
+            safe_price.median_price,
+        )?;
+        // A clawback nobody has reconciled yet may quarantine the vault on the next call.
+        let books_match = actual_usdc >= booked_usdc
+            && actual_rwa >= Self::booked_rwa(&env) + Self::amount(&env, &DataKey::EscrowRwa);
+        let executable = books_match
+            && !Self::is_paused(&env)
+            && !Self::is_quarantined(&env)
+            && net_usdc <= available_usdc;
 
         Ok(RedeemPreview {
             rwa_in: rwa_amount,
@@ -1390,7 +1393,7 @@ impl ClearExitVaultContract {
         let actual_usdc = self_balance(&env, &Self::get_usdc_token(&env).unwrap(), &vault);
         let actual_rwa = self_balance(&env, &Self::get_rwa_token(&env).unwrap(), &vault);
         let eff_usdc = Self::booked_usdc(&env).min(actual_usdc);
-        let eff_rwa = Self::booked_rwa(&env).min(actual_rwa);
+        let eff_rwa = Self::split_rwa(&env, actual_rwa).map_or(0, |(pool, _)| pool);
 
         let capped = shares.min(total_shares);
         let usdc_out = capped.saturating_mul(eff_usdc) / total_shares;
@@ -1408,7 +1411,7 @@ impl ClearExitVaultContract {
         let vault = env.current_contract_address();
         let actual_rwa = token::Client::new(&env, &Self::get_rwa_token(&env)?).balance(&vault);
         let actual_usdc = token::Client::new(&env, &Self::get_usdc_token(&env)?).balance(&vault);
-        let booked_rwa = Self::booked_rwa(&env);
+        let owed_rwa = Self::booked_rwa(&env) + Self::amount(&env, &DataKey::EscrowRwa);
         let booked_usdc = Self::booked_usdc(&env);
 
         Ok(ClawbackSummary {
@@ -1433,16 +1436,8 @@ impl ClearExitVaultContract {
                 .instance()
                 .get(&DataKey::QuarantineBps)
                 .unwrap_or(500),
-            unreconciled_rwa_shortfall: if actual_rwa < booked_rwa {
-                booked_rwa - actual_rwa
-            } else {
-                0
-            },
-            unreconciled_usdc_shortfall: if actual_usdc < booked_usdc {
-                booked_usdc - actual_usdc
-            } else {
-                0
-            },
+            unreconciled_rwa_shortfall: (owed_rwa - actual_rwa).max(0),
+            unreconciled_usdc_shortfall: (booked_usdc - actual_usdc).max(0),
         })
     }
 
@@ -1452,19 +1447,29 @@ impl ClearExitVaultContract {
         let actual_usdc = token::Client::new(&env, &Self::get_usdc_token(&env)?).balance(&vault);
         let booked_rwa = Self::booked_rwa(&env);
         let booked_usdc = Self::booked_usdc(&env);
+        let escrow_rwa = Self::amount(&env, &DataKey::EscrowRwa);
         let total_shares = Self::total_shares(&env);
+        let claim_shares = Self::amount(&env, &DataKey::TotalClaimShares);
 
         let usdc_solvent = actual_usdc >= booked_usdc;
-        let rwa_solvent = actual_rwa >= booked_rwa;
-        let non_negative_books = booked_usdc >= 0 && booked_rwa >= 0 && total_shares >= 0;
-        let no_unreconciled_clawback = actual_rwa >= booked_rwa && actual_usdc >= booked_usdc;
+        let rwa_solvent = actual_rwa >= booked_rwa + escrow_rwa;
+        let non_negative_books = booked_usdc >= 0
+            && booked_rwa >= 0
+            && escrow_rwa >= 0
+            && total_shares >= 0
+            && claim_shares >= 0;
+        let no_unreconciled_clawback = usdc_solvent && rwa_solvent;
+        // Value on the books always has an owner: nothing is left for the next depositor.
+        let no_orphaned_value = (total_shares > 0 || (booked_usdc == 0 && booked_rwa == 0))
+            && (claim_shares > 0 || escrow_rwa == 0);
 
         Ok(InvariantReport {
             usdc_solvent,
             rwa_solvent,
             non_negative_books,
             no_unreconciled_clawback,
-            all_hold: usdc_solvent && rwa_solvent && non_negative_books && no_unreconciled_clawback,
+            no_orphaned_value,
+            all_hold: no_unreconciled_clawback && non_negative_books && no_orphaned_value,
         })
     }
 }
@@ -1473,5 +1478,9 @@ fn self_balance(env: &Env, token_addr: &Address, holder: &Address) -> i128 {
     token::Client::new(env, token_addr).balance(holder)
 }
 
+#[cfg(test)]
+mod claims;
+#[cfg(test)]
+mod regressions;
 #[cfg(test)]
 mod test;

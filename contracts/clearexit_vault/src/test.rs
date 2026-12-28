@@ -1,5 +1,3 @@
-#![cfg(test)]
-
 use super::*;
 use clearexit_oracle_guard::{
     Asset as GuardAsset, OracleError, OracleGuardContract, OracleGuardContractClient,
@@ -14,24 +12,24 @@ use soroban_sdk::{
     Address, Env, MuxedAddress, String, Symbol, Vec,
 };
 
-const ONE: i128 = 10_000_000; // 1.0000000 (7 decimals)
-const PRICE_100: i128 = 1_000_000_000; // $100.00 (7 decimals)
+pub const ONE: i128 = 10_000_000; // 1.0000000 (7 decimals)
+pub const PRICE_100: i128 = 1_000_000_000; // $100.00 (7 decimals)
 
-struct Harness<'a> {
-    env: &'a Env,
-    admin: Address,
-    updater: Address,
-    rwa_addr: Address,
-    usdc_addr: Address,
-    feed1_addr: Address,
-    feed2_addr: Address,
-    feed3_addr: Address,
-    guard_addr: Address,
-    vault_addr: Address,
+pub struct Harness<'a> {
+    pub env: &'a Env,
+    pub admin: Address,
+    pub updater: Address,
+    pub rwa_addr: Address,
+    pub usdc_addr: Address,
+    pub feed1_addr: Address,
+    pub feed2_addr: Address,
+    pub feed3_addr: Address,
+    pub guard_addr: Address,
+    pub vault_addr: Address,
 }
 
 impl<'a> Harness<'a> {
-    fn setup(env: &'a Env) -> Self {
+    pub fn setup(env: &'a Env) -> Self {
         env.mock_all_auths();
         env.ledger().with_mut(|li| {
             li.timestamp = 1_760_000_000;
@@ -145,35 +143,35 @@ impl<'a> Harness<'a> {
         }
     }
 
-    fn rwa(&self) -> RegulatedTokenContractClient<'a> {
+    pub fn rwa(&self) -> RegulatedTokenContractClient<'a> {
         RegulatedTokenContractClient::new(self.env, &self.rwa_addr)
     }
 
-    fn usdc(&self) -> RegulatedTokenContractClient<'a> {
+    pub fn usdc(&self) -> RegulatedTokenContractClient<'a> {
         RegulatedTokenContractClient::new(self.env, &self.usdc_addr)
     }
 
-    fn feed1(&self) -> PriceFeedContractClient<'a> {
+    pub fn feed1(&self) -> PriceFeedContractClient<'a> {
         PriceFeedContractClient::new(self.env, &self.feed1_addr)
     }
 
-    fn feed2(&self) -> PriceFeedContractClient<'a> {
+    pub fn feed2(&self) -> PriceFeedContractClient<'a> {
         PriceFeedContractClient::new(self.env, &self.feed2_addr)
     }
 
-    fn feed3(&self) -> PriceFeedContractClient<'a> {
+    pub fn feed3(&self) -> PriceFeedContractClient<'a> {
         PriceFeedContractClient::new(self.env, &self.feed3_addr)
     }
 
-    fn guard(&self) -> OracleGuardContractClient<'a> {
+    pub fn guard(&self) -> OracleGuardContractClient<'a> {
         OracleGuardContractClient::new(self.env, &self.guard_addr)
     }
 
-    fn vault(&self) -> ClearExitVaultContractClient<'a> {
+    pub fn vault(&self) -> ClearExitVaultContractClient<'a> {
         ClearExitVaultContractClient::new(self.env, &self.vault_addr)
     }
 
-    fn set_all_prices(&self, p7: i128, ts: u64) {
+    pub fn set_all_prices(&self, p7: i128, ts: u64) {
         let asset = FeedAsset::Stellar(self.rwa_addr.clone());
         self.feed1().set_price(&self.updater, &asset, &p7, &ts);
         self.feed2()
@@ -182,12 +180,16 @@ impl<'a> Harness<'a> {
             .set_price(&self.updater, &asset, &(p7 * 10_000_000), &ts);
     }
 
-    fn allowlist_and_mint_rwa(&self, user: &Address, amount: i128) {
+    pub fn allowlist_and_mint_rwa(&self, user: &Address, amount: i128) {
         self.rwa().set_allowlisted(user, &true);
         self.rwa().mint(user, &amount);
     }
 
-    fn mint_usdc(&self, user: &Address, amount: i128) {
+    pub fn advance(&self, secs: u64) {
+        self.env.ledger().with_mut(|li| li.timestamp += secs);
+    }
+
+    pub fn mint_usdc(&self, user: &Address, amount: i128) {
         self.usdc().mint(user, &amount);
     }
 }
@@ -998,16 +1000,16 @@ fn test_vault_two_step_admin_transfer_and_preview_withdraw() {
 // 8. Property & Invariant Fuzz Suites (Deterministic Multi-Actor Sequences)
 // ============================================================================
 
-struct Lcg(u64);
+pub struct Lcg(pub u64);
 impl Lcg {
-    fn next(&mut self) -> u64 {
+    pub fn next(&mut self) -> u64 {
         self.0 = self
             .0
             .wrapping_mul(6364136223846793005)
             .wrapping_add(1442695040888963407);
         self.0 >> 16
     }
-    fn range(&mut self, lo: i128, hi: i128) -> i128 {
+    pub fn range(&mut self, lo: i128, hi: i128) -> i128 {
         if hi <= lo {
             return lo;
         }

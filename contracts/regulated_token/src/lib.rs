@@ -5,6 +5,10 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, Address, Env, String,
 };
 
+const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
+const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
+const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct AllowanceKey {
@@ -126,9 +130,14 @@ impl RegulatedTokenContract {
     }
 
     fn write_balance(env: &Env, id: &Address, amount: i128) {
+        let key = DataKey::Balance(id.clone());
+        env.storage().persistent().set(&key, &amount);
         env.storage()
             .persistent()
-            .set(&DataKey::Balance(id.clone()), &amount);
+            .extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
     }
 
     fn check_not_frozen(env: &Env, account: &Address) -> Result<(), TokenError> {
@@ -352,6 +361,27 @@ impl RegulatedTokenContract {
             .persistent()
             .set(&DataKey::Allowlisted(account.clone()), &allowed);
         AllowlistUpdated { account, allowed }.publish(&env);
+        Ok(())
+    }
+
+    /// Testnet stand-in for the issuer's KYC desk, so that anyone can try the regulated asset:
+    /// an account allowlists itself. Off unless the faucet is on, and it cannot undo a
+    /// revocation by the issuer.
+    pub fn demo_onboard(env: Env, account: Address) -> Result<(), TokenError> {
+        account.require_auth();
+        if Self::asset_flags(env.clone()).faucet_cap == 0 {
+            return Err(TokenError::FaucetDisabled);
+        }
+        let key = DataKey::Allowlisted(account.clone());
+        if env.storage().persistent().get(&key) == Some(false) {
+            return Err(TokenError::NotAllowlisted);
+        }
+        env.storage().persistent().set(&key, &true);
+        AllowlistUpdated {
+            account,
+            allowed: true,
+        }
+        .publish(&env);
         Ok(())
     }
 

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, v3]
   pull_request:
     branches: [main]
 
@@ -38,7 +38,14 @@ jobs:
           chmod +x "$HOME/.cargo/bin/stellar"
           stellar --version
       - name: Build Protocol 30 WASMs
-        run: stellar contract build
+        run: |
+          stellar contract build
+          sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
+      # The deployed bytes: tools/check.py compares these hashes with the live contracts.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: target/wasm32v1-none/release/*.wasm
 
   web:
     name: Web Dashboard (tsc + Vite build)

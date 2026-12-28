@@ -8,6 +8,10 @@ use soroban_sdk::{
 pub const TARGET_DECIMALS: u32 = 7;
 pub const BPS_DENOMINATOR: i128 = 10_000;
 
+const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
+const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
+const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
+
 /// SEP-40 compatible Asset enum.
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -181,15 +185,19 @@ impl OracleGuardContract {
         let mut latest_ts: u64 = 0;
 
         for feed_addr in feeds.iter() {
+            // A feed that traps (archived, upgraded, broken) is one feed missing, not an outage:
+            // the quorum decides whether the others are enough.
             let client = Sep40FeedClient::new(env, &feed_addr);
-            if let Some(pd) = client.lastprice(&asset) {
+            if let Ok(Ok(Some(pd))) = client.try_lastprice(&asset) {
                 if pd.price <= 0 {
                     continue;
                 }
                 if now < pd.timestamp || now - pd.timestamp > max_age_sec {
                     continue;
                 }
-                let decimals = client.decimals();
+                let Ok(Ok(decimals)) = client.try_decimals() else {
+                    continue;
+                };
                 if let Ok(norm) = Self::normalize_price(pd.price, decimals) {
                     if norm > 0 {
                         valid_prices.push_back(norm);
@@ -292,6 +300,11 @@ impl OracleGuardContract {
         if feeds.is_empty() || quorum == 0 || quorum > feeds.len() || max_age_sec == 0 {
             return Err(OracleError::InvalidConfig);
         }
+        for (i, feed) in feeds.iter().enumerate() {
+            if feeds.first_index_of(&feed) != Some(i as u32) {
+                return Err(OracleError::InvalidConfig); // one provider must not vote twice
+            }
+        }
         if max_deviation_bps == 0 || max_deviation_bps > 5_000 {
             return Err(OracleError::InvalidConfig);
         }
@@ -333,6 +346,9 @@ impl OracleGuardContract {
 
     /// Called by ClearExit Vault during redemptions. Enforces breaker + freshness + deviation.
     pub fn check_and_get_price(env: Env) -> Result<SafePrice, OracleError> {
+        env.storage()
+            .instance()
+            .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
         Self::get_safe_price(env)
     }
 
