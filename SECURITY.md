@@ -41,6 +41,8 @@ python3 tools/security_check.py   # 12 live controls: invariants, breaker, quara
 python3 tools/check.py            # full 80-check public auditor (transactions, events, SAC, Reflector)
 ```
 
+Operations are watched by `node tools/keeper.mjs` (one pass, or `--loop` with `KEEPER_INTERVAL_MIN`): it reports feed age and contract TTL headroom for both deployments, refreshes the independent stack's feeds past 6 days, and extends its TTL under 20 days of headroom, logging every action. The official stack is monitored read-only; its keys stay with the deployer.
+
 CI runs three security gates on every push (`.github/workflows/security.yml`): gitleaks secret scanning, `cargo audit` over the Rust dependency graph, and `npm audit` over the web dashboard. Contract code has no admin backdoor beyond the two-step, timelocked governance documented above, and no upgrade mechanism: the deployed WASM is the final code for this deployment, which `tools/check.py` pins by hash on every run.
 
 ## Reporting a Vulnerability
