@@ -24,6 +24,19 @@ Every state-mutating path in `clearexit_vault` preserves five on-chain invariant
 | **Sudden Governance Parameter Rug** | Compromised admin instantly raises fees to 5% or lowers liquidity floors to drain LPs. | Parameter updates (`fee_bps`, `quarantine_bps`, `min_liquidity_bps`) require a two-step timelock (`propose_params` → wait `timelock_sec` → `execute_params`), bounded by hard on-chain caps (`MAX_FEE_BPS = 500`, `MAX_QUARANTINE_BPS = 5000`, `MAX_MIN_LIQUIDITY_BPS = 5000`). Admin transfer is two-step (`propose_admin` → `accept_admin`). |
 | **Liquidity Drain / Bank Run** | A single large redemption drains 100% of USDC, leaving no buffer. | `min_liquidity_bps` (default 1000 bps / 10%) enforces a hard post-redemption USDC reserve floor on `redeem` and `redeem_muxed`, while LP `withdraw_usdc` remains unrestricted pro-rata. |
 
+## Live Security Posture (Run It)
+
+Security posture is not a document claim here; it is measured against the live deployment, with zero dependencies and no wallet:
+
+```bash
+python3 tools/security_check.py   # 12 live controls: invariants, breaker, quarantine,
+                                  # fee cap, timelock, reserve floor, oracle quorum,
+                                  # clawback accounting, contract TTL headroom
+python3 tools/check.py            # full 80-check public auditor (transactions, events, SAC, Reflector)
+```
+
+CI runs three security gates on every push (`.github/workflows/security.yml`): gitleaks secret scanning, `cargo audit` over the Rust dependency graph, and `npm audit` over the web dashboard. Contract code has no admin backdoor beyond the two-step, timelocked governance documented above, and no upgrade mechanism: the deployed WASM is the final code for this deployment, which `tools/check.py` pins by hash on every run.
+
 ## Reporting a Vulnerability
 
 This repository is an open-source hackathon prototype deployed on Stellar Testnet. If you discover a security issue in the contracts or auditor, please open a GitHub Security Advisory or issue on `AndriyAmaro/clearexit`.
