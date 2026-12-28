@@ -14,7 +14,7 @@ Prazo: 29/12/2026 17:00 BRT. Conta: andrifullstackdev (já inscrito). Projeto ai
 
 - [ ] `python3 tools/check.py` → `74/74 checks passed` na hora do envio
 - [ ] https://andriyamaro.github.io/clearexit/ responde 200 e o Run Live Audit fica verde
-- [ ] TTL dos 7 contratos estendido (live_until bem além da janela de julgamento) e feeds refrescados
+- [x] TTL dos 7 contratos estendido (live_until 7023413, ~31 dias, feito em 28/12) e feeds refrescados
 - [ ] CI do último commit verde (3/3 jobs)
 - [ ] Andri logado na conta certa e clica em submit (ato pessoal dele)
 
