@@ -23,6 +23,8 @@ No wallet, no keys, no local build. Three steps, in order:
 
 If a claim below has no working proof in these three steps, treat the claim as not made. That is the standard this README holds itself to.
 
+![ClearExit live dashboard: Testnet ledger, 5/5 invariants, SEP-40 median $1.0425, live redemption quote](docs/dashboard.png)
+
 ---
 
 ## Why ClearExit Matters
