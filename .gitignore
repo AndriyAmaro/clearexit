@@ -1,0 +1,17 @@
+/target
+/out
+**/test_snapshots
+*.wasm.map
+.DS_Store
+.env
+
+.env*
+*.pem
+**/identity/
+__pycache__/
+*.pyc
+
+# Web frontend
+web/node_modules/
+web/dist/
+*.tsbuildinfo
