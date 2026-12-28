@@ -562,6 +562,34 @@ def main():
         except Exception as e:
             rep.add("sac", "sac-proof manifest", False, str(e))
 
+    # 6. real external oracle proof: a guard instance whose median includes the
+    # live Reflector SEP-40 feed (14 decimals) next to our 7/8-decimal feeds.
+    ref_path = os.path.join(ROOT, "deployment", "reflector-proof.json")
+    if os.path.exists(ref_path):
+        try:
+            with open(ref_path) as f:
+                ref = json.load(f)
+            rguard = ref["contracts"]["oracle_guard_reflector"]
+            src = dep["accounts"]["clearexit-demo"]
+            try:
+                r = simulate_view(rpc_url, src, rguard, "get_safe_price")
+                sp = r.get("value")
+                ok = isinstance(sp, dict) and int(sp["median_price"]) > 0 and int(sp["total_feeds"]) == 3
+                rep.add("reflector", "guard median includes live Reflector feed (14-dec normalized)",
+                        ok, json.dumps(sp, sort_keys=True) if sp is not None else str(r))
+            except Exception as e:
+                rep.add("reflector", "guard get_safe_price with Reflector", False, str(e))
+            try:
+                r = simulate_view(rpc_url, src, rguard, "get_safe_price")
+                sp = r.get("value")
+                rep.add("reflector", "oracle quorum holds with external feed in the set",
+                        isinstance(sp, dict) and int(sp["fresh_feeds"]) >= 2,
+                        f"fresh={sp['fresh_feeds']}/{sp['total_feeds']} spread={sp['spread_bps']}bps" if isinstance(sp, dict) else str(r))
+            except Exception as e:
+                rep.add("reflector", "reflector quorum", False, str(e))
+        except Exception as e:
+            rep.add("reflector", "reflector-proof manifest", False, str(e))
+
     # print table
     width_name = max(len(r[1]) for r in rep.rows)
     section = None

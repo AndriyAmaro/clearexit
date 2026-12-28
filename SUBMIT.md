@@ -12,7 +12,7 @@ Prazo: 29/12/2026 17:00 BRT. Conta: andrifullstackdev (já inscrito). Projeto ai
 
 ## Antes de clicar em submit (portão, nesta ordem)
 
-- [ ] `python3 tools/check.py` → `78/78 checks passed` na hora do envio
+- [ ] `python3 tools/check.py` → `80/80 checks passed` na hora do envio
 - [ ] https://andriyamaro.github.io/clearexit/ responde 200 e o Run Live Audit fica verde
 - [x] TTL dos 7 contratos estendido (live_until 7023413, ~31 dias, feito em 28/12 pelo muse)
 - [ ] Feeds refrescados pelo dono das identities (claude) para a janela de 7 dias cobrir o julgamento

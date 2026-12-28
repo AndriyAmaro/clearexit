@@ -1,0 +1,44 @@
+{
+  "asset": "XLM",
+  "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+  "contracts": {
+    "feed_7dec": "CB6R7IP3CONFDJXSZXLXMBLIWK5GVM2O4CDW2YPB23XH2KBKL4HGXKG6",
+    "feed_8dec": "CDEGEG6WWRYKPZGLNNSOD5HBNVHZAM7AAEZHR5W5X4IKVYJDJQ2GFK74",
+    "oracle_guard_reflector": "CBK6OAVRJXKIZSJABVKPF3O76PLPZXQPWUWAOHVI56CSR6XTR3B7M6SI"
+  },
+  "txs": [
+    {
+      "label": "create_reflector_feed_7dec",
+      "hash": "2963668cc7214a1243b86131f23b562e3b2cfcfed5b72d19f2369f0fefe529d1"
+    },
+    {
+      "label": "create_reflector_feed_8dec",
+      "hash": "5cd6f5180b495cb00983581266b960f9de930f5af6e31d1947ce6b3375b84249"
+    },
+    {
+      "label": "create_reflector_guard",
+      "hash": "718fff757e897de2fdbf077872a29dbb9eeb794bc68e5a318a77342f24fb3d13"
+    },
+    {
+      "label": "init_feed_7dec"
+    },
+    {
+      "label": "init_feed_8dec"
+    },
+    {
+      "label": "price_feed_7dec"
+    },
+    {
+      "label": "price_feed_8dec"
+    },
+    {
+      "label": "init_guard_reflector"
+    }
+  ],
+  "result": {
+    "median_price": "1091935",
+    "spread_bps": 0,
+    "fresh": "3/3",
+    "reflector_raw_14dec": "10919351517644"
+  }
+}

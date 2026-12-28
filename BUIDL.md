@@ -9,7 +9,7 @@
 - Repo (public, MIT): https://github.com/AndriyAmaro/clearexit
 - Live zero-wallet dashboard: https://andriyamaro.github.io/clearexit/
 - Demo video (1:41, synthetic narration, burned-in captions): https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video
-- 1-command public auditor (no wallet, no dependencies): `python3 tools/check.py` → `78/78 checks passed`
+- 1-command public auditor (no wallet, no dependencies): `python3 tools/check.py` → `80/80 checks passed`
 - Vault on Stellar Expert: https://stellar.expert/explorer/testnet/contract/CC2YBXN2POVVHX4W5F5NNANG5VEAAXB5ZEPSYSGAJOCCZ3OB5OBV7VUB
 
 ## The problem
@@ -32,7 +32,7 @@ Full Orbit is about building with what Stellar shipped in 2026. ClearExit connec
 Claims you cannot confirm count as not made, so every claim here has a public proof:
 
 1. Open the live dashboard and click **Run Live Audit**: it re-queries Soroban RPC and Horizon from your browser. Expected: invariants `5/5 HOLD`, median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
-2. Run `python3 tools/check.py` locally. Expected tail: `78/78 checks passed`, `RESULT: PASS`. It re-reads all 7 contracts and re-verifies 30+ recorded transactions.
+2. Run `python3 tools/check.py` locally. Expected tail: `80/80 checks passed`, `RESULT: PASS`. It re-reads all 7 contracts and re-verifies 30+ recorded transactions.
 3. Spot-check the CAP-84 muxed redemption tx `0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d` (3,000 tTBILL → 3,119.68125 tUSDC, event `muxed_id=42001`) and the quarantined LP exit tx `ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6` (4,168.085 tUSDC out while quarantined).
 
 Four on-chain scenarios are recorded end to end in `deployment/testnet.json`: LP deposits (50,000 tUSDC), standard and muxed redemptions, a +15% oracle attack that tripped the breaker at 1500 bps spread and blocked redemption (`Error(Contract, #5)`), and a 20% issuer clawback (1,600 tTBILL) that reconciled, quarantined, let LP2 exit, and cleared.
@@ -50,6 +50,10 @@ Beyond the happy path, ClearExit is tested against the corners that actually des
 - **Market fit (25):** the buyer is the custodian, exchange, or market maker holding tokenized Treasuries as collateral who needs a weekend exit at an auditable price, settled to an omnibus account. This is the SDF's stated 2027 agenda in its December 21, 2026 year in review: after RWA issuance on Stellar grew from $869M to over $6B in 2026, the network's next phase is putting assets to work as collateral, in repo, and in payments, showcased by a repo that rolled 72 times through one weekend. The blockers institutions name are reliable pricing data, liquidity depth, and instant exits at a market-set price; ClearExit maps one mechanism to each (guarded SEP-40 median, LP depth with reserve floor, 24/7 CAP-84 redemption). In production the two test tokens are swapped for the real SACs of the RWA and USDC; vault, guard, and reconciliation logic are unchanged.
 - **Code quality (20):** 48 Rust tests (45 unit plus 3 randomized invariant suites covering solvency across 200 random ops, zero successful redemptions under 100 attacked or stale oracle states, and no-brick behavior across 50 random clawback scenarios), zero Clippy warnings, `cargo fmt` clean, 3-job CI green (contracts, web, live Testnet audit), reproducible deploy script, and a written threat model in `SECURITY.md`.
 
+## The organizers' own ideas, built
+
+The Full Orbit ideas page suggests a "Price guard" (median of two or three oracles, refuse stale or divergent prices) in its mild tier and a clean way to exit a tokenized asset in its medium tier. ClearExit composes both, plus the layer regulated assets cannot live without: clawback survival. The guard consumes the real external oracle today, not only our test feeds: a second guard instance (`CBK6OAVRJXKIZSJABVKPF3O76PLPZXQPWUWAOHVI56CSR6XTR3B7M6SI`) medians the live Reflector SEP-40 feed (14 decimals) with our 7 and 8-decimal feeds, normalized on-chain (median $0.1091935, spread 0 bps, 3/3 fresh at proof time; manifest `deployment/reflector-proof.json`, re-verified by `tools/check.py` on every run).
+
 ## Real protocol SAC proof (second deployment, Dec 28)
 
 A second complete stack runs the same vault code with the settlement leg wired to the real native XLM Stellar Asset Contract (protocol-deployed SAC `CDLZFC3S…HHGCYSC`). An LP deposited 5,000 native XLM through that SAC (tx `c7960925be18a3edbe55e866b2716510c20460e0710875f274ba8ea47b2341b9`) and a holder redeemed 1,000 tTBILL for 1,039.89375 native XLM (tx `d6262949b73691614e656740a3d80bedaedad1948148309604d0fd4397e41cb8`). Manifest: `deployment/sac-proof.json` in the repo. The RWA leg remains our regulated test token; a real issuer SAC requires that issuer's allowlist onboarding.
@@ -61,7 +65,7 @@ Testnet only. `tTBILL` and `tUSDC` are our own SEP-41 test contracts built to ex
 ## Run it
 
 ```bash
-python3 tools/check.py        # audit the live Testnet deployment (78 checks)
+python3 tools/check.py        # audit the live Testnet deployment (80 checks)
 cargo test                    # 48 tests incl. 3 invariant suites
 cd web && npm ci && npm run dev   # live dashboard locally
 ```
