@@ -201,7 +201,7 @@ No environment variables, no secrets, no wallet. Everything below runs from a fr
 ```bash
 git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
 
-python3 tools/check.py        # 1. audit the LIVE Testnet deployment (78 checks, stdlib only)
+python3 tools/check.py        # 1. audit the LIVE Testnet deployment (80 checks, stdlib only)
 cargo test                    # 2. 48 Rust tests incl. 3 randomized invariant suites
 cargo clippy --all-targets -- -D warnings
 cargo build --target wasm32v1-none --release
