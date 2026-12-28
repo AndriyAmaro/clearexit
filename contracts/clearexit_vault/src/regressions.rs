@@ -210,7 +210,7 @@ fn a_price_tick_between_signing_and_execution_does_not_void_a_settlement() {
         }
         other => panic!("unexpected authorization {other:?}"),
     }
-    assert_eq!(h.usdc().balance(&desk), 50 * ONE);
+    assert_eq!(h.usdc().balance(&desk), 515_000_000); // 50, and its reward of 1.5
 }
 
 #[test]

@@ -13,6 +13,17 @@ pub const MAX_QUARANTINE_BPS: u32 = 5_000; // 50.00%
 pub const MAX_MIN_LIQUIDITY_BPS: u32 = 5_000; // 50.00%
 pub const MIN_DEPOSIT_USDC: i128 = 10_000; // 0.001 tUSDC (7 decimals)
 
+/// The fee rate is kept with 12 decimals, so that small steps are not rounded away.
+pub const RATE_ONE: i128 = 1_000_000_000_000; // 100%
+const RATE_PER_BPS: i128 = RATE_ONE / BPS_DENOMINATOR;
+const RATE_PER_PPM: i128 = RATE_ONE / 1_000_000;
+/// The rate moves between a half and four times fee_bps, and never above MAX_FEE_BPS.
+pub const RATE_FLOOR_DIVISOR: i128 = 2;
+pub const RATE_CAP_MULTIPLE: i128 = 4;
+/// One part in two of every fee waits for whoever brings cash back.
+pub const DESK_DIVISOR: i128 = 2;
+const DAY_SECS: i128 = 86_400;
+
 const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
 const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
 const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
@@ -78,6 +89,42 @@ pub struct RedeemPreview {
     pub executable: bool,
 }
 
+/// The fee the vault has learned, from the last time its mix of cash and RWA changed.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LearnedRate {
+    /// RATE_ONE is 100%.
+    pub rate: i128,
+    /// 10,000: the pool is all RWA. 0: half and half. -10,000: all cash.
+    pub imbalance_bps: i128,
+    pub since: u64,
+}
+
+/// What liquidity costs right now. Rates in parts per million: 2,500 is 0.25%.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Liquidity {
+    pub fee_ppm: u32,
+    pub fee_min_ppm: u32,
+    pub fee_max_ppm: u32,
+    /// Above zero the fee is climbing, below zero it is falling.
+    pub imbalance_bps: i32,
+    pub since: u64,
+    /// What a desk earns on the cash it brings, while desk_pot lasts.
+    pub desk_reward_ppm: u32,
+    pub desk_pot: i128,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SettlePreview {
+    pub rwa_out: i128,
+    pub oracle_price: i128,
+    /// Already without the reward.
+    pub usdc_in: i128,
+    pub reward: i128,
+}
+
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct WithdrawPreview {
@@ -98,6 +145,7 @@ pub struct VaultState {
     pub booked_usdc: i128,
     pub booked_rwa: i128,
     pub escrow_rwa: i128,
+    pub desk_pot: i128,
     pub actual_usdc: i128,
     pub actual_rwa: i128,
     pub total_shares: i128,
@@ -168,6 +216,8 @@ enum DataKey {
     Paused,
     Quarantined,
     PendingParams,
+    LearnedRate,
+    DeskPot,
 }
 
 #[contracterror]
@@ -235,6 +285,8 @@ pub struct Redeemed {
     pub rwa_in: i128,
     pub usdc_out: i128,
     pub fee_usdc: i128,
+    /// The part of the fee set aside for desks. The rest is the LPs'.
+    pub to_desks: i128,
     pub oracle_price: i128,
     pub timestamp: u64,
 }
@@ -245,6 +297,8 @@ pub struct RwaSettled {
     pub settler: Address,
     pub rwa_out: i128,
     pub usdc_in: i128,
+    /// Paid by earlier fees, not by the LPs: the pool got usdc_in + reward.
+    pub reward: i128,
     pub oracle_price: i128,
     pub timestamp: u64,
 }
@@ -421,6 +475,93 @@ impl ClearExitVaultContract {
         Ok((actual - escrow_left, escrow_left))
     }
 
+    // --- The learned fee ---
+
+    fn fee_bps(env: &Env) -> i128 {
+        let fee: Option<u32> = env.storage().instance().get(&DataKey::FeeBps);
+        fee.unwrap_or(30) as i128
+    }
+
+    fn rate_bounds(env: &Env) -> (i128, i128) {
+        let center = Self::fee_bps(env) * RATE_PER_BPS;
+        let cap = MAX_FEE_BPS as i128 * RATE_PER_BPS;
+        (
+            center / RATE_FLOOR_DIVISOR,
+            (center * RATE_CAP_MULTIPLE).min(cap),
+        )
+    }
+
+    fn learned(env: &Env) -> LearnedRate {
+        env.storage()
+            .instance()
+            .get(&DataKey::LearnedRate)
+            .unwrap_or(LearnedRate {
+                rate: Self::fee_bps(env) * RATE_PER_BPS,
+                imbalance_bps: 0,
+                since: env.ledger().timestamp(),
+            })
+    }
+
+    /// The fee of this moment. While the pool holds more RWA than cash it climbs, up to double in
+    /// a day; while it holds more cash it falls at the same pace. Nobody sets it: a desk that
+    /// finds the reward too small waits, and the wait is what raises it.
+    fn current_rate(env: &Env) -> Result<i128, VaultError> {
+        let last = Self::learned(env);
+        let elapsed = env.ledger().timestamp().saturating_sub(last.since) as i128;
+        let still = BPS_DENOMINATOR * DAY_SECS;
+        let moved = last
+            .imbalance_bps
+            .abs()
+            .checked_mul(elapsed)
+            .and_then(|m| m.checked_add(still))
+            .ok_or(VaultError::MathOverflow)?;
+        let rate = if last.imbalance_bps > 0 {
+            Self::mul_div(last.rate, moved, still)?
+        } else {
+            Self::mul_div(last.rate, still, moved)?
+        };
+        let (min, max) = Self::rate_bounds(env);
+        Ok(rate.clamp(min, max))
+    }
+
+    /// Called whenever a trade or a deposit changed the mix. A withdrawal takes the same part of
+    /// both sides, so it changes nothing here and needs no price.
+    fn learn(env: &Env, price: i128) -> Result<(), VaultError> {
+        let rate = Self::current_rate(env)?;
+        let cash = Self::booked_usdc(env);
+        let rwa = Self::mul_div(Self::booked_rwa(env), price, PRICE_SCALE)?;
+        let nav = cash.checked_add(rwa).ok_or(VaultError::MathOverflow)?;
+        let imbalance_bps = if nav == 0 {
+            0
+        } else {
+            Self::mul_div(rwa - cash, BPS_DENOMINATOR, nav)?
+        };
+        env.storage().instance().set(
+            &DataKey::LearnedRate,
+            &LearnedRate {
+                rate,
+                imbalance_bps,
+                since: env.ledger().timestamp(),
+            },
+        );
+        Ok(())
+    }
+
+    /// (USDC a desk pays, reward) for RWA worth `rwa_amount` at `price`. The reward comes out of
+    /// fees already collected and stops when they run out.
+    fn settlement(env: &Env, rwa_amount: i128, price: i128) -> Result<(i128, i128), VaultError> {
+        let cost = rwa_amount
+            .checked_mul(price)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_add(PRICE_SCALE - 1)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_div(PRICE_SCALE)
+            .ok_or(VaultError::MathOverflow)?;
+        let reward = Self::mul_div(cost, Self::current_rate(env)? / DESK_DIVISOR, RATE_ONE)?
+            .min(Self::amount(env, &DataKey::DeskPot));
+        Ok((cost - reward, reward))
+    }
+
     /// Reconciles the token balances against the books. If an issuer clawed tokens back, the
     /// shortfall is absorbed proportionally (so every claim on the vault stays covered) and the
     /// vault is quarantined once cumulative losses reach quarantine_bps.
@@ -459,12 +600,18 @@ impl ClearExitVaultContract {
             )?;
         }
 
-        let expected_usdc = Self::booked_usdc(env);
+        let booked_usdc = Self::booked_usdc(env);
+        let expected_usdc = booked_usdc
+            .checked_add(Self::amount(env, &DataKey::DeskPot))
+            .ok_or(VaultError::MathOverflow)?;
         let actual_usdc = self_balance(env, &usdc_addr, &vault);
         if actual_usdc < expected_usdc {
+            // The desks' pot is lost before the LPs lose anything.
+            let pool = booked_usdc.min(actual_usdc);
+            env.storage().instance().set(&DataKey::BookedUsdc, &pool);
             env.storage()
                 .instance()
-                .set(&DataKey::BookedUsdc, &actual_usdc);
+                .set(&DataKey::DeskPot, &(actual_usdc - pool));
             Self::record_loss(
                 env,
                 usdc_addr,
@@ -609,12 +756,12 @@ impl ClearExitVaultContract {
     }
 
     /// Every gate and every book entry of a redemption, for tokens arriving from a holder or
-    /// already in escrow. Returns (net USDC to pay, fee, oracle price).
+    /// already in escrow. Returns (net USDC to pay, fee, part of the fee for desks, oracle price).
     fn book_redemption(
         env: &Env,
         rwa_amount: i128,
         min_usdc_out: i128,
-    ) -> Result<(i128, i128, i128), VaultError> {
+    ) -> Result<(i128, i128, i128, i128), VaultError> {
         if Self::is_paused(env) {
             return Err(VaultError::VaultPaused);
         }
@@ -626,23 +773,26 @@ impl ClearExitVaultContract {
         }
 
         let price = Self::oracle_price(env)?;
-        let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
-        let (_, fee_usdc, net_usdc) = Self::compute_redemption_amounts(rwa_amount, price, fee_bps)?;
+        let rate = Self::current_rate(env)?;
+        let (_, fee_usdc, net_usdc) = Self::compute_redemption_amounts(rwa_amount, price, rate)?;
+        let to_desks = fee_usdc / DESK_DIVISOR;
         if net_usdc < min_usdc_out {
             return Err(VaultError::SlippageExceeded);
         }
         let available =
             Self::redeemable_usdc(env, Self::booked_usdc(env), Self::booked_rwa(env), price)?;
-        if net_usdc > available {
+        if net_usdc + to_desks > available {
             return Err(VaultError::InsufficientLiquidity);
         }
 
         Self::add_amount(env, &DataKey::BookedRwa, rwa_amount)?;
-        Self::add_amount(env, &DataKey::BookedUsdc, -net_usdc)?;
+        Self::add_amount(env, &DataKey::BookedUsdc, -net_usdc - to_desks)?;
+        Self::add_amount(env, &DataKey::DeskPot, to_desks)?;
         Self::add_amount(env, &DataKey::TotalFeesUsdc, fee_usdc)?;
         Self::add_amount(env, &DataKey::TotalRedeemedRwa, rwa_amount)?;
         Self::add_amount(env, &DataKey::TotalRedeemedUsdc, net_usdc)?;
-        Ok((net_usdc, fee_usdc, price))
+        Self::learn(env, price)?;
+        Ok((net_usdc, fee_usdc, to_desks, price))
     }
 
     /// Burns LP shares for their part of both assets. USDC is always paid. The RWA part is
@@ -666,10 +816,16 @@ impl ClearExitVaultContract {
         }
 
         let total_shares = Self::total_shares(env);
-        let usdc_out = Self::mul_div(shares, Self::booked_usdc(env), total_shares)?;
+        let mut usdc_out = Self::mul_div(shares, Self::booked_usdc(env), total_shares)?;
         let rwa_share = Self::mul_div(shares, Self::booked_rwa(env), total_shares)?;
 
         Self::add_amount(env, &DataKey::BookedUsdc, -usdc_out)?;
+        if shares == total_shares {
+            // No pool is left for a desk to refill, so the last LP takes the pot.
+            let pot = Self::amount(env, &DataKey::DeskPot);
+            Self::add_amount(env, &DataKey::DeskPot, -pot)?;
+            usdc_out += pot;
+        }
         Self::add_amount(env, &DataKey::BookedRwa, -rwa_share)?;
         Self::add_amount(env, &DataKey::TotalShares, -shares)?;
         Self::set_lp_shares(env, &lp, user_shares - shares);
@@ -709,7 +865,7 @@ impl ClearExitVaultContract {
     fn compute_redemption_amounts(
         rwa_amount: i128,
         price: i128,
-        fee_bps: u32,
+        rate: i128,
     ) -> Result<(i128, i128, i128), VaultError> {
         let gross_usdc = rwa_amount
             .checked_mul(price)
@@ -719,18 +875,14 @@ impl ClearExitVaultContract {
         if gross_usdc <= 0 {
             return Err(VaultError::InvalidAmount);
         }
-        let fee_usdc = if fee_bps == 0 {
-            0
-        } else {
-            // Round fee UP in favor of the vault/LPs.
-            gross_usdc
-                .checked_mul(fee_bps as i128)
-                .ok_or(VaultError::MathOverflow)?
-                .checked_add(BPS_DENOMINATOR - 1)
-                .ok_or(VaultError::MathOverflow)?
-                .checked_div(BPS_DENOMINATOR)
-                .ok_or(VaultError::MathOverflow)?
-        };
+        // Round fee UP in favor of the vault/LPs.
+        let fee_usdc = gross_usdc
+            .checked_mul(rate)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_add(RATE_ONE - 1)
+            .ok_or(VaultError::MathOverflow)?
+            .checked_div(RATE_ONE)
+            .ok_or(VaultError::MathOverflow)?;
         let net_usdc = gross_usdc
             .checked_sub(fee_usdc)
             .ok_or(VaultError::MathOverflow)?;
@@ -744,20 +896,6 @@ impl ClearExitVaultContract {
             Ok(Ok(price)) => Ok(price.median_price),
             _ => Err(VaultError::OracleUnavailable),
         }
-    }
-
-    fn vault_nav_usdc(env: &Env, booked_usdc: i128, booked_rwa: i128) -> Result<i128, VaultError> {
-        if booked_rwa == 0 {
-            return Ok(booked_usdc);
-        }
-        let rwa_val = booked_rwa
-            .checked_mul(Self::oracle_price(env)?)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(PRICE_SCALE)
-            .ok_or(VaultError::MathOverflow)?;
-        booked_usdc
-            .checked_add(rwa_val)
-            .ok_or(VaultError::MathOverflow)
     }
 }
 
@@ -817,6 +955,7 @@ impl ClearExitVaultContract {
             .instance()
             .set(&DataKey::ClawbackEventsCount, &0_u32);
         env.storage().instance().set(&DataKey::FeeBps, &fee_bps);
+        env.storage().instance().set(&DataKey::DeskPot, &0_i128);
         env.storage()
             .instance()
             .set(&DataKey::QuarantineBps, &quarantine_bps);
@@ -857,10 +996,18 @@ impl ClearExitVaultContract {
         let booked_rwa = Self::booked_rwa(&env);
         let total_shares = Self::total_shares(&env);
 
+        // A pool of cash alone needs no price.
+        let price = if booked_rwa == 0 {
+            0
+        } else {
+            Self::oracle_price(&env)?
+        };
         let shares_minted = if total_shares == 0 {
             usdc_amount
         } else {
-            let nav_usdc = Self::vault_nav_usdc(&env, booked_usdc, booked_rwa)?;
+            let nav_usdc = Self::mul_div(booked_rwa, price, PRICE_SCALE)?
+                .checked_add(booked_usdc)
+                .ok_or(VaultError::MathOverflow)?;
             if nav_usdc <= 0 {
                 // Old shares would take a cut of the new money for nothing.
                 return Err(VaultError::PoolWiped);
@@ -901,6 +1048,7 @@ impl ClearExitVaultContract {
             .instance()
             .set(&DataKey::TotalShares, &new_total_shares);
         Self::set_lp_shares(&env, &lp, new_lp_shares);
+        Self::learn(&env, price)?;
 
         Deposited {
             lp,
@@ -958,7 +1106,8 @@ impl ClearExitVaultContract {
         owner.require_auth();
         Self::internal_reconcile_clawback(&env)?;
         let rwa_in = Self::close_claim(&env, &owner)?;
-        let (usdc_out, fee_usdc, oracle_price) = Self::book_redemption(&env, rwa_in, min_usdc_out)?;
+        let (usdc_out, fee_usdc, to_desks, oracle_price) =
+            Self::book_redemption(&env, rwa_in, min_usdc_out)?;
         token::Client::new(&env, &Self::get_usdc_token(&env)?).transfer(
             &env.current_contract_address(),
             &owner,
@@ -971,6 +1120,7 @@ impl ClearExitVaultContract {
             rwa_in,
             usdc_out,
             fee_usdc,
+            to_desks,
             oracle_price,
             timestamp: env.ledger().timestamp(),
         }
@@ -990,7 +1140,7 @@ impl ClearExitVaultContract {
     ) -> Result<i128, VaultError> {
         from.require_auth();
         Self::internal_reconcile_clawback(&env)?;
-        let (net_usdc, fee_usdc, oracle_price) =
+        let (net_usdc, fee_usdc, to_desks, oracle_price) =
             Self::book_redemption(&env, rwa_amount, min_usdc_out)?;
 
         let vault = env.current_contract_address();
@@ -1011,6 +1161,7 @@ impl ClearExitVaultContract {
             rwa_in: rwa_amount,
             usdc_out: net_usdc,
             fee_usdc,
+            to_desks,
             oracle_price,
             timestamp: env.ledger().timestamp(),
         }
@@ -1030,9 +1181,9 @@ impl ClearExitVaultContract {
         Self::redeem_muxed(env, from, to, rwa_amount, min_usdc_out)
     }
 
-    /// Anyone the issuer lets hold the RWA buys it from the vault for USDC at
-    /// the oracle median price, replenishing the vault's liquid USDC buffer. The settler must
-    /// hold `max_usdc_in`; whatever the price does not need comes back in the same call.
+    /// Anyone the issuer lets hold the RWA buys it from the vault for USDC at the oracle median
+    /// price, minus a reward for bringing cash back. The reward grows for as long as nobody comes.
+    /// The settler must hold `max_usdc_in`; whatever is not needed comes back in the same call.
     pub fn settle_rwa(
         env: Env,
         settler: Address,
@@ -1055,13 +1206,7 @@ impl ClearExitVaultContract {
         }
 
         let oracle_price = Self::oracle_price(&env)?;
-        let usdc_required = rwa_amount
-            .checked_mul(oracle_price)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_add(PRICE_SCALE - 1)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(PRICE_SCALE)
-            .ok_or(VaultError::MathOverflow)?;
+        let (usdc_required, reward) = Self::settlement(&env, rwa_amount, oracle_price)?;
 
         if usdc_required > max_usdc_in {
             return Err(VaultError::SlippageExceeded);
@@ -1087,23 +1232,17 @@ impl ClearExitVaultContract {
         }
         rwa_client.transfer(&vault, &settler, &rwa_amount);
 
-        let new_booked_usdc = Self::booked_usdc(&env)
-            .checked_add(usdc_required)
-            .ok_or(VaultError::MathOverflow)?;
-        let new_booked_rwa = booked_rwa
-            .checked_sub(rwa_amount)
-            .ok_or(VaultError::MathOverflow)?;
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedUsdc, &new_booked_usdc);
-        env.storage()
-            .instance()
-            .set(&DataKey::BookedRwa, &new_booked_rwa);
+        // The LPs get the full price: what the desk did not pay, the pot does.
+        Self::add_amount(&env, &DataKey::BookedUsdc, usdc_required + reward)?;
+        Self::add_amount(&env, &DataKey::DeskPot, -reward)?;
+        Self::add_amount(&env, &DataKey::BookedRwa, -rwa_amount)?;
+        Self::learn(&env, oracle_price)?;
 
         RwaSettled {
             settler,
             rwa_out: rwa_amount,
             usdc_in: usdc_required,
+            reward,
             oracle_price,
             timestamp: env.ledger().timestamp(),
         }
@@ -1175,6 +1314,14 @@ impl ClearExitVaultContract {
         env.storage()
             .instance()
             .set(&DataKey::MinLiquidityBps, &pending.min_liquidity_bps);
+        env.storage().instance().set(
+            &DataKey::LearnedRate,
+            &LearnedRate {
+                rate: pending.fee_bps as i128 * RATE_PER_BPS, // learning starts over from here
+                since: now,
+                ..Self::learned(&env)
+            },
+        );
         env.storage().instance().remove(&DataKey::PendingParams);
 
         ParamsExecuted {
@@ -1288,6 +1435,7 @@ impl ClearExitVaultContract {
             booked_usdc: Self::booked_usdc(&env),
             booked_rwa: Self::booked_rwa(&env),
             escrow_rwa: Self::amount(&env, &DataKey::EscrowRwa),
+            desk_pot: Self::amount(&env, &DataKey::DeskPot),
             actual_usdc,
             actual_rwa,
             total_shares: Self::total_shares(&env),
@@ -1343,6 +1491,37 @@ impl ClearExitVaultContract {
         })
     }
 
+    /// The fee and the desks' reward of this moment, and where they are going.
+    pub fn get_liquidity(env: Env) -> Result<Liquidity, VaultError> {
+        let rate = Self::current_rate(&env)?;
+        let (min, max) = Self::rate_bounds(&env);
+        let last = Self::learned(&env);
+        Ok(Liquidity {
+            fee_ppm: (rate / RATE_PER_PPM) as u32,
+            fee_min_ppm: (min / RATE_PER_PPM) as u32,
+            fee_max_ppm: (max / RATE_PER_PPM) as u32,
+            imbalance_bps: last.imbalance_bps as i32,
+            since: last.since,
+            desk_reward_ppm: (rate / DESK_DIVISOR / RATE_PER_PPM) as u32,
+            desk_pot: Self::amount(&env, &DataKey::DeskPot),
+        })
+    }
+
+    /// What settle_rwa would cost a desk right now. Fails when there is no safe price.
+    pub fn preview_settle(env: Env, rwa_amount: i128) -> Result<SettlePreview, VaultError> {
+        if rwa_amount <= 0 {
+            return Err(VaultError::InvalidAmount);
+        }
+        let oracle_price = Self::oracle_price(&env)?;
+        let (usdc_in, reward) = Self::settlement(&env, rwa_amount, oracle_price)?;
+        Ok(SettlePreview {
+            rwa_out: rwa_amount,
+            oracle_price,
+            usdc_in,
+            reward,
+        })
+    }
+
     pub fn preview_redeem(env: Env, rwa_amount: i128) -> Result<RedeemPreview, VaultError> {
         if rwa_amount <= 0 {
             return Err(VaultError::InvalidAmount);
@@ -1359,9 +1538,9 @@ impl ClearExitVaultContract {
                 executable: false,
             });
         };
-        let fee_bps: u32 = env.storage().instance().get(&DataKey::FeeBps).unwrap_or(30);
+        let rate = Self::current_rate(&env)?;
         let (gross_usdc, fee_usdc, net_usdc) =
-            Self::compute_redemption_amounts(rwa_amount, oracle_price, fee_bps)?;
+            Self::compute_redemption_amounts(rwa_amount, oracle_price, rate)?;
 
         let vault = env.current_contract_address();
         let booked_usdc = Self::booked_usdc(&env);
@@ -1371,12 +1550,12 @@ impl ClearExitVaultContract {
         let available_usdc =
             Self::redeemable_usdc(&env, booked_usdc.min(actual_usdc), pool_rwa, oracle_price)?;
         // A clawback nobody has reconciled yet may quarantine the vault on the next call.
-        let books_match = actual_usdc >= booked_usdc
+        let books_match = actual_usdc >= booked_usdc + Self::amount(&env, &DataKey::DeskPot)
             && actual_rwa >= Self::booked_rwa(&env) + Self::amount(&env, &DataKey::EscrowRwa);
         let executable = books_match
             && !Self::is_paused(&env)
             && !Self::is_quarantined(&env)
-            && net_usdc <= available_usdc;
+            && net_usdc + fee_usdc / DESK_DIVISOR <= available_usdc;
 
         Ok(RedeemPreview {
             rwa_in: rwa_amount,
@@ -1406,7 +1585,10 @@ impl ClearExitVaultContract {
         let eff_rwa = Self::split_rwa(&env, actual_rwa).map_or(0, |(pool, _)| pool);
 
         let capped = shares.min(total_shares);
-        let usdc_out = capped.saturating_mul(eff_usdc) / total_shares;
+        let mut usdc_out = capped.saturating_mul(eff_usdc) / total_shares;
+        if capped == total_shares {
+            usdc_out += Self::amount(&env, &DataKey::DeskPot).min(actual_usdc - eff_usdc);
+        }
         let rwa_out = capped.saturating_mul(eff_rwa) / total_shares;
 
         WithdrawPreview {
@@ -1422,7 +1604,7 @@ impl ClearExitVaultContract {
         let actual_rwa = token::Client::new(&env, &Self::get_rwa_token(&env)?).balance(&vault);
         let actual_usdc = token::Client::new(&env, &Self::get_usdc_token(&env)?).balance(&vault);
         let owed_rwa = Self::booked_rwa(&env) + Self::amount(&env, &DataKey::EscrowRwa);
-        let booked_usdc = Self::booked_usdc(&env);
+        let owed_usdc = Self::booked_usdc(&env) + Self::amount(&env, &DataKey::DeskPot);
 
         Ok(ClawbackSummary {
             total_clawback_loss_rwa: env
@@ -1447,7 +1629,7 @@ impl ClearExitVaultContract {
                 .get(&DataKey::QuarantineBps)
                 .unwrap_or(500),
             unreconciled_rwa_shortfall: (owed_rwa - actual_rwa).max(0),
-            unreconciled_usdc_shortfall: (booked_usdc - actual_usdc).max(0),
+            unreconciled_usdc_shortfall: (owed_usdc - actual_usdc).max(0),
         })
     }
 
@@ -1460,17 +1642,20 @@ impl ClearExitVaultContract {
         let escrow_rwa = Self::amount(&env, &DataKey::EscrowRwa);
         let total_shares = Self::total_shares(&env);
         let claim_shares = Self::amount(&env, &DataKey::TotalClaimShares);
+        let desk_pot = Self::amount(&env, &DataKey::DeskPot);
 
-        let usdc_solvent = actual_usdc >= booked_usdc;
+        let usdc_solvent = actual_usdc >= booked_usdc + desk_pot;
         let rwa_solvent = actual_rwa >= booked_rwa + escrow_rwa;
         let non_negative_books = booked_usdc >= 0
             && booked_rwa >= 0
             && escrow_rwa >= 0
+            && desk_pot >= 0
             && total_shares >= 0
             && claim_shares >= 0;
         let no_unreconciled_clawback = usdc_solvent && rwa_solvent;
         // Value on the books always has an owner: nothing is left for the next depositor.
-        let no_orphaned_value = (total_shares > 0 || (booked_usdc == 0 && booked_rwa == 0))
+        let no_orphaned_value = (total_shares > 0
+            || (booked_usdc == 0 && booked_rwa == 0 && desk_pot == 0))
             && (claim_shares > 0 || escrow_rwa == 0);
 
         Ok(InvariantReport {
@@ -1490,6 +1675,8 @@ fn self_balance(env: &Env, token_addr: &Address, holder: &Address) -> i128 {
 
 #[cfg(test)]
 mod claims;
+#[cfg(test)]
+mod learning;
 #[cfg(test)]
 mod regressions;
 #[cfg(test)]

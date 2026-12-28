@@ -8,7 +8,8 @@ use soroban_sdk::{testutils::Address as _, Address, Env};
 
 const DAY: u64 = 86_400;
 
-/// Two LPs with 10,000 tUSDC each and 50 tTBILL redeemed into the pool: 15,015 tUSDC left.
+/// Two LPs with 10,000 tUSDC each and 50 tTBILL redeemed into the pool: 15,007.5 tUSDC left,
+/// and 7.5 in the desks' pot.
 fn two_lps(env: &Env) -> (Harness<'_>, Address, Address) {
     let h = Harness::setup(env);
     h.set_all_prices(PRICE_100, env.ledger().timestamp());
@@ -31,7 +32,7 @@ fn a_claim_sells_for_usdc_at_the_guarded_price_minus_the_pool_fee() {
     let env = Env::default();
     let (h, _, lp2) = two_lps(&env);
     let usdc = h.vault().withdraw_usdc(&lp2, &(10_000 * ONE));
-    assert_eq!(usdc, 75_075_000_000);
+    assert_eq!(usdc, 75_037_500_000);
     assert_eq!(h.vault().claim_of(&lp2), 25 * ONE);
 
     let sold = h.vault().redeem_claim(&lp2, &0);
@@ -134,16 +135,16 @@ fn selling_a_claim_respects_slippage_and_the_reserve_floor() {
     h.vault().execute_params();
     assert_eq!(
         h.vault().try_redeem_claim(&lp2, &0),
-        Ok(Ok(24_925_000_000)) // 7,507.5 - 5,003.75 floor leaves 2,503.75
+        Ok(Ok(24_925_000_000)) // 7,503.75 - 5,001.875 floor leaves 2,501.875
     );
-    // 5,015 left against a floor of half of 10,015: 7.50 can still leave, not a cent more.
-    assert_eq!(h.vault().preview_redeem(&ONE).available_usdc, 75_000_000);
+    // 5,007.5 left against a floor of half of 10,007.5: 3.75 can still leave, not a cent more.
+    assert_eq!(h.vault().preview_redeem(&ONE).available_usdc, 37_500_000);
     assert!(!h.vault().preview_redeem(&ONE).executable);
 }
 
 // --- Pricing while the fund is closed ---
 
-fn attest_all(h: &Harness, nav7: i128, yield_bps: u32, valid_until: u64) {
+pub fn attest_all(h: &Harness, nav7: i128, yield_bps: u32, valid_until: u64) {
     let asset = FeedAsset::Stellar(h.rwa_addr.clone());
     for (feed, scale) in [(h.feed1(), 1), (h.feed2(), 10), (h.feed3(), 10_000_000)] {
         feed.attest_nav(

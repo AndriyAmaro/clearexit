@@ -266,19 +266,19 @@ fn test_vault_happy_path_deposit_redeem_settle_withdraw_with_fees() {
     assert_eq!(h.usdc().balance(&holder), 9_970 * ONE);
     assert_eq!(h.rwa().balance(&h.vault_addr), 100 * ONE);
 
-    // 3. Allowlisted market maker settles 100 tTBILL for 10,000 tUSDC
+    // 3. Allowlisted market maker settles 100 tTBILL for 10,000 tUSDC minus the 15 set aside for it
     h.rwa().set_allowlisted(&settler, &true);
     h.mint_usdc(&settler, 10_000 * ONE);
     let paid = h
         .vault()
         .settle_rwa(&settler, &(100 * ONE), &(10_000 * ONE));
-    assert_eq!(paid, 10_000 * ONE);
+    assert_eq!(paid, 9_985 * ONE);
     assert_eq!(h.rwa().balance(&settler), 100 * ONE);
 
-    // 4. LP withdraws all shares -> gets 50,000 + 30 fee = 50,030 tUSDC!
+    // 4. LP withdraws all shares -> gets 50,000 + its half of the 30 fee
     let withdrawn = h.vault().withdraw_usdc(&lp, &shares);
-    assert_eq!(withdrawn, 50_030 * ONE);
-    assert_eq!(h.usdc().balance(&lp), 50_030 * ONE);
+    assert_eq!(withdrawn, 50_015 * ONE);
+    assert_eq!(h.usdc().balance(&lp), 50_015 * ONE);
 
     let inv = h.vault().check_invariants();
     assert!(inv.all_hold);
@@ -352,21 +352,21 @@ fn test_vault_multiple_lps_fair_share_accounting_across_fees() {
     h.allowlist_and_mint_rwa(&holder, 100 * ONE);
     h.vault().redeem(&holder, &(100 * ONE), &0);
 
-    // Settle RWA so vault NAV is 10,030 tUSDC
+    // Settle RWA so vault NAV is 10,015 tUSDC
     h.rwa().set_allowlisted(&settler, &true);
     h.mint_usdc(&settler, 10_000 * ONE);
     h.vault()
         .settle_rwa(&settler, &(100 * ONE), &(10_000 * ONE));
 
-    // LP2 deposits 10,030 tUSDC -> must get exact same shares as LP1 (cannot steal LP1's prior fees!)
-    h.mint_usdc(&lp2, 10_030 * ONE);
-    let s2 = h.vault().deposit_usdc(&lp2, &(10_030 * ONE));
+    // LP2 deposits 10,015 tUSDC -> must get exact same shares as LP1 (cannot steal LP1's prior fees!)
+    h.mint_usdc(&lp2, 10_015 * ONE);
+    let s2 = h.vault().deposit_usdc(&lp2, &(10_015 * ONE));
     assert_eq!(s2, s1);
 
     let out1 = h.vault().withdraw_usdc(&lp1, &s1);
     let out2 = h.vault().withdraw_usdc(&lp2, &s2);
-    assert_eq!(out1, 10_030 * ONE);
-    assert_eq!(out2, 10_030 * ONE);
+    assert_eq!(out1, 10_015 * ONE);
+    assert_eq!(out2, 10_015 * ONE);
 }
 
 // ============================================================================
@@ -485,12 +485,12 @@ fn test_vault_reconciles_20pct_rwa_clawback_quarantines_and_never_bricks_lps() {
     // BOTH LPs can STILL exit their exact pro-rata share (never bricked!)
     h.rwa().set_allowlisted(&lp1, &true);
     let (u1, r1) = h.vault().withdraw_pro_rata(&lp1, &s1);
-    assert_eq!(u1, 75_075_000_000); // half of 15,015 tUSDC
+    assert_eq!(u1, 75_037_500_000); // half of 15,007.5 tUSDC
     assert_eq!(r1, 20 * ONE); // half of remaining 40 tTBILL
 
     // LP2 is NOT allowlisted for tTBILL, so LP2 uses withdraw_usdc and still exits cleanly!
     let u2 = h.vault().withdraw_usdc(&lp2, &s2);
-    assert_eq!(u2, 75_075_000_000);
+    assert_eq!(u2, 75_112_500_000); // the other half, and the 7.5 no desk will come for now
 
     assert!(h.vault().check_invariants().all_hold);
 }
@@ -1010,10 +1010,10 @@ fn test_vault_settle_rwa_errors_on_excess_amount_slippage_and_pause() {
             .try_settle_rwa(&settler, &(11 * ONE), &(5_000 * ONE)),
         Err(Ok(VaultError::InsufficientRwaBalance))
     );
-    // max_usdc_in too low (needs 1,000 tUSDC)
+    // max_usdc_in too low (needs 998.5 tUSDC)
     assert_eq!(
         h.vault()
-            .try_settle_rwa(&settler, &(10 * ONE), &(999 * ONE)),
+            .try_settle_rwa(&settler, &(10 * ONE), &(998 * ONE)),
         Err(Ok(VaultError::SlippageExceeded))
     );
     // Paused blocks settle_rwa
@@ -1049,9 +1049,9 @@ fn test_vault_settle_rwa_still_works_during_quarantine_to_restore_liquidity() {
     h.mint_usdc(&settler, 4_000 * ONE);
     h.vault().settle_rwa(&settler, &(40 * ONE), &(4_000 * ONE));
 
-    // LP withdraws full remaining liquid USDC (15,015 + 4,000 = 19,015 tUSDC)
+    // LP withdraws full remaining liquid USDC (15,015 + 4,000 - 6 of reward = 19,009 tUSDC)
     let out = h.vault().withdraw_usdc(&lp, &shares);
-    assert_eq!(out, 19_015 * ONE);
+    assert_eq!(out, 19_009 * ONE);
 }
 
 #[test]
@@ -1134,13 +1134,13 @@ fn test_vault_deposit_when_vault_holds_rwa_uses_oracle_nav() {
     h.mint_usdc(&lp1, 10_000 * ONE);
     let s1 = h.vault().deposit_usdc(&lp1, &(10_000 * ONE));
 
-    // Holder redeems 50 tTBILL -> vault has 5,015 tUSDC + 50 tTBILL ($5,000) = $10,015 NAV
+    // Holder redeems 50 tTBILL -> pool has 5,007.5 tUSDC + 50 tTBILL ($5,000) = $10,007.5 NAV
     h.allowlist_and_mint_rwa(&holder, 50 * ONE);
     h.vault().redeem(&holder, &(50 * ONE), &0);
 
-    // LP2 deposits 10,015 tUSDC while vault holds RWA -> must mint exact same shares as LP1!
-    h.mint_usdc(&lp2, 10_015 * ONE);
-    let s2 = h.vault().deposit_usdc(&lp2, &(10_015 * ONE));
+    // LP2 deposits 10,007.5 tUSDC while vault holds RWA -> must mint exact same shares as LP1!
+    h.mint_usdc(&lp2, 100_075_000_000);
+    let s2 = h.vault().deposit_usdc(&lp2, &100_075_000_000);
     assert_eq!(s2, s1);
 }
 
@@ -1267,18 +1267,35 @@ fn every_broken_invariant_is_reported_by_name() {
     assert_eq!(check(&[(BookedUsdc, -1)]), negative);
     assert_eq!(check(&[(BookedRwa, -1)]), negative);
     assert_eq!(
-        check(&[(TotalShares, -1), (BookedUsdc, 0), (BookedRwa, 0)]),
+        check(&[
+            (TotalShares, -1),
+            (BookedUsdc, 0),
+            (BookedRwa, 0),
+            (DeskPot, 0)
+        ]),
         negative
     );
+    assert_eq!(check(&[(DeskPot, -1)]), negative);
     assert_eq!(check(&[(TotalClaimShares, -1)]), negative);
     assert_eq!(check(&[(EscrowRwa, -1), (TotalClaimShares, 1)]), negative);
-    assert_eq!(check(&[(TotalShares, 0), (BookedRwa, 0)]), orphaned);
-    assert_eq!(check(&[(TotalShares, 0), (BookedUsdc, 0)]), orphaned);
+    let only = |book: DataKey| {
+        let mut changes = std::vec![(TotalShares, 0)];
+        for other in [BookedUsdc, BookedRwa, DeskPot] {
+            if core::mem::discriminant(&other) != core::mem::discriminant(&book) {
+                changes.push((other, 0));
+            }
+        }
+        check(&changes)
+    };
+    for book in [BookedUsdc, BookedRwa, DeskPot] {
+        assert_eq!(only(book), orphaned);
+    }
     assert_eq!(check(&[(BookedRwa, 49 * ONE), (EscrowRwa, 1)]), orphaned);
     assert_eq!(
-        check(&[(BookedUsdc, 5_015 * ONE + 1)]),
+        check(&[(BookedUsdc, 50_075_000_001)]), // with 7.5 more in the pot
         (false, true, true, true)
     );
+    assert_eq!(check(&[(DeskPot, 75_000_001)]), (false, true, true, true));
     assert_eq!(
         check(&[(BookedRwa, 50 * ONE + 1)]),
         (true, false, true, true)
@@ -1291,9 +1308,17 @@ fn a_redemption_may_take_the_last_available_unit() {
     let h = Harness::setup(&env);
     h.set_all_prices(PRICE_100, env.ledger().timestamp());
     let (lp, holder) = (Address::generate(&env), Address::generate(&env));
-    h.mint_usdc(&lp, 997 * ONE);
-    h.vault().deposit_usdc(&lp, &(997 * ONE));
+    let needed = 9_985_000_000; // 997 for the holder and 1.5 for the desks
+    h.mint_usdc(&lp, needed);
+    let shares = h.vault().deposit_usdc(&lp, &(needed - 100_000));
     h.allowlist_and_mint_rwa(&holder, 10 * ONE);
+    assert!(!h.vault().preview_redeem(&(10 * ONE)).executable);
+    assert_eq!(
+        h.vault().try_redeem(&holder, &(10 * ONE), &0),
+        Err(Ok(VaultError::InsufficientLiquidity))
+    );
+    h.vault().deposit_usdc(&lp, &100_000);
+    assert_eq!(h.vault().shares_of(&lp), shares + 100_000);
     assert!(h.vault().preview_redeem(&(10 * ONE)).executable);
     assert_eq!(h.vault().redeem(&holder, &(10 * ONE), &0), 997 * ONE);
 }
@@ -1317,7 +1342,7 @@ fn views_stay_exact_while_a_claim_is_open_and_a_clawback_is_not_booked() {
     assert!(h.vault().preview_redeem(&ONE).executable);
 
     let half = h.vault().preview_withdraw(&(2_500 * ONE));
-    assert_eq!(half.usdc_out, 12_537_500_000); // 1,253.75
+    assert_eq!(half.usdc_out, 12_518_750_000); // 1,251.875
     assert_eq!(half.rwa_out, 125_000_000); // 12.5
     let summary = h.vault().get_clawback_summary();
     assert_eq!(summary.unreconciled_usdc_shortfall, 0);
