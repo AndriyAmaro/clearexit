@@ -1,5 +1,7 @@
 # ClearExit Security & Threat Model
 
+Incident response, step by step with the on-chain rehearsal hashes: [`docs/INCIDENT.md`](docs/INCIDENT.md).
+
 ClearExit is designed for institutional Real-World Asset (RWA) liquidity on **Stellar Protocol 30 (Bell)** where regulated tokens carry native issuer controls (allowlists and clawbacks) and off-chain NAV feeds can diverge or go stale.
 
 ## Core Solvency Invariants

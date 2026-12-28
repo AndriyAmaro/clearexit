@@ -251,6 +251,12 @@ export function RedemptionSimulator({ vaultState }: Props) {
                 </div>
               )}
               <div className="quote-row">
+                <span style={{ color: 'var(--text-muted)' }}>LP Fees Earned So Far (live on-chain)</span>
+                <span className="mono" style={{ fontWeight: 600 }}>
+                  {vaultState ? `${formatUnits(vaultState.total_fees_usdc, 7, 4)} tUSDC` : '…'}
+                </span>
+              </div>
+              <div className="quote-row">
                 <span style={{ color: 'var(--text-muted)' }}>Settlement Speed (the margin-call test)</span>
                 <span style={{ textAlign: 'right', maxWidth: '62%' }}>
                   <span className="mono" style={{ color: '#34d399', fontWeight: 600 }}>

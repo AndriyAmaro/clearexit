@@ -25,6 +25,8 @@
 | Settlement for custodians | CAP-84 muxed redemption proven, `muxed_id=42001` in the event |
 | Production asset proof | Second stack settles through the **real native XLM SAC** (5,000 XLM in, 1,039.89375 XLM out) |
 | Longevity | Contract TTL extended to the protocol maximum (~31 days), printed by the auditor |
+| Measured cost of an exit | Network fee on Testnet, from Horizon `fee_charged`: 0.0064 XLM (5,000 tTBILL redeem), 0.0019 XLM (muxed redeem), 0.0012 XLM (quarantined LP exit) |
+| LP economics, live | 20.85 tUSDC in fees already accrued to LPs on-chain (25 bps of 8,340 tUSDC redeemed), shown live in the dashboard |
 | Tests | 48 Rust tests, 3 randomized invariant suites, CI 3/3 green |
 | Watching instead of reading | 1:41 demo video, real screens, burned-in captions |
 
