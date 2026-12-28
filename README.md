@@ -202,6 +202,8 @@ No environment variables, no secrets, no wallet. Everything below runs from a fr
 git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
 
 python3 tools/check.py        # 1. audit the LIVE Testnet deployment (80 checks, stdlib only)
+python3 tools/security_check.py   #    live security posture (12 controls)
+node tools/web_runtime_check.mjs  #    dashboard read paths against live RPC (needs web/node_modules)
 cargo test                    # 2. 48 Rust tests incl. 3 randomized invariant suites
 cargo clippy --all-targets -- -D warnings
 cargo build --target wasm32v1-none --release
