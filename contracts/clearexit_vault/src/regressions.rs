@@ -6,7 +6,10 @@ use super::*;
 use clearexit_oracle_guard::{
     Asset as GuardAsset, OracleError, OracleGuardContract, OracleGuardContractClient,
 };
-use soroban_sdk::{testutils::Address as _, Address, Env, Vec};
+use soroban_sdk::{
+    testutils::{Address as _, AuthorizedFunction},
+    Address, Env, IntoVal, Vec,
+};
 
 /// A feed whose every call traps, like an archived, upgraded or broken provider.
 mod broken_feed {
@@ -183,4 +186,40 @@ fn a_fully_wiped_pool_refuses_new_money_instead_of_diluting_it() {
     h.mint_usdc(&new, 1_000 * ONE);
     assert!(h.vault().try_deposit_usdc(&new, &(1_000 * ONE)).is_err());
     assert_eq!(h.usdc().balance(&new), 1_000 * ONE);
+}
+
+#[test]
+fn a_price_tick_between_signing_and_execution_does_not_void_a_settlement() {
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    h.set_all_prices(PRICE_100, env.ledger().timestamp());
+    let (lp, holder, desk) = (
+        Address::generate(&env),
+        Address::generate(&env),
+        Address::generate(&env),
+    );
+    h.mint_usdc(&lp, 50_000 * ONE);
+    h.vault().deposit_usdc(&lp, &(50_000 * ONE));
+    h.allowlist_and_mint_rwa(&holder, 10 * ONE);
+    h.vault().redeem(&holder, &(10 * ONE), &0);
+
+    let limit = 1_050 * ONE;
+    h.mint_usdc(&desk, limit);
+    h.rwa().set_allowlisted(&desk, &true);
+    h.vault().settle_rwa(&desk, &(10 * ONE), &limit);
+
+    // The desk signs for its limit, a number it chose, never for the price of the moment.
+    let auths = env.auths();
+    let (signer, invocation) = auths.first().unwrap();
+    assert_eq!(signer, &desk);
+    let signed: soroban_sdk::Vec<soroban_sdk::Val> =
+        (desk.clone(), h.vault_addr.clone(), limit).into_val(&env);
+    match &invocation.sub_invocations[0].function {
+        AuthorizedFunction::Contract((token, _, args)) => {
+            assert_eq!(token, &h.usdc_addr);
+            assert_eq!(args, &signed);
+        }
+        other => panic!("unexpected authorization {other:?}"),
+    }
+    assert_eq!(h.usdc().balance(&desk), 50 * ONE);
 }

@@ -26,73 +26,37 @@ interface ScenarioMeta {
   id: string;
   num: string;
   title: string;
-  badge: string;
-  badgeClass: string;
   description: string;
   transactions: TxItem[];
-  simulationRejection?: {
-    title: string;
-    call: string;
-    error: string;
-    meaning: string;
-  };
+  rejected?: { title: string; error: string; meaning: string };
+}
+
+const S = DEPLOYMENT.scenarios;
+
+function scenario(num: string, title: string, meta: { description: string; transactions: TxItem[] }, rejected?: ScenarioMeta['rejected']): ScenarioMeta {
+  return { id: num, num, title, description: meta.description, transactions: meta.transactions, rejected };
 }
 
 const SCENARIOS: ScenarioMeta[] = [
-  {
-    id: 's1',
-    num: 'Scenario 1',
-    title: 'LP Liquidity Provision',
-    badge: '50,000 tUSDC Seeded',
-    badgeClass: 'pill-emerald',
-    description: DEPLOYMENT.scenarios.scenario_1_lp_liquidity_deposit.description,
-    transactions: DEPLOYMENT.scenarios.scenario_1_lp_liquidity_deposit.transactions.filter((t) =>
-      ['s1_deposit_lp1', 's1_deposit_lp2', 's1_mint_usdc_lp1', 's1_mint_usdc_lp2'].includes(t.label),
-    ),
-  },
-  {
-    id: 's2',
-    num: 'Scenario 2',
-    title: '24/7 Redeem + CAP-84 Muxed',
-    badge: 'muxed_id = 42001',
-    badgeClass: 'pill-sky',
-    description: DEPLOYMENT.scenarios.scenario_2_instant_redemption_cap84_muxed.description,
-    transactions: DEPLOYMENT.scenarios.scenario_2_instant_redemption_cap84_muxed.transactions,
-  },
-  {
-    id: 's3',
-    num: 'Scenario 3',
-    title: 'Oracle Attack & Circuit Breaker',
-    badge: '+15% Blocked (1500 bps)',
-    badgeClass: 'pill-rose',
-    description: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.description,
-    transactions: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.transactions,
-    simulationRejection: {
-      title: 'Host-Rejected Redemption While Breaker Tripped',
-      call: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.rejected_redemption.call,
-      error: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.rejected_redemption.error,
-      meaning: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.rejected_redemption.error_meaning,
-    },
-  },
-  {
-    id: 's4',
-    num: 'Scenario 4',
-    title: 'Issuer Clawback & LP Exit',
-    badge: 'Non-Brickable Exit',
-    badgeClass: 'pill-amber',
-    description: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.description,
-    transactions: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.transactions.slice(0, 4),
-    simulationRejection: {
-      title: 'Redemption Blocked During Quarantine (While LP2 Exited Pro-Rata)',
-      call: 'clearexit_vault::redeem(holder, ...)',
-      error: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.redeem_while_quarantined_simulation.error,
-      meaning: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.redeem_while_quarantined_simulation.error_meaning,
-    },
-  },
+  scenario('1', 'LPs fund the vault', S.scenario_1_lp_liquidity_deposit),
+  scenario('2', 'Instant redemption', S.scenario_2_instant_redemption_cap84_muxed),
+  scenario('3', 'Manipulated feed', S.scenario_3_oracle_manipulation_circuit_breaker, {
+    title: 'A redemption while the breaker is tripped',
+    error: S.scenario_3_oracle_manipulation_circuit_breaker.rejected_redemption.error,
+    meaning: S.scenario_3_oracle_manipulation_circuit_breaker.rejected_redemption.error_meaning,
+  }),
+  scenario('4', 'Issuer clawback', S.scenario_4_issuer_clawback_reconciliation_lp_exit, {
+    title: 'A redemption while the vault is quarantined',
+    error: S.scenario_4_issuer_clawback_reconciliation_lp_exit.redeem_while_quarantined_simulation.error,
+    meaning: S.scenario_4_issuer_clawback_reconciliation_lp_exit.redeem_while_quarantined_simulation.error_meaning,
+  }),
+  scenario('5', 'Issuer freeze', S.scenario_5_issuer_freeze_lp_exit),
+  scenario('6', 'Desk refill', S.scenario_6_desk_refills_the_vault),
+  scenario('7', 'Real XLM and Reflector', S.live_stack_real_sac_real_oracle),
 ];
 
 export function ProofExplorer() {
-  const [activeId, setActiveId] = useState('s4');
+  const [activeId, setActiveId] = useState('4');
   const [verifiedMap, setVerifiedMap] = useState<Record<string, HorizonTxProof>>({});
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
   const [errorMap, setErrorMap] = useState<Record<string, string>>({});
@@ -129,16 +93,15 @@ export function ProofExplorer() {
         <div>
           <h2 className="section-title">
             <ShieldCheck size={18} color="#10b981" />
-            1-Click Judge Proof Explorer (4 Verified Testnet Scenarios)
+            What happened on the ledger
           </h2>
           <p className="section-subtitle">
-            Every transaction below is live on Stellar Testnet. Click &ldquo;Verify Live on Horizon&rdquo; to confirm ledger finality directly from{' '}
-            <span className="mono">horizon-testnet.stellar.org</span>.
+            Seven recorded scenarios on Stellar Testnet. Open any transaction on Stellar Expert, or have this page read it from Horizon.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void verifyAllInScenario()}>
           <SearchCheck size={14} />
-          Verify All in {active.num}
+          Verify all of scenario {active.num}
         </button>
       </div>
 
@@ -150,7 +113,7 @@ export function ProofExplorer() {
             className={`tab ${s.id === activeId ? 'tab-active' : ''}`}
             onClick={() => setActiveId(s.id)}
           >
-            <div className="tab-num">{s.num}</div>
+            <div className="tab-num">Scenario {s.num}</div>
             <div className="tab-title">{s.title}</div>
           </button>
         ))}
@@ -159,7 +122,6 @@ export function ProofExplorer() {
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
           <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: 820 }}>{active.description}</p>
-          <span className={`pill ${active.badgeClass}`}>{active.badge}</span>
         </div>
 
         <div className="tx-list">
@@ -171,14 +133,14 @@ export function ProofExplorer() {
               <div key={tx.hash} className="tx-item">
                 <div className="tx-info">
                   <div className="tx-label">
-                    <span className="mono">{tx.label}</span>
+                    <span>{tx.note ?? tx.label}</span>
                     <span className="pill mono" style={{ padding: '2px 8px', fontSize: '0.72rem' }}>
-                      Ledger #{tx.ledger}
+                      ledger {tx.ledger}
                     </span>
                     {proof && (
                       <span className="pill pill-emerald" style={{ padding: '2px 8px', fontSize: '0.72rem' }}>
                         <CheckCircle2 size={12} />
-                        Horizon Confirmed · {proof.createdAt.slice(0, 19).replace('T', ' ')}Z · {proof.feeCharged} stroops
+                        Confirmed {proof.createdAt.slice(0, 19).replace('T', ' ')}Z · {proof.feeCharged} stroops
                       </span>
                     )}
                     {err && (
@@ -187,8 +149,7 @@ export function ProofExplorer() {
                       </span>
                     )}
                   </div>
-                  {tx.note && <div className="tx-note">{tx.note}</div>}
-                  <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: 4 }}>
+                                    <div className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-dim)', marginTop: 4 }}>
                     {shortId(tx.hash, 14, 12)}
                   </div>
                 </div>
@@ -201,7 +162,7 @@ export function ProofExplorer() {
                     onClick={() => void verifyOne(tx.hash)}
                   >
                     {isLoading ? <Loader2 size={13} className="spin" /> : <SearchCheck size={13} />}
-                    {proof ? 'Re-verify' : 'Verify Live on Horizon'}
+                    {proof ? 'Re-verify' : 'Verify'}
                   </button>
                   <a
                     href={tx.explorer}
@@ -216,31 +177,18 @@ export function ProofExplorer() {
             );
           })}
 
-          {active.simulationRejection && (
-            <div
-              className="tx-item"
-              style={{
-                borderColor: 'rgba(244, 63, 94, 0.35)',
-                background: 'rgba(244, 63, 94, 0.06)',
-              }}
-            >
+          {active.rejected && (
+            <div className="tx-item">
               <div className="tx-info">
-                <div className="tx-label" style={{ color: '#fb7185' }}>
+                <div className="tx-label" style={{ color: '#f0837d' }}>
                   <ShieldAlert size={15} />
-                  {active.simulationRejection.title}
+                  {active.rejected.title}
                 </div>
                 <div className="tx-note">
-                  <span className="mono" style={{ color: 'var(--text)' }}>
-                    {active.simulationRejection.call}
-                  </span>{' '}
-                  →{' '}
-                  <span className="mono" style={{ color: '#fb7185' }}>
-                    {active.simulationRejection.error}
-                  </span>
+                  Refused in simulation, so there is no transaction:{' '}
+                  <span className="mono">{active.rejected.error}</span>, {active.rejected.meaning}
                 </div>
-                <div className="tx-note">{active.simulationRejection.meaning}</div>
               </div>
-              <span className="pill pill-rose">Rejected Pre-Submit</span>
             </div>
           )}
         </div>

@@ -12,9 +12,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Rust stable & wasm32v1-none
-        uses: dtolnay/rust-toolchain@stable
+      # Pinned: the deployed WASMs were built with this compiler, so anyone can rebuild the same bytes.
+      - name: Install Rust 1.101.0 & wasm32v1-none
+        uses: dtolnay/rust-toolchain@master
         with:
+          toolchain: 1.101.0
           targets: wasm32v1-none
           components: rustfmt, clippy
       - name: Cache Cargo
@@ -63,8 +65,8 @@ jobs:
       - name: Type-check and build
         working-directory: web
         run: npm run build
-      - name: Dashboard runtime check (live Soroban simulations)
-        run: node tools/web_runtime_check.mjs
+      - name: Redeem for real on Testnet, with the page's own code
+        run: node tools/heartbeat.mjs
 
   testnet-audit:
     name: Live Stellar Testnet On-Chain Audit

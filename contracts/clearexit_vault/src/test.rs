@@ -1091,7 +1091,8 @@ fn invariant_1_solvency_and_4_strict_conservation_across_200_random_ops() {
                 let st = h.vault().get_state();
                 if st.booked_rwa >= ONE {
                     let amt = rng.range(ONE, st.booked_rwa);
-                    let _ = h.vault().try_settle_rwa(&settler, &amt, &(500_000 * ONE));
+                    let limit = h.usdc().balance(&settler);
+                    let _ = h.vault().try_settle_rwa(&settler, &amt, &limit);
                 }
             }
         }

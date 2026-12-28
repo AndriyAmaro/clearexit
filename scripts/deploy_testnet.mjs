@@ -96,6 +96,12 @@ async function submit(label, signer, operation, note) {
       successful: true,
       explorer: `${EXPLORER}/tx/${sent.hash}`,
       ...(note && { note }),
+      // Return value and events. The ledger keeps only their hash, in the transaction result,
+      // and RPC forgets events after 7 days: with this, the proof can be checked forever.
+      preimage: new xdr.InvokeHostFunctionSuccessPreImage({
+        returnValue: got.returnValue,
+        events: got.events.contractEventsXdr.flat(),
+      }).toXDR('base64'),
     },
     value: got.returnValue,
   };

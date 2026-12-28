@@ -15,15 +15,23 @@ import {
   type AuditCheck,
 } from '../lib/stellar';
 
-const CONTRACT_ROWS = [
-  { key: 'clearexit_vault', role: '24/7 RWA Redemption Vault (CAP-84 + Clawback Reconciliation)', id: DEPLOYMENT.contracts.clearexit_vault.contract_id, ledger: DEPLOYMENT.contracts.clearexit_vault.deploy_tx.ledger },
-  { key: 'oracle_guard', role: 'SEP-40 Multi-Oracle Median + Circuit Breaker', id: DEPLOYMENT.contracts.oracle_guard.contract_id, ledger: DEPLOYMENT.contracts.oracle_guard.deploy_tx.ledger },
-  { key: 'feed_a', role: 'SEP-40 Price Feed A (7 decimals)', id: DEPLOYMENT.contracts.feed_a.contract_id, ledger: DEPLOYMENT.contracts.feed_a.deploy_tx.ledger },
-  { key: 'feed_b', role: 'SEP-40 Price Feed B (8 decimals)', id: DEPLOYMENT.contracts.feed_b.contract_id, ledger: DEPLOYMENT.contracts.feed_b.deploy_tx.ledger },
-  { key: 'feed_c', role: 'SEP-40 Price Feed C (14 decimals, Reflector-style)', id: DEPLOYMENT.contracts.feed_c.contract_id, ledger: DEPLOYMENT.contracts.feed_c.deploy_tx.ledger },
-  { key: 'tTBILL', role: 'Regulated RWA Token (Allowlist + Clawback Enabled)', id: DEPLOYMENT.contracts.tTBILL.contract_id, ledger: DEPLOYMENT.contracts.tTBILL.deploy_tx.ledger },
-  { key: 'tUSDC', role: 'Settlement Stablecoin (7 decimals)', id: DEPLOYMENT.contracts.tUSDC.contract_id, ledger: DEPLOYMENT.contracts.tUSDC.deploy_tx.ledger },
-];
+const ROLES: Record<keyof typeof DEPLOYMENT.contracts, string> = {
+  clearexit_vault: 'Redemption vault for tTBILL',
+  oracle_guard: 'Median of three SEP-40 feeds, with a circuit breaker',
+  feed_a: 'SEP-40 NAV feed, 7 decimals',
+  feed_b: 'SEP-40 NAV feed, 8 decimals',
+  feed_c: 'SEP-40 NAV feed, 14 decimals',
+  tTBILL: 'Regulated test token: allowlist, freeze, clawback',
+  tUSDC: 'Test dollar',
+  live_vault: 'Same vault WASM, redeeming the real XLM asset contract',
+  live_guard: 'Same guard WASM, priced only by the real Reflector feed',
+};
+const CONTRACT_ROWS = (Object.keys(ROLES) as (keyof typeof ROLES)[]).map((key) => ({
+  key,
+  role: ROLES[key],
+  id: DEPLOYMENT.contracts[key].contract_id,
+  ledger: DEPLOYMENT.contracts[key].deploy_tx.ledger,
+}));
 
 export function LiveAuditor() {
   const [checks, setChecks] = useState<AuditCheck[] | null>(null);
@@ -59,34 +67,25 @@ export function LiveAuditor() {
           <div>
             <h2 className="section-title">
               <Terminal size={18} color="#10b981" />
-              One-Click Browser On-Chain Auditor
+              Live audit, run by your browser
             </h2>
             <p className="section-subtitle">
-              Mirrors <span className="mono">python3 tools/check.py</span> directly in your browser: audits Soroban RPC, all 7 contracts, live invariants, SEP-40 quorum, and 8 key Horizon proof transactions. It runs automatically when this page opens; re-run it any time.
+              Reads Soroban RPC and Horizon directly: vault solvency, oracle quorum, and every scenario transaction against
+              the hash the ledger keeps of its events. <span className="mono">python3 tools/check.py</span> runs the full version.
             </p>
           </div>
           <button
             type="button"
-            className="btn btn-primary"
+            className="btn"
             disabled={running}
             onClick={() => void handleRun()}
           >
             {running ? <Loader2 size={15} className="spin" /> : <Play size={15} />}
-            {running ? 'Auditing Stellar Testnet…' : 'Run Live Audit'}
+            {running ? 'Auditing Stellar Testnet…' : 'Run again'}
           </button>
         </div>
 
         <div className="card">
-          {!checks && !running && (
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-              <span style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                Click <strong>Run Live Audit</strong> to execute 18 real-time Soroban RPC &amp; Horizon checks from this browser, or run{' '}
-                <span className="mono" style={{ color: 'var(--text)' }}>python3 tools/check.py</span> locally (80 full checks, zero dependencies).
-              </span>
-              <span className="pill mono">0 Wallets · 100% Public RPC</span>
-            </div>
-          )}
-
           {running && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-muted)', fontSize: '0.88rem' }}>
               <Loader2 size={16} className="spin" color="#10b981" />
@@ -136,8 +135,8 @@ export function LiveAuditor() {
       <section className="section">
         <div className="section-header">
           <div>
-            <h2 className="section-title">Deployed Protocol 30 Contracts (Stellar Testnet)</h2>
-            <p className="section-subtitle">All 7 contracts compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.1.0</span> (pinned in Cargo.lock).</p>
+            <h2 className="section-title">Contracts on Stellar Testnet</h2>
+            <p className="section-subtitle">9 contracts from 4 WASMs, compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.1.0</span> (pinned in Cargo.lock).</p>
           </div>
         </div>
         <div className="card" style={{ overflowX: 'auto', padding: 0 }}>

@@ -17,7 +17,7 @@ import {
   shortId,
   type LiveTelemetry,
 } from './lib/stellar';
-import { RedemptionSimulator } from './components/RedemptionSimulator';
+import { TryIt } from './components/TryIt';
 
 const ProofExplorer = lazy(() =>
   import('./components/ProofExplorer').then((m) => ({ default: m.ProofExplorer })),
@@ -59,7 +59,7 @@ export function App() {
         telemetry.invariants.rwa_solvent,
         telemetry.invariants.non_negative_books,
         telemetry.invariants.no_unreconciled_clawback,
-        telemetry.invariants.all_hold,
+        telemetry.invariants.no_orphaned_value,
       ].filter(Boolean).length
     : 0;
 
@@ -75,11 +75,11 @@ export function App() {
               <div className="brand-title">
                 ClearExit
                 <span className="pill pill-sky mono" style={{ padding: '2px 8px', fontSize: '0.7rem' }}>
-                  Protocol 30 (Bell)
+                  Testnet, Protocol 30
                 </span>
               </div>
               <div className="brand-sub">
-                24/7 Oracle-Guarded, Clawback-Safe RWA Redemption Vault
+                Exit liquidity for tokenized funds on Stellar
               </div>
             </div>
           </div>
@@ -88,8 +88,8 @@ export function App() {
             <span className="pill pill-emerald mono">
               <span className="dot" />
               {telemetry
-                ? `Testnet Ledger #${telemetry.latestLedger.toLocaleString()}`
-                : 'Connecting to Testnet…'}
+                ? `Ledger ${telemetry.latestLedger.toLocaleString('en-US')}`
+                : 'Connecting…'}
             </span>
             <a
               href={`${EXPLORER_URL}/contract/${vaultId}`}
@@ -97,10 +97,10 @@ export function App() {
               rel="noreferrer"
               className="btn btn-sm"
             >
-              Vault on Stellar Expert <ExternalLink size={12} />
+              Vault <ExternalLink size={12} />
             </a>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="btn btn-sm">
-              GitHub Repo <ExternalLink size={12} />
+              GitHub <ExternalLink size={12} />
             </a>
           </div>
         </div>
@@ -109,12 +109,11 @@ export function App() {
       <main className="container">
         <div className="hero">
           <div>
-            <h1>Exit tokenized Treasuries on a Saturday. Settle before the margin call, not after Monday.</h1>
+            <h1>Cash out a tokenized Treasury on a Sunday.</h1>
             <p>
-              The fund&apos;s own window settles T+1 on weekdays. ClearExit settles in the next Stellar ledger, at a
-              3-feed SEP-40 median price with a latching circuit breaker, to a custodian&apos;s omnibus account over
-              Protocol 30 CAP-84. And when the issuer claws tokens back, LP exits stay open: that is proven on-chain
-              below, not promised.
+              Tokenized funds trade around the clock but redeem on business days. ClearExit pays USDC in the next ledger at a
+              guarded oracle price. If the issuer freezes or claws back the token, the loss is booked at once and every
+              liquidity provider can still leave with its share.
             </p>
           </div>
           <button
@@ -124,7 +123,7 @@ export function App() {
             onClick={() => void loadTelemetry()}
           >
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            {loading ? 'Refreshing RPC…' : 'Refresh Live State'}
+            {loading ? 'Reading the ledger…' : 'Refresh'}
           </button>
         </div>
 
@@ -137,12 +136,14 @@ export function App() {
           </div>
         )}
 
-        <section className="section" style={{ marginTop: 10 }}>
+        <TryIt onFinished={() => void loadTelemetry()} />
+
+        <section className="section">
           <div className="section-header">
             <div>
               <h2 className="section-title">
                 <Activity size={18} color="#10b981" />
-                Live Vault Telemetry &amp; On-Chain Invariants
+                The vault, live
               </h2>
               <p className="section-subtitle">
                 Read directly from <span className="mono">{shortId(vaultId, 10, 8)}</span> via Soroban Testnet RPC.
@@ -152,31 +153,31 @@ export function App() {
             {telemetry && (
               <span className={`pill ${telemetry.invariants.all_hold ? 'pill-emerald' : 'pill-rose'}`}>
                 <CheckCircle2 size={13} />
-                {telemetry.invariants.all_hold ? '5/5 Invariants ALL HOLD' : 'Invariant Violation'}
+                {telemetry.invariants.all_hold ? '5 of 5 invariants hold' : 'Invariant violated'}
               </span>
             )}
           </div>
 
           <div className="kpi-grid">
             <div className="card">
-              <div className="kpi-label">Liquid tUSDC Reserve</div>
+              <div className="kpi-label">Cash reserve</div>
               <div className="kpi-value mono">
-                {telemetry ? `${formatUnits(telemetry.vaultState.actual_usdc, 7, 3)}` : '—'}
+                {telemetry ? `${formatUnits(telemetry.vaultState.actual_usdc, 7, 2)}` : '…'}
               </div>
               <div className="kpi-meta">
                 <span>tUSDC</span>
                 {telemetry && (
                   <span className="pill pill-emerald" style={{ padding: '1px 7px', fontSize: '0.7rem' }}>
-                    booked == actual
+                    matches the books
                   </span>
                 )}
               </div>
             </div>
 
             <div className="card">
-              <div className="kpi-label">Held tTBILL Inventory</div>
+              <div className="kpi-label">Treasuries held</div>
               <div className="kpi-value mono">
-                {telemetry ? `${formatUnits(telemetry.vaultState.actual_rwa, 7, 2)}` : '—'}
+                {telemetry ? `${formatUnits(telemetry.vaultState.actual_rwa, 7, 2)}` : '…'}
               </div>
               <div className="kpi-meta">
                 <span>tTBILL</span>
@@ -189,9 +190,9 @@ export function App() {
             </div>
 
             <div className="card">
-              <div className="kpi-label">Live SEP-40 Median NAV</div>
+              <div className="kpi-label">Price per tTBILL</div>
               <div className="kpi-value mono" style={{ color: '#34d399' }}>
-                {telemetry ? "$" + formatUnits(telemetry.safePrice.median_price, 7, 4) : '—'}
+                {telemetry ? telemetry.guardConfig.circuit_breaker_tripped ? 'Halted' : '$' + formatUnits(telemetry.safePrice.median_price, 7, 6) : '…'}
               </div>
               <div className="kpi-meta">
                 {telemetry ? (
@@ -209,9 +210,9 @@ export function App() {
             </div>
 
             <div className="card">
-              <div className="kpi-label">On-Chain Invariants</div>
+              <div className="kpi-label">Invariants</div>
               <div className="kpi-value mono" style={{ color: invCount === 5 ? '#34d399' : '#fbbf24' }}>
-                {telemetry ? `${invCount}/5 HOLD` : '—'}
+                {telemetry ? `${invCount} of 5` : '…'}
               </div>
               <div className="kpi-meta">
                 {telemetry ? (
@@ -231,14 +232,14 @@ export function App() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: '0.9rem' }}>
                 <Scale size={16} color="#38bdf8" />
-                SEP-40 Mixed-Decimal Oracle Normalization (7 / 8 / 14 dec → 7-dec Median)
+                Three NAV feeds, one median
               </div>
               {telemetry && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <span className="pill mono">Quorum {telemetry.guardConfig.quorum}/{telemetry.safePrice.total_feeds}</span>
                   <span className="pill mono">Max Spread ≤ {telemetry.guardConfig.max_deviation_bps} bps</span>
                   <span className={`pill ${telemetry.guardConfig.circuit_breaker_tripped ? 'pill-rose' : 'pill-emerald'}`}>
-                    Breaker: {telemetry.guardConfig.circuit_breaker_tripped ? 'TRIPPED' : 'ARMED (Healthy)'}
+                    Breaker {telemetry.guardConfig.circuit_breaker_tripped ? 'tripped' : 'armed'}
                   </span>
                 </div>
               )}
@@ -262,7 +263,7 @@ export function App() {
                   <div className="feed-row">
                     <span>Normalized (7 dec)</span>
                     <span className="mono" style={{ color: '#34d399', fontWeight: 600 }}>
-                      {"$" + formatUnits(f.normalized7Dec, 7, 4)}
+                      {"$" + formatUnits(f.normalized7Dec, 7, 6)}
                     </span>
                   </div>
                   <div className="feed-row">
@@ -288,21 +289,21 @@ export function App() {
                 }}
               >
                 <span>
-                  Historical Clawback Reconciled:{' '}
+                  Clawed back and booked:{' '}
                   <strong className="mono" style={{ color: '#fbbf24' }}>
                     {formatUnits(telemetry.clawbackSummary.total_clawback_loss_rwa, 7, 2)} tTBILL
                   </strong>{' '}
-                  ({telemetry.clawbackSummary.clawback_events_count} event)
+                  ({telemetry.clawbackSummary.clawback_events_count} so far)
                 </span>
                 <span>
-                  Unreconciled Shortfall:{' '}
+                  Not yet booked:{' '}
                   <strong className="mono" style={{ color: '#34d399' }}>
                     {formatUnits(telemetry.clawbackSummary.unreconciled_rwa_shortfall, 7, 2)} tTBILL /{' '}
                     {formatUnits(telemetry.clawbackSummary.unreconciled_usdc_shortfall, 7, 2)} tUSDC
                   </strong>
                 </span>
                 <span>
-                  Auto-Quarantine Threshold:{' '}
+                  Quarantine above a loss of:{' '}
                   <strong className="mono" style={{ color: 'var(--text)' }}>
                     {(telemetry.clawbackSummary.quarantine_bps / 100).toFixed(2)}%
                   </strong>
@@ -311,8 +312,6 @@ export function App() {
             )}
           </div>
         </section>
-
-        <RedemptionSimulator vaultState={telemetry?.vaultState ?? null} />
 
         <Suspense fallback={null}>
           <ProofExplorer />
@@ -327,7 +326,7 @@ export function App() {
             <strong>ClearExit</strong> · Built for Stellar Hacks: Full Orbit (Protocol 30 / Bell) · MIT License
           </div>
           <div className="mono">
-            Zero-wallet static SPA · Direct Soroban RPC + Horizon Testnet
+            Static page, no server. Test tokens only, unaudited code.
           </div>
         </footer>
       </main>

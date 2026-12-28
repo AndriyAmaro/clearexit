@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""ClearExit public on-chain auditor.
+"""ClearExit on-chain auditor: Python 3 standard library only, no wallet, no keys.
 
-Zero dependencies (Python 3 standard library only) and no wallet required.
+    python3 tools/check.py                    audit the live deployment
+    python3 tools/check.py --wasm DIR         also check that DIR holds the deployed WASMs
 
-    python3 tools/check.py
-
-Reads deployment/testnet.json and verifies, against public Stellar Testnet
-Horizon and Soroban RPC:
-  1. every recorded transaction exists and succeeded, in the recorded ledger;
-  2. all 7 contract instances are live, with the recorded WASM hashes;
-  3. live vault state, check_invariants(), oracle guard health and the
-     scenario proofs (CAP-84 muxed id, circuit breaker, clawback quarantine,
-     LP exit while quarantined) by decoding on-chain events and simulating
-     read-only calls.
+Reads deployment/testnet.json and trusts nothing in it:
+  1. every recorded transaction is on the ledger and succeeded;
+  2. its recorded events are the real ones: Horizon keeps sha256(return value + events) in the
+     transaction result for good, while RPC forgets events after 7 days;
+  3. those events, replayed, rebuild the vault's books to the last unit;
+  4. all 9 contracts are live, wired as documented, and run the recorded WASM;
+  5. the live vault is solvent and the live oracle prices it, on both stacks.
 Exit code 0 only if every check passes.
 """
 import base64
+import hashlib
 import json
 import os
 import struct
@@ -205,8 +204,7 @@ def decode_scval_b64(s):
     return read_scval(Reader(base64.b64decode(s)))
 
 
-def decode_contract_event(b64):
-    r = Reader(base64.b64decode(b64))
+def read_contract_event(r):
     if r.u32() != 0:
         raise ValueError("unsupported event ext")
     contract = None
@@ -218,6 +216,21 @@ def decode_contract_event(b64):
     topics = [read_scval(r) for _ in range(r.u32())]
     data = read_scval(r)
     return {"contract": contract, "type": etype, "topics": topics, "data": data}
+
+
+def result_hash(result_xdr):
+    """sha256(return value + events) of a successful single-operation contract transaction."""
+    r = Reader(base64.b64decode(result_xdr))
+    r.i64()  # fee charged
+    if [r.u32() for _ in range(5)] != [0, 1, 0, 24, 0]:
+        raise ValueError("not one successful contract invocation")
+    return r.raw(32).hex()
+
+
+def preimage_events(raw):
+    r = Reader(raw)
+    read_scval(r)  # return value
+    return [read_contract_event(r) for _ in range(r.u32())]
 
 
 def contract_instance_key(cid):
@@ -246,7 +259,7 @@ def instance_wasm_hash(entry_xdr_b64):
         return r.raw(32).hex()
     return "stellar_asset_contract"
 
-# ---------------------------------------------------------------- simulation tx builder
+# ---------------------------------------------------------------- read-only calls
 
 def u32(n):
     return struct.pack(">I", n)
@@ -257,358 +270,341 @@ def xdr_symbol(sym):
     return u32(len(b)) + b + b"\0" * ((4 - len(b) % 4) % 4)
 
 
-def build_invoke_envelope(source_g, contract_id, fn):
+def arg_other(symbol):
+    """SEP-40 Asset::Other(symbol)."""
+    return u32(16) + u32(1) + u32(2) + u32(15) + xdr_symbol("Other") + u32(15) + xdr_symbol(symbol)
+
+
+def arg_i128(v):
+    return u32(10) + struct.pack(">qQ", v >> 64, v & (2 ** 64 - 1))
+
+
+def build_invoke_envelope(source_g, contract_id, fn, args):
     _, src = strkey_decode(source_g)
     _, cid = strkey_decode(contract_id)
-    invoke_args = u32(1) + cid + xdr_symbol(fn) + u32(0)
-    host_function = u32(0) + invoke_args
-    invoke_op = host_function + u32(0)
+    invoke_op = u32(0) + u32(1) + cid + xdr_symbol(fn) + u32(len(args)) + b"".join(args) + u32(0)
     op = u32(0) + u32(24) + invoke_op
     tx = u32(0) + src + u32(100) + struct.pack(">q", 0) + u32(0) + u32(0) + u32(1) + op + u32(0)
     return base64.b64encode(u32(2) + tx + u32(0)).decode()
 
 
-def simulate_view(rpc_url, source_g, contract_id, fn):
-    res = rpc(rpc_url, "simulateTransaction", {"transaction": build_invoke_envelope(source_g, contract_id, fn)})
-    if res.get("error"):
-        return {"error": res["error"]}
-    results = res.get("results") or []
-    if not results:
-        return {"error": "no simulation result"}
-    return {"value": decode_scval_b64(results[0]["xdr"]), "ledger": res.get("latestLedger")}
+class ContractRefusal(Exception):
+    pass
+
+
+class Audit:
+    def __init__(self, dep):
+        self.dep = dep
+        self.rpc_url = dep["network"]["rpc_url"]
+        self.horizon = dep["network"]["horizon_url"].rstrip("/")
+        self.ids = {n: c["contract_id"] for n, c in dep["contracts"].items()}
+        self.accounts = {n.replace("clearexit-", ""): g for n, g in dep["accounts"].items()}
+        self.source = self.accounts["demo"]
+        self.events = {}  # label -> events, only once proven against the ledger
+        self.ledgers = {}
+        self.passed = self.failed = 0
+
+    def section(self, title):
+        print(f"\n[{title}]")
+
+    def check(self, name, fn):
+        """fn returns the evidence to print, or raises."""
+        try:
+            detail, ok = fn(), True
+        except Exception as e:
+            detail, ok = f"{type(e).__name__}: {e}", False
+        self.passed += ok
+        self.failed += not ok
+        print(f"  {'PASS' if ok else 'FAIL'}  {name:<62} {detail or ''}")
+
+    def call(self, contract, fn, *args):
+        res = rpc(self.rpc_url, "simulateTransaction",
+                  {"transaction": build_invoke_envelope(self.source, contract, fn, args)})
+        if res.get("error"):
+            raise ContractRefusal(res["error"].split("\n")[0])
+        return decode_scval_b64(res["results"][0]["xdr"])
+
+    def event(self, label, contract, topic):
+        for e in self.events[label]:
+            if e["contract"] == contract and e["topics"][0] == topic:
+                return e["data"]
+        raise AssertionError(f"no {topic} event in {label}")
+
+
+def expect(condition, message):
+    if not condition:
+        raise AssertionError(message)
+
+
+def amount(v, decimals=7):
+    whole, frac = divmod(abs(int(v)), 10 ** decimals)
+    s = f"{whole:,}.{frac:0{decimals}d}".rstrip("0").rstrip(".")
+    return ("-" if v < 0 else "") + s
+
+
+def recorded_txs(dep):
+    seen = set()
+    groups = [[c["wasm_upload_tx"], c["deploy_tx"]] for c in dep["contracts"].values()]
+    groups += [dep["setup_transactions"]] + [s["transactions"] for s in dep["scenarios"].values()]
+    for t in (t for g in groups for t in g):
+        if t["hash"] not in seen:
+            seen.add(t["hash"])
+            yield t
 
 # ---------------------------------------------------------------- checks
 
-class Report:
-    def __init__(self):
-        self.rows = []
+def audit_transactions(a):
+    a.section("transactions: on the ledger, successful, and their recorded events are the real ones")
 
-    def add(self, section, name, ok, detail=""):
-        self.rows.append((section, name, bool(ok), detail))
+    def verify(t):
+        status, body = http_json(f"{a.horizon}/transactions/{t['hash']}")
+        expect(status == 200 and body, "not on the ledger (Testnet may have been reset)")
+        expect(body["successful"] is True and body["ledger"] == t["ledger"], "failed or in another ledger")
+        raw = base64.b64decode(t["preimage"])
+        expect(hashlib.sha256(raw).hexdigest() == result_hash(body["result_xdr"]), "recorded events are not the ledger's")
+        a.events[t["label"]] = preimage_events(raw)
+        a.ledgers[t["label"]] = t["ledger"]
+        return f"{t['hash'][:12]} ledger {t['ledger']}"
 
-    @property
-    def failed(self):
-        return [r for r in self.rows if not r[2]]
-
-
-def iter_recorded_txs(dep):
-    for name, c in dep["contracts"].items():
-        for k in ("wasm_upload_tx", "deploy_tx"):
-            if k in c:
-                yield f"deploy/{name}/{k}", c[k]
-    for t in dep.get("setup_transactions", []):
-        yield f"setup/{t['label']}", t
-    for sname, sc in dep["scenarios"].items():
-        for t in sc.get("transactions", []):
-            yield f"{sname}/{t['label']}", t
+    for t in recorded_txs(a.dep):
+        a.check(t["label"], lambda t=t: verify(t))
 
 
-def events_for(rpc_url, tx_hash):
-    res = rpc(rpc_url, "getTransaction", {"hash": tx_hash})
-    out = []
-    for group in (res.get("events") or {}).get("contractEventsXdr", []):
-        for e in group:
-            out.append(decode_contract_event(e))
-    return res.get("status"), res.get("ledger"), out
+def audit_contracts(a, wasm_dir):
+    a.section("contracts: live, and running the recorded WASM")
+    names = list(a.ids)
+    keys = [contract_instance_key(a.ids[n]) for n in names]
+    keys.append(contract_instance_key(a.dep["external"]["native_xlm_sac"]))
+    res = rpc(a.rpc_url, "getLedgerEntries", {"keys": keys})
+    entries = {e["key"]: e for e in res.get("entries") or []}
+
+    def live(key, expected):
+        e = entries.get(key)
+        expect(e, "instance not found")
+        got = instance_wasm_hash(e["xdr"])
+        expect(got == expected, f"runs {got}")
+        days = (e["liveUntilLedgerSeq"] - res["latestLedger"]) * 5 / 86400
+        expect(days > 0, "archived")
+        return f"{got[:12]} storage paid for {days:.0f} more days"
+
+    for n, k in zip(names, keys):
+        a.check(n, lambda n=n, k=k: live(k, a.dep["contracts"][n]["wasm_hash"]))
+    a.check("native XLM token is the protocol's own Stellar Asset Contract",
+            lambda: live(keys[-1], "stellar_asset_contract"))
+
+    def same_bytes(wasm, expected):
+        with open(os.path.join(wasm_dir, f"{wasm}.wasm"), "rb") as f:
+            got = hashlib.sha256(f.read()).hexdigest()
+        expect(got == expected, f"this build is {got}, deployed is {expected}")
+        return got[:12]
+
+    if wasm_dir:
+        for wasm, h in {c["wasm"]: c["wasm_hash"] for c in a.dep["contracts"].values()}.items():
+            a.check(f"{wasm} built from this source is what is deployed", lambda w=wasm, h=h: same_bytes(w, h))
 
 
-def find_event(events, topic):
-    for e in events:
-        if e["topics"] and e["topics"][0] == topic:
-            return e
-    return None
+def audit_vault(a, name, rwa, guard, symbol):
+    vault = a.ids[name]
+    state = {}
+
+    def healthy():
+        state.update(a.call(vault, "get_state"))
+        expect(not state["quarantined"] and not state["paused"], "quarantined or paused")
+        expect(state["booked_usdc"] > 0 and state["total_shares"] > 0, "empty")
+        return (f"{amount(state['actual_usdc'])} tUSDC, {amount(state['actual_rwa'])} {symbol}, "
+                f"{amount(state['total_shares'])} shares")
+
+    def wired():
+        got = (state["rwa_token"], state["usdc_token"], state["oracle_guard"])
+        expect(got == (rwa, a.ids["tUSDC"], a.ids[guard]), f"wired to {got}")
+
+    def covered():
+        expect(state["actual_usdc"] >= state["booked_usdc"], "USDC shortfall")
+        expect(state["actual_rwa"] >= state["booked_rwa"] + state["escrow_rwa"], "RWA shortfall")
+        return f"{amount(state['escrow_rwa'])} {symbol} set aside for exited LPs"
+
+    def invariants():
+        inv = a.call(vault, "check_invariants")
+        expect(inv["all_hold"] is True, json.dumps(inv))
+        return " ".join(k for k in inv if k != "all_hold")
+
+    a.check(f"{name}: open and funded", healthy)
+    a.check(f"{name}: wired to the documented tokens and guard", wired)
+    a.check(f"{name}: balances cover the books and every claim", covered)
+    a.check(f"{name}: check_invariants().all_hold", invariants)
 
 
-def fmt_amount(v, decimals=7):
-    neg = v < 0
-    v = abs(int(v))
-    whole, frac = divmod(v, 10 ** decimals)
-    s = f"{whole:,}.{frac:0{decimals}d}".rstrip("0").rstrip(".")
-    return ("-" if neg else "") + s
+def audit_live_state(a):
+    a.section("live state: main stack")
+    audit_vault(a, "clearexit_vault", a.ids["tTBILL"], "oracle_guard", "tTBILL")
+    guard = a.ids["oracle_guard"]
+
+    def config():
+        cfg = a.call(guard, "get_config")
+        expect(cfg["feeds"] == [a.ids[f] for f in ("feed_a", "feed_b", "feed_c")], "other feeds")
+        expect(cfg["quorum"] == 2 and not cfg["circuit_breaker_tripped"], "wrong quorum or tripped")
+        return f"quorum 2 of 3, max spread {cfg['max_deviation_bps']} bps, max age {cfg['max_age_sec']} s"
+
+    def price():
+        p = a.call(guard, "get_safe_price")
+        expect(p["fresh_feeds"] >= 2 and p["spread_bps"] <= 200, json.dumps(p))
+        return f"{amount(p['median_price'])} tUSDC, {p['fresh_feeds']}/{p['total_feeds']} fresh, spread {p['spread_bps']} bps"
+
+    def nav(feed):
+        n = a.call(a.ids[feed], "attestation", arg_other("tTBILL"))
+        p = a.call(a.ids[feed], "lastprice", arg_other("tTBILL"))
+        d = a.call(a.ids[feed], "decimals")
+        expect(d == a.dep["contracts"][feed]["decimals"], f"{d} decimals")
+        elapsed = p["timestamp"] - n["as_of"]
+        expect(elapsed >= 0 and p["price"] == n["nav"] + n["nav"] * n["yield_bps"] * elapsed // (10_000 * 31_536_000),
+               f"price {p['price']} is not the attested NAV plus its yield")
+        left = (n["valid_until"] - time.time()) / 86400
+        expect(left > 0, "attestation expired: the vault refuses to price on it")
+        return f"{d} decimals, {amount(p['price'], d)}, valid for {left:.0f} more days"
+
+    a.check("oracle_guard: breaker armed", config)
+    a.check("oracle_guard: serves a safe price", price)
+    for feed in ("feed_a", "feed_b", "feed_c"):
+        a.check(f"{feed}: price is the attested NAV plus accrued yield", lambda f=feed: nav(f))
+
+    a.section("live state: real XLM Stellar Asset Contract, real Reflector price")
+    audit_vault(a, "live_vault", a.dep["external"]["native_xlm_sac"], "live_guard", "XLM")
+
+    def reflector():
+        feed = a.dep["external"]["reflector_feed"]
+        expect(a.call(a.ids["live_guard"], "get_config")["feeds"] == [feed], "not Reflector")
+        p = a.call(feed, "lastprice", arg_other("XLM"))
+        age = time.time() - p["timestamp"]
+        try:
+            safe = a.call(a.ids["live_guard"], "get_safe_price")
+        except ContractRefusal as e:
+            # An outage at the provider is not ours to hide: refusing to price is the right answer.
+            expect(age > 3000 or "#5" in str(e), f"refused a fresh price: {e}")
+            return f"Reflector is {age / 60:.0f} min old, so the guard refuses to price: {e}"
+        expect(abs(safe["median_price"] - p["price"] // 10 ** 7) <= safe["median_price"] // 50, "differs from Reflector")
+        return f"XLM at {amount(safe['median_price'])}, published {age / 60:.0f} min ago"
+
+    a.check("live_guard: prices XLM from Reflector and nothing else", reflector)
+
+
+def audit_scenarios(a):
+    a.section("scenarios: what the ledger-verified events say")
+    vault, guard, tbill = a.ids["clearexit_vault"], a.ids["oracle_guard"], a.ids["tTBILL"]
+    who = a.accounts
+
+    def deposit(lp):
+        e = a.event(f"s1_deposit_{lp}", vault, "deposited")
+        expect(e["lp"] == who[lp], "other LP")
+        return f"{amount(e['usdc_in'])} tUSDC in"
+
+    def redeem(label, muxed_id=None, contract=vault, symbol="tTBILL"):
+        e = a.event(label, contract, "redeemed")
+        expect(e.get("muxed_id") == muxed_id, f"muxed_id {e.get('muxed_id')}")
+        gross = e["rwa_in"] * e["oracle_price"] // 10 ** 7
+        expect(e["usdc_out"] == gross - e["fee_usdc"], "payout is not price minus fee")
+        return (f"{amount(e['rwa_in'])} {symbol} at {amount(e['oracle_price'])} = {amount(e['usdc_out'])} tUSDC"
+                + (f", muxed_id {muxed_id}" if muxed_id else ""))
+
+    def trip():
+        e = a.event("s3_evaluate_and_trip", guard, "circuit_breaker_tripped")
+        expect(e["spread_bps"] > 200, "spread within limits")
+        return f"spread {e['spread_bps']} bps, tripped by an account with no role"
+
+    def reset():
+        e = a.event("s3_reset_circuit_breaker", guard, "circuit_breaker_reset")
+        expect(e["spread_bps"] <= 200, "reset on a bad price")
+        return f"spread back to {e['spread_bps']} bps"
+
+    def clawback():
+        e = a.event("s4_clawback_vault", tbill, "clawback_event")
+        r = a.event("s4_reconcile_clawback", vault, "clawback_reconciled")
+        expect(e["from"] == vault and r["shortfall"] == e["amount"] and r["quarantined"], "not booked")
+        return f"{amount(e['amount'])} of {amount(r['expected'])} tTBILL taken, booked, vault quarantined"
+
+    def quarantined_exit():
+        e = a.event("s4_lp2_withdraw_while_quarantined", vault, "withdrawn")
+        expect(a.ledgers["s4_reconcile_clawback"] < a.ledgers["s4_lp2_withdraw_while_quarantined"]
+               < a.ledgers["s4_clear_quarantine"], "vault was not quarantined")
+        expect(e["lp"] == who["lp2"] and e["rwa_out"] == 0 and e["rwa_claimed"] > 0, json.dumps(e))
+        return f"{amount(e['usdc_out'])} tUSDC paid, {amount(e['rwa_claimed'])} tTBILL kept as a claim"
+
+    def whole():
+        out = a.event("s4_lp2_withdraw_while_quarantined", vault, "withdrawn")
+        sold = a.event("s4_lp2_redeem_claim", vault, "redeemed")
+        expect(sold["from"] == who["lp2"] and sold["rwa_in"] == out["rwa_claimed"], "claim lost value")
+        return (f"{amount(sold['rwa_in'])} tTBILL sold for {amount(sold['usdc_out'])} tUSDC, "
+                f"total {amount(sold['usdc_out'] + out['usdc_out'])}")
+
+    def frozen_exit():
+        f = a.event("s5_freeze_vault", tbill, "freeze_updated")
+        e = a.event("s5_lp1_withdraw_while_frozen", vault, "withdrawn")
+        expect(f["account"] == vault and f["frozen"], "vault not frozen")
+        expect(e["rwa_out"] == 0 and e["rwa_claimed"] > 0 and e["usdc_out"] > 0, json.dumps(e))
+        return f"{amount(e['usdc_out'])} tUSDC paid, {amount(e['rwa_claimed'])} tTBILL kept as a claim"
+
+    def delivered():
+        e = a.event("s5_lp1_claim_to_custodian", vault, "claim_delivered")
+        owed = a.event("s5_lp1_withdraw_while_frozen", vault, "withdrawn")["rwa_claimed"]
+        expect(e["to"] == who["custodian"] and e["rwa_out"] == owed, "short delivery")
+        return f"{amount(e['rwa_out'])} tTBILL"
+
+    def settled():
+        e = a.event("s6_desk_settles_rwa", vault, "rwa_settled")
+        return f"{amount(e['usdc_in'])} tUSDC in for {amount(e['rwa_out'])} tTBILL"
+
+    def replay():
+        """Rebuild the vault's books from nothing but its own ledger-verified events."""
+        usdc = rwa = shares = 0
+        for label in sorted(a.events, key=a.ledgers.get):
+            for e in a.events[label]:
+                topic, d = e["topics"][0], e["data"]
+                if e["contract"] != vault:
+                    continue
+                if topic == "deposited":
+                    usdc, shares = usdc + d["usdc_in"], shares + d["shares_minted"]
+                elif topic == "redeemed":
+                    usdc, rwa = usdc - d["usdc_out"], rwa + d["rwa_in"]
+                elif topic == "withdrawn":
+                    usdc, shares = usdc - d["usdc_out"], shares - d["shares_burned"]
+                    rwa -= d["rwa_out"] + d["rwa_claimed"]
+                elif topic == "clawback_reconciled":
+                    rwa -= d["shortfall"]
+                elif topic == "rwa_settled":
+                    usdc, rwa = usdc + d["usdc_in"], rwa - d["rwa_out"]
+        final = a.dep["final_state"]
+        expect([str(usdc), str(rwa), str(shares)] == [final["booked_usdc"], final["booked_rwa"], final["total_shares"]],
+               f"events give {usdc} / {rwa} / {shares}")
+        return f"{amount(usdc)} tUSDC, {amount(rwa)} tTBILL, {amount(shares)} shares"
+
+    a.check("1. lp1 funds the vault", lambda: deposit("lp1"))
+    a.check("1. lp2 funds the vault", lambda: deposit("lp2"))
+    a.check("2. holder redeems in one transaction", lambda: redeem("s2_redeem"))
+    a.check("2. holder redeems to a CAP-84 muxed address", lambda: redeem("s2_redeem_muxed", 42001))
+    a.check("3. one manipulated feed trips the breaker", trip)
+    a.check("3. breaker resets only once the feeds agree", reset)
+    a.check("4. issuer clawback is booked and quarantines the vault", clawback)
+    a.check("4. lp2, not allowlisted, exits during the quarantine", quarantined_exit)
+    a.check("4. lp2 sells its claim: nothing was forfeited", whole)
+    a.check("5. lp1 exits while the issuer has the vault frozen", frozen_exit)
+    a.check("5. after the freeze, the claim reaches lp1's custodian", delivered)
+    a.check("6. a desk turns inventory back into USDC", settled)
+    a.check("7. real XLM redeemed at Reflector's price",
+            lambda: redeem("live_redeem_xlm", contract=a.ids["live_vault"], symbol="XLM"))
+    a.check("events replayed from zero rebuild the vault's books", replay)
 
 
 def main():
+    wasm_dir = sys.argv[sys.argv.index("--wasm") + 1] if "--wasm" in sys.argv else None
     with open(DEPLOYMENT) as f:
-        dep = json.load(f)
-    horizon = dep["network"]["horizon_url"].rstrip("/")
-    rpc_url = dep["network"]["rpc_url"]
-    rep = Report()
-
-    print("ClearExit — public on-chain auditor (Stellar Testnet)")
-    print(f"deployment: {os.path.relpath(DEPLOYMENT, ROOT)}")
-    print(f"horizon:    {horizon}")
-    print(f"rpc:        {rpc_url}")
-    print()
-
-    # 1. transactions
-    seen = set()
-    for where, t in iter_recorded_txs(dep):
-        h = t["hash"]
-        if h in seen:
-            continue
-        seen.add(h)
-        try:
-            status, body = http_json(f"{horizon}/transactions/{h}")
-        except Exception as e:
-            rep.add("transactions", where, False, str(e))
-            continue
-        if status == 404 or body is None:
-            rep.add("transactions", where, False, f"{h[:12]}… not found")
-            continue
-        ok = body.get("successful") is True and body.get("ledger") == t["ledger"]
-        detail = f"{h[:12]}… ledger {body.get('ledger')} successful={body.get('successful')}"
-        if body.get("ledger") != t["ledger"]:
-            detail += f" (recorded {t['ledger']})"
-        rep.add("transactions", where, ok, detail)
-
-    # 2. contracts live
-    contracts = dep["contracts"]
-    names = list(contracts)
-    try:
-        keys = [contract_instance_key(contracts[n]["contract_id"]) for n in names]
-        res = rpc(rpc_url, "getLedgerEntries", {"keys": keys})
-        entries = {e["key"]: e for e in res.get("entries") or []}
-        latest = res.get("latestLedger")
-        for n, k in zip(names, keys):
-            e = entries.get(k)
-            if not e:
-                rep.add("contracts", n, False, f"{contracts[n]['contract_id']} instance not found")
-                continue
-            try:
-                wh = instance_wasm_hash(e["xdr"])
-            except Exception as ex:
-                rep.add("contracts", n, False, f"decode failed: {ex}")
-                continue
-            live_until = e.get("liveUntilLedgerSeq")
-            ok = wh == contracts[n]["wasm_hash"] and (live_until is None or latest is None or live_until >= latest)
-            rep.add("contracts", n, ok, f"{contracts[n]['contract_id']} wasm {wh[:12]}… live_until {live_until}")
-    except Exception as e:
-        for n in names:
-            rep.add("contracts", n, False, str(e))
-
-    # 3. live state via simulation
-    vault = contracts["clearexit_vault"]["contract_id"]
-    guard = contracts["oracle_guard"]["contract_id"]
-    source = dep["accounts"]["clearexit-admin"]
-    state = inv = price = cfg = None
-    try:
-        r = simulate_view(rpc_url, source, vault, "get_state")
-        state = r.get("value")
-        if not isinstance(state, dict):
-            rep.add("vault", "get_state", False, str(r))
-        else:
-            healthy = (not state["quarantined"]) and (not state["paused"]) and int(state["booked_usdc"]) > 0
-            rep.add("vault", "get_state healthy & liquid", healthy,
-                    f"quarantined={state['quarantined']} paused={state['paused']} "
-                    f"USDC={fmt_amount(int(state['actual_usdc']))} tTBILL={fmt_amount(int(state['actual_rwa']))} "
-                    f"shares={fmt_amount(int(state['total_shares']))}")
-            wired = (state["rwa_token"] == contracts["tTBILL"]["contract_id"]
-                     and state["usdc_token"] == contracts["tUSDC"]["contract_id"]
-                     and state["oracle_guard"] == guard)
-            rep.add("vault", "wired to tTBILL, tUSDC, oracle_guard", wired, "")
-            books = int(state["actual_usdc"]) >= int(state["booked_usdc"]) and int(state["actual_rwa"]) >= int(state["booked_rwa"])
-            rep.add("vault", "actual balances cover booked balances", books,
-                    f"booked USDC={fmt_amount(int(state['booked_usdc']))} booked tTBILL={fmt_amount(int(state['booked_rwa']))}")
-    except Exception as e:
-        rep.add("vault", "get_state", False, str(e))
-
-    try:
-        r = simulate_view(rpc_url, source, vault, "check_invariants")
-        inv = r.get("value")
-        ok = isinstance(inv, dict) and inv.get("all_hold") is True
-        rep.add("vault", "check_invariants().all_hold", ok, json.dumps(inv, sort_keys=True) if inv is not None else str(r))
-    except Exception as e:
-        rep.add("vault", "check_invariants", False, str(e))
-
-    try:
-        r = simulate_view(rpc_url, source, guard, "get_safe_price")
-        price = r.get("value")
-        ok = isinstance(price, dict) and int(price["fresh_feeds"]) >= 2 and int(price["spread_bps"]) <= 200
-        detail = ""
-        if isinstance(price, dict):
-            detail = (f"median={fmt_amount(int(price['median_price']))} spread_bps={price['spread_bps']} "
-                      f"fresh={price['fresh_feeds']}/{price['total_feeds']}")
-        else:
-            detail = str(r)
-        rep.add("oracle", "get_safe_price healthy", ok, detail)
-    except Exception as e:
-        rep.add("oracle", "get_safe_price", False, str(e))
-
-    try:
-        r = simulate_view(rpc_url, source, guard, "get_config")
-        cfg = r.get("value")
-        feeds = [contracts[n]["contract_id"] for n in ("feed_a", "feed_b", "feed_c")]
-        ok = (isinstance(cfg, dict) and cfg["circuit_breaker_tripped"] is False
-              and cfg["feeds"] == feeds and cfg["quorum"] == 2)
-        rep.add("oracle", "breaker reset, 3 feeds, quorum 2", ok,
-                f"tripped={cfg.get('circuit_breaker_tripped')} max_age_sec={cfg.get('max_age_sec')}" if isinstance(cfg, dict) else str(r))
-    except Exception as e:
-        rep.add("oracle", "get_config", False, str(e))
-
-    # mixed decimals: read each feed's decimals
-    for n in ("feed_a", "feed_b", "feed_c"):
-        try:
-            r = simulate_view(rpc_url, source, contracts[n]["contract_id"], "decimals")
-            ok = r.get("value") == contracts[n]["decimals"]
-            rep.add("oracle", f"{n} decimals == {contracts[n]['decimals']}", ok, f"on-chain {r.get('value')}")
-        except Exception as e:
-            rep.add("oracle", f"{n} decimals", False, str(e))
-
-    # 4. scenario proofs from on-chain events
-    sc = dep["scenarios"]
-    try:
-        s1 = {t["label"]: t for t in sc["scenario_1_lp_liquidity_deposit"]["transactions"]}
-        for label, lp in (("s1_deposit_lp1", dep["accounts"]["clearexit-lp1"]), ("s1_deposit_lp2", dep["accounts"]["clearexit-lp2"])):
-            st, led, evs = events_for(rpc_url, s1[label]["hash"])
-            e = find_event(evs, "deposited")
-            ok = st == "SUCCESS" and e is not None and e["contract"] == vault and e["data"].get("lp") == lp
-            rep.add("proofs", f"{label} emitted Deposited", ok,
-                    f"usdc_in={fmt_amount(int(e['data']['usdc_in']))} shares={fmt_amount(int(e['data']['shares_minted']))}" if e else "event missing")
-    except Exception as e:
-        rep.add("proofs", "scenario 1 deposits", False, str(e))
-
-    try:
-        s2 = sc["scenario_2_instant_redemption_cap84_muxed"]
-        txs = {t["label"]: t for t in s2["transactions"]}
-        st, led, evs = events_for(rpc_url, txs["s2_redeem"]["hash"])
-        e = find_event(evs, "redeemed")
-        rep.add("proofs", "standard redeem emitted Redeemed", st == "SUCCESS" and e is not None,
-                f"usdc_out={fmt_amount(int(e['data']['usdc_out']))}" if e else "event missing")
-        st, led, evs = events_for(rpc_url, txs["s2_redeem_muxed"]["hash"])
-        e = find_event(evs, "redeemed")
-        mid = e["data"].get("muxed_id") if e else None
-        ok = st == "SUCCESS" and e is not None and e["contract"] == vault and mid == s2["muxed_id"]
-        rep.add("proofs", f"CAP-84 redeem_muxed Redeemed.muxed_id == {s2['muxed_id']}", ok,
-                f"muxed_id={mid} to={e['data'].get('to') if e else None} usdc_out={fmt_amount(int(e['data']['usdc_out'])) if e else None}")
-    except Exception as e:
-        rep.add("proofs", "scenario 2 redemption", False, str(e))
-
-    try:
-        s3 = {t["label"]: t for t in sc["scenario_3_oracle_manipulation_circuit_breaker"]["transactions"]}
-        st, led, evs = events_for(rpc_url, s3["s3_evaluate_and_trip"]["hash"])
-        e = find_event(evs, "circuit_breaker_tripped")
-        ok = st == "SUCCESS" and e is not None and e["contract"] == guard
-        rep.add("proofs", "evaluate_and_trip emitted CircuitBreakerTripped", ok,
-                f"reason={e['data'].get('reason')} spread_bps={e['data'].get('spread_bps')}" if e else "event missing")
-        st, led, evs = events_for(rpc_url, s3["s3_reset_circuit_breaker"]["hash"])
-        e = find_event(evs, "circuit_breaker_reset")
-        rep.add("proofs", "reset_circuit_breaker emitted CircuitBreakerReset", st == "SUCCESS" and e is not None,
-                f"median={fmt_amount(int(e['data']['median_price']))}" if e else "event missing")
-        rej = sc["scenario_3_oracle_manipulation_circuit_breaker"]["rejected_redemption"]
-        rep.add("proofs", "redeem rejected while breaker tripped (simulation)", "Error(Contract, #5)" in rej["error"],
-                rej["error"] + " = oracle CircuitBreakerActive")
-    except Exception as e:
-        rep.add("proofs", "scenario 3 circuit breaker", False, str(e))
-
-    try:
-        s4 = {t["label"]: t for t in sc["scenario_4_issuer_clawback_reconciliation_lp_exit"]["transactions"]}
-        st, led, evs = events_for(rpc_url, s4["s4_clawback_vault"]["hash"])
-        e = find_event(evs, "clawback_event")
-        rep.add("proofs", "issuer clawback on vault emitted ClawbackEvent", st == "SUCCESS" and e is not None and e["data"].get("from") == vault,
-                f"amount={fmt_amount(int(e['data']['amount']))} tTBILL" if e else "event missing")
-        st, led, evs = events_for(rpc_url, s4["s4_reconcile_clawback"]["hash"])
-        e = find_event(evs, "clawback_reconciled")
-        ok = st == "SUCCESS" and e is not None and e["data"].get("quarantined") is True
-        rep.add("proofs", "reconcile_clawback emitted ClawbackReconciled (quarantined=true)", ok,
-                f"shortfall={fmt_amount(int(e['data']['shortfall']))} quarantined={e['data'].get('quarantined')}" if e else "event missing")
-        st, led, evs = events_for(rpc_url, s4["s4_lp2_withdraw_while_quarantined"]["hash"])
-        e = find_event(evs, "withdrawn")
-        ok = (st == "SUCCESS" and e is not None and e["data"].get("lp") == dep["accounts"]["clearexit-lp2"]
-              and int(e["data"]["usdc_out"]) > 0 and led > s4["s4_reconcile_clawback"]["ledger"]
-              and led < s4["s4_clear_quarantine"]["ledger"])
-        rep.add("proofs", "lp2 withdraw_usdc succeeded while vault quarantined", ok,
-                f"ledger {led} (quarantine {s4['s4_reconcile_clawback']['ledger']}..{s4['s4_clear_quarantine']['ledger']}), "
-                f"usdc_out={fmt_amount(int(e['data']['usdc_out']))}" if e else "event missing")
-        st, led, evs = events_for(rpc_url, s4["s4_clear_quarantine"]["hash"])
-        e = find_event(evs, "quarantine_cleared")
-        rep.add("proofs", "clear_quarantine emitted QuarantineCleared", st == "SUCCESS" and e is not None, "")
-    except Exception as e:
-        rep.add("proofs", "scenario 4 clawback", False, str(e))
-
-    # 5. real protocol SAC proof (second deployment): settlement through the
-    # native XLM Stellar Asset Contract, verified the same way as the main stack.
-    sac_path = os.path.join(ROOT, "deployment", "sac-proof.json")
-    if os.path.exists(sac_path):
-        try:
-            with open(sac_path) as f:
-                sac = json.load(f)
-            sac_vault = sac["contracts"]["clearexit_vault_sac"]
-            sac_source = sac["accounts"]["admin"]
-            sac_txs = {t["label"]: t for t in sac["txs"]}
-            for label, desc in (("sac_deposit_lp1", "LP deposited native XLM through real SAC"),
-                                ("sac_redeem_xlm", "holder redeemed tTBILL, paid native XLM by real SAC")):
-                try:
-                    status, body = http_json(f"{horizon}/transactions/{sac_txs[label]['hash']}")
-                    ok = status == 200 and body is not None and body.get("successful") is True
-                    rep.add("sac", desc, ok, f"{sac_txs[label]['hash'][:12]}… successful={body.get('successful') if body else None}")
-                except Exception as e:
-                    rep.add("sac", desc, False, str(e))
-            try:
-                r = simulate_view(rpc_url, sac_source, sac_vault, "get_state")
-                st = r.get("value")
-                ok = (isinstance(st, dict) and st["usdc_token"] == sac["sac"]
-                      and int(st["actual_usdc"]) > 0 and int(st["total_shares"]) > 0)
-                rep.add("sac", "SAC vault wired to native XLM SAC and holding XLM", ok,
-                        f"usdc_token={st['usdc_token'][:12]}… XLM={fmt_amount(int(st['actual_usdc']))} shares={fmt_amount(int(st['total_shares']))}" if isinstance(st, dict) else str(r))
-            except Exception as e:
-                rep.add("sac", "SAC vault get_state", False, str(e))
-            try:
-                r = simulate_view(rpc_url, sac_source, sac_vault, "check_invariants")
-                inv2 = r.get("value")
-                rep.add("sac", "SAC vault check_invariants().all_hold",
-                        isinstance(inv2, dict) and inv2.get("all_hold") is True, json.dumps(inv2, sort_keys=True) if inv2 is not None else str(r))
-            except Exception as e:
-                rep.add("sac", "SAC vault check_invariants", False, str(e))
-        except Exception as e:
-            rep.add("sac", "sac-proof manifest", False, str(e))
-
-    # 6. real external oracle proof: a guard instance whose median includes the
-    # live Reflector SEP-40 feed (14 decimals) next to our 7/8-decimal feeds.
-    ref_path = os.path.join(ROOT, "deployment", "reflector-proof.json")
-    if os.path.exists(ref_path):
-        try:
-            with open(ref_path) as f:
-                ref = json.load(f)
-            rguard = ref["contracts"]["oracle_guard_reflector"]
-            src = dep["accounts"]["clearexit-demo"]
-            try:
-                r = simulate_view(rpc_url, src, rguard, "get_safe_price")
-                sp = r.get("value")
-                ok = isinstance(sp, dict) and int(sp["median_price"]) > 0 and int(sp["total_feeds"]) == 3
-                rep.add("reflector", "guard median includes live Reflector feed (14-dec normalized)",
-                        ok, json.dumps(sp, sort_keys=True) if sp is not None else str(r))
-            except Exception as e:
-                rep.add("reflector", "guard get_safe_price with Reflector", False, str(e))
-            try:
-                r = simulate_view(rpc_url, src, rguard, "get_safe_price")
-                sp = r.get("value")
-                rep.add("reflector", "oracle quorum holds with external feed in the set",
-                        isinstance(sp, dict) and int(sp["fresh_feeds"]) >= 2,
-                        f"fresh={sp['fresh_feeds']}/{sp['total_feeds']} spread={sp['spread_bps']}bps" if isinstance(sp, dict) else str(r))
-            except Exception as e:
-                rep.add("reflector", "reflector quorum", False, str(e))
-        except Exception as e:
-            rep.add("reflector", "reflector-proof manifest", False, str(e))
-
-    # print table
-    width_name = max(len(r[1]) for r in rep.rows)
-    section = None
-    for sec, name, ok, detail in rep.rows:
-        if sec != section:
-            section = sec
-            print(f"[{sec}]")
-        mark = "PASS" if ok else "FAIL"
-        glyph = "✓" if ok else "✗"
-        print(f"  {glyph} {mark}  {name.ljust(width_name)}  {detail}")
-    total = len(rep.rows)
-    passed = total - len(rep.failed)
-    print()
-    print(f"{passed}/{total} checks passed")
-    if rep.failed:
-        print("RESULT: FAIL")
-        return 1
-    print("RESULT: PASS — every recorded transaction, contract and invariant verified on Stellar Testnet")
-    return 0
+        a = Audit(json.load(f))
+    print(f"ClearExit on-chain auditor, {a.horizon}")
+    audit_transactions(a)
+    audit_contracts(a, wasm_dir)
+    audit_live_state(a)
+    audit_scenarios(a)
+    print(f"\n{a.passed}/{a.passed + a.failed} checks passed")
+    print("RESULT: " + ("FAIL" if a.failed else "PASS"))
+    return 1 if a.failed else 0
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import deployment from '../data/testnet.json' with { type: 'json' };
+import deployment from '../../../deployment/testnet.json' with { type: 'json' };
 
 export const DEPLOYMENT = deployment;
 export const RPC_URL = deployment.network.rpc_url;
@@ -19,7 +19,7 @@ export const NETWORK_PASSPHRASE = Networks.TESTNET;
 // Read-only dummy source account for zero-wallet simulateTransaction calls
 const SIM_SOURCE_ACCOUNT = deployment.accounts['clearexit-demo'];
 
-const server = new rpc.Server(RPC_URL);
+export const server = new rpc.Server(RPC_URL);
 
 export interface VaultState {
   admin: string;
@@ -28,6 +28,7 @@ export interface VaultState {
   oracle_guard: string;
   booked_usdc: bigint;
   booked_rwa: bigint;
+  escrow_rwa: bigint;
   actual_usdc: bigint;
   actual_rwa: bigint;
   total_shares: bigint;
@@ -51,6 +52,7 @@ export interface InvariantReport {
   rwa_solvent: boolean;
   non_negative_books: boolean;
   no_unreconciled_clawback: boolean;
+  no_orphaned_value: boolean;
   all_hold: boolean;
 }
 
@@ -124,6 +126,8 @@ export interface HorizonTxProof {
   feeCharged: string;
   operationCount: number;
   sourceAccount: string;
+  /** sha256 of the return value and events of the contract call. */
+  eventsHash: string;
 }
 
 export interface AuditCheck {
@@ -148,7 +152,7 @@ function toNum(v: unknown): number {
   return 0;
 }
 
-async function simulateCall<T>(
+export async function simulateCall<T>(
   contractId: string,
   method: string,
   args: xdr.ScVal[] = [],
@@ -246,12 +250,13 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
     server.getLatestLedger(),
     simulateCall<Record<string, unknown>>(vaultId, 'get_state'),
     simulateCall<Record<string, unknown>>(vaultId, 'check_invariants'),
-    simulateCall<Record<string, unknown>>(guardId, 'get_safe_price'),
+    // A tripped breaker refuses to price. That is a state to show, not a page that fails to load.
+    simulateCall<Record<string, unknown>>(guardId, 'get_safe_price').catch((): Record<string, unknown> => ({})),
     simulateCall<Record<string, unknown>>(guardId, 'get_config'),
     simulateCall<Record<string, unknown>>(vaultId, 'get_clawback_summary'),
-    fetchFeedSnapshot('feed_a', 'Feed A (Institutional NAV)'),
-    fetchFeedSnapshot('feed_b', 'Feed B (Secondary Market)'),
-    fetchFeedSnapshot('feed_c', 'Feed C (Reflector-Style)'),
+    fetchFeedSnapshot('feed_a', 'Feed A'),
+    fetchFeedSnapshot('feed_b', 'Feed B'),
+    fetchFeedSnapshot('feed_c', 'Feed C'),
   ]);
 
   const vaultState: VaultState = {
@@ -261,6 +266,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
     oracle_guard: String(rawState.oracle_guard ?? ''),
     booked_usdc: toBigInt(rawState.booked_usdc),
     booked_rwa: toBigInt(rawState.booked_rwa),
+    escrow_rwa: toBigInt(rawState.escrow_rwa),
     actual_usdc: toBigInt(rawState.actual_usdc),
     actual_rwa: toBigInt(rawState.actual_rwa),
     total_shares: toBigInt(rawState.total_shares),
@@ -284,6 +290,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
     rwa_solvent: Boolean(rawInv.rwa_solvent),
     non_negative_books: Boolean(rawInv.non_negative_books),
     no_unreconciled_clawback: Boolean(rawInv.no_unreconciled_clawback),
+    no_orphaned_value: Boolean(rawInv.no_orphaned_value),
     all_hold: Boolean(rawInv.all_hold),
   };
 
@@ -361,7 +368,9 @@ export async function verifyHorizonTx(hash: string): Promise<HorizonTxProof> {
     fee_charged: string;
     operation_count: number;
     source_account: string;
+    result_xdr: string;
   };
+  const operation = xdr.TransactionResult.fromXDR(data.result_xdr, 'base64').result().results()[0];
   return {
     hash: data.hash,
     ledger: data.ledger,
@@ -370,21 +379,41 @@ export async function verifyHorizonTx(hash: string): Promise<HorizonTxProof> {
     feeCharged: data.fee_charged,
     operationCount: data.operation_count,
     sourceAccount: data.source_account,
+    eventsHash: operation.tr().invokeHostFunctionResult().success().toString('hex'),
   };
+}
+
+/** The recorded events are the ledger's own: Horizon keeps their hash in the transaction result. */
+async function auditTransaction(tx: { label: string; hash: string; preimage: string; note?: string }): Promise<AuditCheck> {
+  const base = { id: tx.hash, category: 'Horizon Proofs' as const, name: tx.note ?? tx.label };
+  try {
+    const proof = await verifyHorizonTx(tx.hash);
+    const bytes = Uint8Array.from(atob(tx.preimage), (c) => c.charCodeAt(0));
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const hash = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+    const genuine = hash === proof.eventsHash;
+    return {
+      ...base,
+      passed: proof.successful && genuine,
+      detail: `ledger ${proof.ledger}, events ${genuine ? 'match' : 'DO NOT match'} the ledger's hash`,
+    };
+  } catch (err) {
+    return { ...base, passed: false, detail: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 export async function runLiveBrowserAudit(): Promise<{ checks: AuditCheck[]; elapsedMs: number }> {
   const started = performance.now();
   const checks: AuditCheck[] = [];
 
-  // 1. Live telemetry (RPC + 7 contracts + invariants + oracle)
+  // 1. Live state
   try {
     const t = await fetchAllLiveTelemetry();
     checks.push({
       id: 'rpc-ledger',
       category: 'RPC',
       name: 'Soroban Testnet RPC & Protocol 30',
-      passed: t.latestLedger > 6486560 && t.protocolVersion >= 23,
+      passed: t.protocolVersion >= 30,
       detail: `Ledger #${t.latestLedger.toLocaleString()} (protocol v${t.protocolVersion})`,
     });
 
@@ -426,15 +455,15 @@ export async function runLiveBrowserAudit(): Promise<{ checks: AuditCheck[]; ela
       category: 'Invariants',
       name: 'check_invariants().all_hold',
       passed: t.invariants.all_hold,
-      detail: `usdc=${t.invariants.usdc_solvent} rwa=${t.invariants.rwa_solvent} non_neg=${t.invariants.non_negative_books} clawback=${t.invariants.no_unreconciled_clawback}`,
+      detail: 'USDC solvent, RWA solvent, no negative books, no unbooked clawback, no value without an owner',
     });
     checks.push({
       id: 'inv-books',
       category: 'Invariants',
-      name: 'Booked == Actual Vault Reserves',
+      name: 'Balances cover the books and every claim',
       passed:
-        t.vaultState.booked_usdc === t.vaultState.actual_usdc &&
-        t.vaultState.booked_rwa === t.vaultState.actual_rwa,
+        t.vaultState.actual_usdc >= t.vaultState.booked_usdc &&
+        t.vaultState.actual_rwa >= t.vaultState.booked_rwa + t.vaultState.escrow_rwa,
       detail: `${formatUnits(t.vaultState.actual_usdc, 7, 2)} tUSDC / ${formatUnits(t.vaultState.actual_rwa, 7, 2)} tTBILL`,
     });
     checks.push({
@@ -466,72 +495,12 @@ export async function runLiveBrowserAudit(): Promise<{ checks: AuditCheck[]; ela
     });
   }
 
-  // 2. Verify key proof transactions on Horizon in parallel
-  const keyProofs = [
-    {
-      id: 'tx-s1-lp1',
-      name: 'Scenario 1: LP1 30,000 tUSDC deposit',
-      hash: DEPLOYMENT.scenarios.scenario_1_lp_liquidity_deposit.transactions[4].hash,
-    },
-    {
-      id: 'tx-s2-muxed',
-      name: 'Scenario 2: CAP-84 redeem_muxed (muxed_id=42001)',
-      hash: DEPLOYMENT.scenarios.scenario_2_instant_redemption_cap84_muxed.transactions[3].hash,
-    },
-    {
-      id: 'tx-s3-trip',
-      name: 'Scenario 3: Oracle Attack CircuitBreakerTripped (1500 bps)',
-      hash: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.transactions[1].hash,
-    },
-    {
-      id: 'tx-s3-reset',
-      name: 'Scenario 3: CircuitBreakerReset',
-      hash: DEPLOYMENT.scenarios.scenario_3_oracle_manipulation_circuit_breaker.transactions[3].hash,
-    },
-    {
-      id: 'tx-s4-clawback',
-      name: 'Scenario 4: Issuer 1,600 tTBILL Clawback',
-      hash: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.transactions[0].hash,
-    },
-    {
-      id: 'tx-s4-reconcile',
-      name: 'Scenario 4: ClawbackReconciled & Auto-Quarantine',
-      hash: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.transactions[1].hash,
-    },
-    {
-      id: 'tx-s4-exit',
-      name: 'Scenario 4: Quarantined LP2 Pro-Rata Exit (4,168.085 tUSDC)',
-      hash: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.transactions[2].hash,
-    },
-    {
-      id: 'tx-s4-clear',
-      name: 'Scenario 4: QuarantineCleared',
-      hash: DEPLOYMENT.scenarios.scenario_4_issuer_clawback_reconciliation_lp_exit.transactions[3].hash,
-    },
-  ];
-
-  const txResults = await Promise.all(
-    keyProofs.map(async (p) => {
-      try {
-        const proof = await verifyHorizonTx(p.hash);
-        return {
-          id: p.id,
-          category: 'Horizon Proofs' as const,
-          name: p.name,
-          passed: proof.successful,
-          detail: `Ledger #${proof.ledger} · confirmed ${proof.createdAt.slice(0, 19).replace('T', ' ')}Z`,
-        };
-      } catch (err) {
-        return {
-          id: p.id,
-          category: 'Horizon Proofs' as const,
-          name: p.name,
-          passed: false,
-          detail: err instanceof Error ? err.message : String(err),
-        };
-      }
-    }),
-  );
+  // 2. Every scenario transaction, checked against Horizon in small batches
+  const recorded = Object.values(DEPLOYMENT.scenarios).flatMap((s) => s.transactions);
+  const txResults: AuditCheck[] = [];
+  for (let i = 0; i < recorded.length; i += 6) {
+    txResults.push(...(await Promise.all(recorded.slice(i, i + 6).map(auditTransaction))));
+  }
 
   checks.push(...txResults);
 

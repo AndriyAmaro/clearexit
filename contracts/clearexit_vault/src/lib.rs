@@ -1033,7 +1033,8 @@ impl ClearExitVaultContract {
     }
 
     /// Allowlisted issuer / market maker settles accumulated RWA back into USDC liquidity at
-    /// the oracle median price, replenishing the vault's liquid USDC buffer.
+    /// the oracle median price, replenishing the vault's liquid USDC buffer. The settler must
+    /// hold `max_usdc_in`; whatever the price does not need comes back in the same call.
     pub fn settle_rwa(
         env: Env,
         settler: Address,
@@ -1075,8 +1076,14 @@ impl ClearExitVaultContract {
         let rwa_client = token::Client::new(&env, &rwa_addr);
         let usdc_client = token::Client::new(&env, &usdc_addr);
 
+        // Pull the limit the settler signed for and return the rest. Pulling the exact cost would
+        // put the price of the simulation inside the signature: any tick before the ledger
+        // closes would then void the authorization.
         let before = usdc_client.balance(&vault);
-        usdc_client.transfer(&settler, &vault, &usdc_required);
+        usdc_client.transfer(&settler, &vault, &max_usdc_in);
+        if max_usdc_in > usdc_required {
+            usdc_client.transfer(&vault, &settler, &(max_usdc_in - usdc_required));
+        }
         let after = usdc_client.balance(&vault);
         if after.checked_sub(before).ok_or(VaultError::MathOverflow)? != usdc_required {
             return Err(VaultError::UnexpectedTransferDelta);
