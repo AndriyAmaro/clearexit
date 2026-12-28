@@ -26,7 +26,7 @@ If a claim below has no working proof in these three steps, treat the claim as n
 
 ## Why ClearExit Matters
 
-Tokenized U.S. Treasuries and money-market funds (now **$6B+ on-chain**) settle **T+1 on weekdays**, while stablecoins and crypto collateral move **24/7**. When a weekend margin call hits, institutional holders are stranded until Monday morning.
+Tokenized U.S. Treasuries and money-market funds (over **$15B on-chain** as of late December 2026, per [RWA.xyz](https://app.rwa.xyz/treasuries) market tracking) settle **T+1 on weekdays**, while stablecoins and crypto collateral move **24/7**. When a weekend margin call hits, institutional holders are stranded until Monday morning.
 
 Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBACK_ENABLED` and allowlist controls. When an issuer claws back tokens from a naive DeFi liquidity vault, `actual_balance` silently drops below internal accounting — **permanently bricking share math and trapping LP funds**.
 
@@ -147,6 +147,8 @@ cd web && npm ci && npm run dev
 - **Testnet Regulated Token Simulation:** `tTBILL` and `tUSDC` are custom SEP-41 contracts deployed on Stellar Testnet to exercise real allowlist enforcement and issuer `clawback()` behavior deterministically. In production, `clearexit_vault` plugs directly into real Stellar Asset Contracts (SACs) for regulated RWAs and USDC.
 - **CAP-84 `redeem_muxed` Design:** Because SEP-41 `transfer()` does not invoke a receiver callback on Soroban, custodians invoke `clearexit_vault::redeem_muxed(holder, rwa_in, min_usdc_out, to: MuxedAddress)` directly. The vault settles net `tUSDC` to the underlying G-account and emits `muxed_id: Option<u64>` in the `Redeemed` event.
 - **Oracle Freshness Window:** Unit tests enforce `max_age_sec = 3600` (1 hour). The Testnet deployment uses `max_age_sec = 604800` (7 days) so judges auditing days after submission see live `3/3` fresh feeds without requiring a background cron keeper.
+- **Oracle Independence (Testnet):** the three feeds are three instances of the same feed WASM operated by us, built to prove mixed-decimal (7/8/14) normalization, quorum, and breaker mechanics deterministically. They are not independent price sources. In production the guard takes its feeds from independent SEP-40 providers (for example Reflector-network feeds) with the same interface; the normalization, median, and breaker logic are unchanged.
+- **Contract TTL:** Soroban state is archival. At audit time the 7 instances showed `live_until` around ledger 6,607,521 (roughly one week of ledgers past deployment-era state). Extending TTL on Testnet is permissionless for the payer: anyone with a funded Testnet account can run `stellar contract extend --network testnet --source <funded-identity> --id <CONTRACT_ID> --ledgers-to-extend 500000` for each ID in `deployment/testnet.json`. Refreshing the three feed timestamps before the submission deadline is required maintenance so the 7-day freshness window covers the judging period; it is on the pre-submission checklist.
 - **Hackathon Originality:** All smart contracts, tests, deployment scripts, public auditor, and web dashboard were designed and built during **Stellar Hacks: Full Orbit (Dec 2026)**.
 
 ---

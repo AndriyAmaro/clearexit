@@ -11,7 +11,7 @@
 
 ## The problem
 
-Tokenized U.S. Treasuries and money-market funds settle T+1 on weekdays. Stablecoins and crypto collateral move 24/7. A weekend margin call strands the institutional holder until Monday. On Stellar there is a second, quieter trap: regulated RWA issuers use native allowlist and `AUTH_CLAWBACK_ENABLED` controls. When an issuer claws tokens back from a naive DeFi vault, the vault's actual balance drops below its internal accounting and the share math bricks permanently, trapping LP funds. Both failure modes are live on Stellar today, and neither is solved by a generic vault that assumes tokens only move when users move them.
+Tokenized U.S. Treasuries and money-market funds (over $15B on-chain as of late December 2026, per RWA.xyz market tracking at https://app.rwa.xyz/treasuries) settle T+1 on weekdays. Stablecoins and crypto collateral move 24/7. A weekend margin call strands the institutional holder until Monday. On Stellar there is a second, quieter trap: regulated RWA issuers use native allowlist and `AUTH_CLAWBACK_ENABLED` controls. When an issuer claws tokens back from a naive DeFi vault, the vault's actual balance drops below its internal accounting and the share math bricks permanently, trapping LP funds. Both failure modes are live on Stellar today, and neither is solved by a generic vault that assumes tokens only move when users move them.
 
 ## What ClearExit does (all live on Testnet, all proven below)
 
@@ -39,7 +39,7 @@ Four on-chain scenarios are recorded end to end in `deployment/testnet.json`: LP
 
 ## Honest limits
 
-Testnet only. `tTBILL` and `tUSDC` are our own SEP-41 test contracts built to exercise real allowlist and issuer clawback behavior deterministically; production swaps in real SACs. The Testnet oracle freshness window is 7 days so judges auditing days later still see 3/3 fresh feeds without a keeper cron; unit tests enforce the production 1-hour window. LP liquidity is supplied by two test accounts, and fee and floor parameters are governance-tunable behind a timelock, not yet tuned by a market.
+Testnet only. `tTBILL` and `tUSDC` are our own SEP-41 test contracts built to exercise real allowlist and issuer clawback behavior deterministically; production swaps in real SACs. The three price feeds are instances of the same feed contract operated by us: they prove mixed-decimal normalization, quorum, and breaker mechanics, and are not independent price sources (production uses independent SEP-40 providers such as Reflector feeds behind the same interface). The Testnet oracle freshness window is 7 days so judges auditing days later still see 3/3 fresh feeds without a keeper cron; unit tests enforce the production 1-hour window, and the feed timestamps are refreshed before the deadline so the window covers judging. Soroban contract TTL is extended before the deadline (permissionless on Testnet for any funded payer; the command is documented in the README). LP liquidity is supplied by two test accounts, and fee and floor parameters are governance-tunable behind a timelock, not yet tuned by a market. No partner, LOI, or production user is claimed.
 
 ## Run it
 
