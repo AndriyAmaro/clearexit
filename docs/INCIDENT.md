@@ -1,45 +1,44 @@
-# ClearExit Incident Runbook
+# Incident runbook
 
-What happens, who acts, and in what order when something goes wrong. Every step names the contract call and the on-chain evidence it leaves. This runbook was executed for real on Stellar Testnet in scenario 3 (oracle attack) and scenario 4 (issuer clawback); transaction hashes are in `deployment/testnet.json`.
+Who acts, with which call, and what stays open meanwhile. Withdrawals stay open in every case below. The first three were rehearsed on Testnet; the transactions are in the [README](../README.md#on-the-ledger).
 
-## 1. Oracle manipulation or stale feeds
+## A feed is wrong
 
-Signal: any feed diverges so the normalized spread exceeds 200 bps, or fresh feeds drop below quorum.
+**Signal:** `get_safe_price` fails with `OracleDeviationExceeded` (7). Redemptions already stopped by themselves.
 
-1. Anyone calls `oracle_guard.evaluate_and_trip()`. It is permissionless on purpose: the first observer latches the breaker, no admin key ceremony while the price is wrong.
-2. Effect: redemptions read `check_and_get_price()` and reject (`Error(Contract, #5)`). LP withdrawals are not affected; they do not depend on the oracle.
-3. Operator publishes corrected prices (`set_price` on the affected feed, updater key).
-4. Admin calls `oracle_guard.reset_circuit_breaker()` only after the median is sane again. The reset result includes the recomputed median and spread, so the decision is auditable.
-5. Evidence: Trip and CircuitBreakerReset events, plus the rejected redemption simulation. On-chain rehearsal: txs `9317c29f…`, `20420464…`, `4e84031a…`.
+1. Anyone calls `evaluate_and_trip()` on the guard, so a feed that "recovers" does not reopen the vault before someone looks.
+2. The operator of the wrong feed corrects it.
+3. The admin calls `reset_circuit_breaker()`. It fails while the feeds still disagree.
 
-## 2. Issuer clawback hits the vault
+## The issuer claws tokens back
 
-Signal: issuer calls `clawback()` on the RWA token against the vault (compliance action, court order, sanctions hit).
+**Signal:** `check_invariants().no_unreconciled_clawback` is false.
 
-1. Anyone calls `clearexit_vault.reconcile_clawback()`. It measures booked versus actual RWA, books the shortfall, and emits `ClawbackReconciled`. If cumulative loss since the last reset crosses `quarantine_bps` (5%), the vault quarantines itself in the same call.
-2. Effect of quarantine: new redemptions and new deposits stop. LP `withdraw_usdc()` stays open, pro-rata, always. `settle_rwa()` also stays open so an authorized settler can restore liquidity during the incident.
-3. Operator communicates the shortfall from the `ClawbackReconciled` event (amounts are on-chain, not estimated).
-4. Admin calls `clear_quarantine()` after reviewing the reconciled books. The reset starts a fresh cumulative window.
-5. Evidence: Clawback, ClawbackReconciled, QuarantineTriggered, the LP exit during quarantine, QuarantineCleared. On-chain rehearsal: txs `f774f6e8…`, `adc3006b…`, `ccf24254…`, `f15f2fce…`.
+1. Anyone calls `reconcile_clawback()`. The `ClawbackReconciled` event has the amount, and the loss is shared by the pool and the claims. Above 5% of the inventory the vault enters quarantine: no deposits, no redemptions.
+2. The admin asks the issuer for the reason and publishes it. A court order against one holder is not a problem with the fund.
+3. Desks can still buy the remaining tokens with `settle_rwa`, which brings cash in for the LPs that are leaving.
+4. The admin calls `clear_quarantine()`. Losses start counting from zero.
 
-## 3. Admin needs to pause entries
+## The issuer freezes the vault
 
-Signal: suspected exploit in progress, upstream incident, or legal hold.
+**Signal:** redemptions and `settle_rwa` fail inside the token; `withdraw_pro_rata` starts to return `claimed_rwa`.
 
-1. Admin calls `set_paused(true)`. Deposits and redemptions stop.
-2. LP withdrawals deliberately do not stop. A pause that traps LP money converts an incident into a bank run; that failure mode is designed out, and `tools/security_check.py` reports the pause state live.
-3. Unpause with `set_paused(false)` after the review. Parameter changes during an incident still go through the two-step timelock; there is no emergency backdoor, and that is intentional.
+1. The admin calls `set_paused(true)`: no new money should enter a frozen vault.
+2. LPs that want to leave do so at once. They get their cash, and a claim on the tokens.
+3. When the freeze is lifted, each LP calls `claim_rwa(owner, to)`, or `redeem_claim` to be paid in USDC.
+4. The admin calls `set_paused(false)`.
 
-## 4. Contract state approaches archival expiry
+## No price
 
-Signal: `tools/check.py` prints every contract's `live_until` on each run; `tools/security_check.py` fails when vault TTL headroom drops under 14 days.
+**Signal:** quotes come back with `executable: false` and redemptions fail with `OracleUnavailable` (20). Either fewer than two feeds are fresh, or the breaker is latched.
 
-1. Anyone with a funded account extends TTL (permissionless for the payer on Testnet): Soroban `extendFootprintTtl` on the instance and code entries, plus the persistent LP share entries.
-2. This deployment was extended on 2026-12-28 to the protocol maximum (~31 days at extension time). The independent v2 stack refreshes through `tools/refresh_feeds.mjs` and the same extension path.
+- **The NAV attestation expired.** Each feed operator calls `attest_nav` with the fund's latest NAV. For this deployment that is due by the `nav_attestation` date in `deployment/testnet.json`.
+- **Reflector stopped** (live XLM vault only). Wait. The vault pays again when a price less than an hour old arrives.
 
-## 5. Feed timestamps age out
+## The deployment is about to expire
 
-Signal: oracle freshness falls (dashboard shows feed ages climbing; `get_safe_price` fresh count drops).
+Contract storage on Stellar has to be paid for. `tools/check.py` prints the days left, and the [heartbeat](../.github/workflows/heartbeat.yml) extends it twice a day. By hand: `node tools/heartbeat.mjs`, from any computer, without keys.
 
-1. Updater republishes the same prices with a current timestamp (`set_price` per feed). For the v2 stack: `node tools/refresh_feeds.mjs` with the project key outside the repo.
-2. If quorum is lost, the breaker behavior of section 1 applies until feeds are fresh again. Redemptions fail closed, never at a stale price.
+## Testnet was reset
+
+Everything on Testnet is gone, ours included. `stellar contract build && node scripts/deploy_testnet.mjs` deploys the contracts and repeats every scenario in about 5 minutes; commit the new `deployment/testnet.json` and the page and the auditor follow it.

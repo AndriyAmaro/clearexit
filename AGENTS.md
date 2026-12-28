@@ -1,44 +1,26 @@
-# ClearExit · Agent and Judge Quickstart
+# ClearExit for agents
 
-You are in the ClearExit repository (Stellar Hacks: Full Orbit submission). Everything below runs from a fresh clone. No environment variables, no secrets, no wallet.
-
-## Verify first (2 minutes)
+An instant-redemption vault for tokenized funds on Stellar. Start with [README.md](README.md). Nothing below needs a key, a wallet or an environment variable.
 
 ```bash
-python3 tools/check.py            # 80/80 live Testnet auditor (stdlib only, no keys)
-python3 tools/security_check.py   # 12/12 live security posture controls
-node tools/web_runtime_check.mjs  # dashboard read paths against live RPC (needs web/node_modules)
-```
-
-Both auditors read the live deployment through Soroban RPC and Horizon. If either is not fully green, stop and report before changing anything.
-
-## Run and test
-
-```bash
-cargo test                                        # 48 tests incl. 3 randomized invariant suites
+python3 tools/check.py                          # audits the live deployment, standard library only
+cargo test                                      # 70 contract tests
 cargo clippy --all-targets -- -D warnings
-cargo build --target wasm32v1-none --release      # the 4 contract WASMs
-cd web && npm ci && npm run dev                   # dashboard (or open the hosted demo)
+npm ci --prefix web && npm run build --prefix web
+node tools/heartbeat.mjs                        # the page's three journeys on Testnet, after npm ci; Node 22.18+
 ```
 
-Hosted demo: https://andriyamaro.github.io/clearexit/ · Demo video (1:41): https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video
+| Path | What it is |
+|:--|:--|
+| `contracts/clearexit_vault/src/lib.rs` | the vault. `regressions.rs` has one test per bug we shipped, `claims.rs` the exits, `test.rs` the rest |
+| `contracts/oracle_guard`, `price_feed`, `regulated_token` | the guard, a SEP-40 feed with attested NAV, the test token |
+| `web/src/lib/journeys.ts` | the real transactions behind the page's buttons; `tools/heartbeat.mjs` runs the same code |
+| `deployment/testnet.json` | addresses, WASM hashes, every scenario transaction and its events. Written by `scripts/deploy_testnet.mjs`; do not edit it by hand |
 
-## Where things live
+Rules for a change:
 
-| Path | What |
-|---|---|
-| `contracts/` | price_feed, oracle_guard, regulated_token, clearexit_vault (Soroban, Rust) |
-| `tools/check.py` | zero-dependency public auditor: transactions, contracts, invariants, SAC and Reflector proofs |
-| `tools/security_check.py` | live security posture: invariants, breaker, quarantine, fee cap, timelock, TTL |
-| `tools/SECURITY_EXCEPTIONS.md` | documented dependency risk acceptances (nothing is silently ignored) |
-| `deployment/` | `testnet.json` (official stack), `testnet-v2.json` (independent stack), `sac-proof.json`, `reflector-proof.json` |
-| `web/` | zero-wallet dashboard (React + Vite), talks to Soroban RPC and Horizon directly |
-| `BUIDL.md` | the DoraHacks submission text · `SUBMIT.md` | submission checklist |
-
-## Rules for changing this repo
-
-- Every public claim needs a clickable proof (transaction hash, named test, or a command). Unverifiable claims count as not done; that is the event's official rule.
-- Never commit a secret. Deployment keys live outside the repo.
-- Do not change contract IDs, hashes, or counts in docs without re-running both auditors.
-- Contracts have no upgrade mechanism by design (see `SECURITY.md`); behavior changes mean a new deployment and a new manifest.
-- Work log and ownership: `DIARIO.md` in this folder.
+- A withdrawal must never depend on the oracle, the pause, the quarantine, or the issuer.
+- Read the token balance before and after, never assume a transfer moved what was asked.
+- A bug fix comes with a test in `regressions.rs` that fails without it.
+- Contracts cannot be upgraded: a change to them needs a new deployment (`stellar contract build && node scripts/deploy_testnet.mjs`), or CI will report that Testnet runs other bytes.
+- A number in the docs comes from the ledger, a test, or a linked source.

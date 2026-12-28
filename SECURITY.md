@@ -1,50 +1,56 @@
-# ClearExit Security & Threat Model
+# Security
 
-Incident response, step by step with the on-chain rehearsal hashes: [`docs/INCIDENT.md`](docs/INCIDENT.md).
+ClearExit runs on Testnet and has not been audited. This page says what it defends against, what it trusts, and what it does not solve.
+The steps an operator takes during an incident are in [docs/INCIDENT.md](docs/INCIDENT.md).
 
-ClearExit is designed for institutional Real-World Asset (RWA) liquidity on **Stellar Protocol 30 (Bell)** where regulated tokens carry native issuer controls (allowlists and clawbacks) and off-chain NAV feeds can diverge or go stale.
+## What must always hold
 
-## Core Solvency Invariants
+`check_invariants()` answers these at any ledger, the randomized tests check them after every step, and `tools/check.py` checks them on Testnet:
 
-Every state-mutating path in `clearexit_vault` preserves five on-chain invariants verifiable at any ledger via `check_invariants()`:
+1. The vault holds at least the USDC in its books.
+2. The vault holds at least the RWA in its books, pool and claims together.
+3. No book is negative.
+4. No clawback is waiting to be booked.
+5. No value is left in the books without an LP to own it.
 
-1. `usdc_solvent`: `actual_usdc >= booked_usdc`
-2. `rwa_solvent`: `actual_rwa >= booked_rwa`
-3. `non_negative_books`: `booked_usdc >= 0 && booked_rwa >= 0 && total_shares >= 0`
-4. `no_unreconciled_clawback`: `actual_rwa >= booked_rwa && actual_usdc >= booked_usdc` (no unbooked issuer clawback shortfall)
-5. `all_hold`: conjunction of (1)–(4), enforced by 3 randomized invariant fuzz suites in `cargo test` and checked live on Testnet by `python3 tools/check.py`.
+The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth is what that taught us.
 
-## Threat Model & Mitigations
+## Threats
 
-| Threat Vector | Attack / Failure Mode | ClearExit Mitigation |
-|---|---|---|
-| **Single-Feed Oracle Manipulation** | A compromised or flash-manipulated feed pushes NAV +15% to drain the vault's USDC reserve at an inflated price. | `oracle_guard` requires a configurable quorum (e.g., 2/3) of independent SEP-40 feeds, normalizes mixed decimals (7, 8, 14 → 7), computes the median, and trips a latching circuit breaker whenever `(max - min) / median > max_deviation_bps` (default 200 bps). Permissionless `evaluate_and_trip()` lets any observer latch the breaker immediately. |
-| **Stale Oracle Feeds** | Weekend or API outage leaves stale NAV prices on-chain while market value drops. | Feeds older than `max_age_sec` are excluded from quorum. If fresh feeds drop below `quorum`, `check_and_get_price()` rejects redemptions and `evaluate_and_trip()` latches the circuit breaker (`reason = 1`). |
-| **Issuer Clawback Bricking Vaults** | Regulated Stellar RWA issuers (`AUTH_CLAWBACK_ENABLED`) claw back tokens from the vault, causing `actual_balance < booked_balance` and permanently breaking naive DeFi share math or locking LP withdrawals. | Permissionless `reconcile_clawback()` detects `actual < booked`, writes down `booked` to `actual`, records the loss in `ClawbackReconciled`, and automatically quarantines new redemptions when loss exceeds `quarantine_bps` (default 5%). **Crucially, LPs can always call `withdraw_usdc()` pro-rata even while quarantined or paused** — exits are never bricked. |
-| **Salami-Slicing Clawbacks** | Multiple small clawbacks (e.g., 2% each) attempt to stay below a single-event 5% quarantine threshold. | `clearexit_vault` tracks cumulative `clawback_since_reset` against `peak_since_reset` until an admin explicitly calls `clear_quarantine()`. Cumulative losses crossing `quarantine_bps` still trigger automatic quarantine. |
-| **ERC-4626-Style Donation Inflation** | An attacker donates tokens directly to the vault to inflate share price and steal from the first or subsequent LPs. | Accounting uses explicit internal `booked_usdc` / `booked_rwa` ledgers rather than raw `token.balance()`, plus `MIN_DEPOSIT_USDC` bounds and pro-rata share math. Direct token donations cannot manipulate share pricing or drain existing LPs. |
-| **Sudden Governance Parameter Rug** | Compromised admin instantly raises fees to 5% or lowers liquidity floors to drain LPs. | Parameter updates (`fee_bps`, `quarantine_bps`, `min_liquidity_bps`) require a two-step timelock (`propose_params` → wait `timelock_sec` → `execute_params`), bounded by hard on-chain caps (`MAX_FEE_BPS = 500`, `MAX_QUARANTINE_BPS = 5000`, `MAX_MIN_LIQUIDITY_BPS = 5000`). Admin transfer is two-step (`propose_admin` → `accept_admin`). |
-| **Liquidity Drain / Bank Run** | A single large redemption drains 100% of USDC, leaving no buffer. | `min_liquidity_bps` (default 1000 bps / 10%) enforces a hard post-redemption USDC reserve floor on `redeem` and `redeem_muxed`, while LP `withdraw_usdc` remains unrestricted pro-rata. |
+| Threat | Defense |
+|:--|:--|
+| One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on |
+| A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
+| The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
+| Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |
+| The issuer claws tokens back | `reconcile_clawback` books the loss, split between the pool and the claims; anyone can call it, and every state change does it first |
+| Clawbacks sliced to stay under the quarantine limit | losses add up until the admin clears the quarantine, measured against what the vault held |
+| The issuer freezes the vault, or refuses an LP | `withdraw_pro_rata` pays the cash and turns the tokens into a claim |
+| An LP leaves early to push a loss on the others | it takes its share of both assets, and its claim still shares later clawbacks |
+| Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
+| New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
+| Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
+| A hostile or stolen admin key | it can pause entries, and change fees within hard caps after a public delay of one day. It has no function that moves funds, blocks a withdrawal, changes the tokens or the oracle, or upgrades the code |
 
-## Governance: Demo Timelock Now, Institutional Shape Named
+## What the vault trusts
 
-The Testnet vault runs `timelock_sec = 60` on purpose: a judge can watch `propose_params` and `execute_params` complete in one sitting instead of waiting a day to verify the mechanism exists. The mechanism is the production one (two-step propose and execute, hard caps on every parameter, two-step admin transfer); only the delay is shortened for the demo. The production deployment changes two things, neither of which needs new contract code: the admin address becomes a native Stellar multisig account (threshold-weighted signers, which Soroban sees as one `Address`), and `timelock_sec` is initialized at 24-72 hours. A single-key admin with a 60-second timelock is a testnet convenience, and this document says so before a judge has to point it out.
+- **The USDC issuer.** Circle can freeze USDC like any issuer. If it froze the vault's USDC, nobody could be paid in cash until it was lifted. Claims do not help there.
+- **The issuer's say over its own token.** A clawback is a real loss for LPs. ClearExit makes it visible and fair; it does not undo it.
+- **The feeds' operators, up to the guard's limits.** A credit event that no feed reports yet lets holders exit at the old NAV, at the LPs' cost. The quarantine, the breaker and the 10% reserve limit that; they do not remove it.
+- **The admin to be prompt.** Clearing a quarantine and resetting the breaker need its signature. Meanwhile holders wait, LPs do not.
 
-## Live Security Posture (Run It)
+## Known limits
 
-Security posture is not a document claim here; it is measured against the live deployment, with zero dependencies and no wallet:
+- `initialize` is a separate transaction after the deployment, so someone could initialize a fresh contract first. The deployment script would stop at that step, and the auditor verifies the admin and the wiring of what is live.
+- In this deployment one key is the admin of everything and we operate the three tTBILL feeds. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
+- The code cannot be upgraded. A fix means a new vault, and LPs move by withdrawing.
+- The test token has an open allowlist and a faucet, so that anyone can try the page. Those two functions do not belong in a real token.
 
-```bash
-python3 tools/security_check.py   # 12 live controls: invariants, breaker, quarantine,
-                                  # fee cap, timelock, reserve floor, oracle quorum,
-                                  # clawback accounting, contract TTL headroom
-python3 tools/check.py            # full 80-check public auditor (transactions, events, SAC, Reflector)
-```
+## Supply chain
 
-Operations are watched by `node tools/keeper.mjs` (one pass, or `--loop` with `KEEPER_INTERVAL_MIN`): it reports feed age and contract TTL headroom for both deployments, refreshes the independent stack's feeds past 6 days, and extends its TTL under 20 days of headroom, logging every action. The official stack is monitored read-only; its keys stay with the deployer.
+CI builds the WASM on every push and proves that Testnet runs those exact bytes. It also scans for secrets and runs `cargo audit` and `npm audit`; the findings we accept, and why, are in
+[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the heartbeat needs none.
 
-CI runs three security gates on every push (`.github/workflows/security.yml`): gitleaks secret scanning, `cargo audit` over the Rust dependency graph, and `npm audit` over the web dashboard. Contract code has no admin backdoor beyond the two-step, timelocked governance documented above, and no upgrade mechanism: the deployed WASM is the final code for this deployment, which `tools/check.py` pins by hash on every run.
+## Report a vulnerability
 
-## Reporting a Vulnerability
-
-This repository is an open-source hackathon prototype deployed on Stellar Testnet. If you discover a security issue in the contracts or auditor, please open a GitHub Security Advisory or issue on `AndriyAmaro/clearexit`.
+Open a [GitHub security advisory](https://github.com/AndriyAmaro/clearexit/security/advisories/new).

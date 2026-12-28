@@ -67,10 +67,12 @@ function invoke<T>(account: Keypair, contract: string, method: string, ...args: 
   return send<T>(account, method, new Contract(contract).call(method, ...args));
 }
 
+type CreateContract = Parameters<typeof Operation.createCustomContract>[0];
+
 async function deploy(account: Keypair, wasmHash: string) {
   const operation = Operation.createCustomContract({
     address: Address.fromString(account.publicKey()),
-    wasmHash: Uint8Array.from(wasmHash.match(/../g)!, (byte) => parseInt(byte, 16)) as Buffer,
+    wasmHash: Uint8Array.from(wasmHash.match(/../g)!, (byte) => parseInt(byte, 16)) as CreateContract['wasmHash'],
   });
   return send<string>(account, 'deploy', operation);
 }
