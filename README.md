@@ -230,7 +230,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 96 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Four of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), nine for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
-**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 461 ways that compile and runs the tests against each. They notice 460. The one they miss changes nothing: it turns `>` into `>=` on a line that equal values never reach.
+**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 611 ways that compile and runs the tests against each. They notice 609. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
 The first run missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
 
 ### Ten bugs we found in ourselves

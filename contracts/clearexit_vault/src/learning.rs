@@ -142,7 +142,7 @@ fn a_desk_is_paid_by_earlier_fees_and_the_lps_get_the_full_price() {
     assert_eq!((quote.rwa_out, quote.oracle_price), (40 * ONE, PRICE_100));
     let wallet = h.usdc().balance(&desk);
     assert_eq!(
-        h.vault().settle_rwa(&desk, &(40 * ONE), &(4_000 * ONE)),
+        h.vault().settle_rwa(&desk, &(40 * ONE), &quote.usdc_in),
         quote.usdc_in
     );
     assert_eq!(h.usdc().balance(&desk), wallet - quote.usdc_in);
