@@ -13,13 +13,28 @@
 > **Demo Video (1:41, synthetic narration, burned-in captions):** [github.com/AndriyAmaro/clearexit/releases/tag/demo-video](https://github.com/AndriyAmaro/clearexit/releases/tag/demo-video)
 > **1-Command Live Testnet Auditor (0 dependencies, no wallet):** `python3 tools/check.py`
 
+**The scoreboard, as of the last audit run (re-run the auditor and it re-measures all of it live):**
+
+| What a judge checks first | Where ClearExit stands |
+|---|---|
+| Public auditor against the live chain | **80/80 PASS** (`python3 tools/check.py`, zero dependencies) |
+| Contracts live on Stellar Testnet | 7 contracts, 4 full scenarios executed, every hash in this README |
+| Vault invariants right now | `5/5 HOLD`, solvency and clawback books balanced |
+| Oracle right now | SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh; a second guard medians the **live Reflector feed** |
+| The clawback test | Issuer clawed back 20%; LP still exited 4,168.085 tUSDC **while quarantined** |
+| Settlement for custodians | CAP-84 muxed redemption proven, `muxed_id=42001` in the event |
+| Production asset proof | Second stack settles through the **real native XLM SAC** (5,000 XLM in, 1,039.89375 XLM out) |
+| Longevity | Contract TTL extended to the protocol maximum (~31 days), printed by the auditor |
+| Tests | 48 Rust tests, 3 randomized invariant suites, CI 3/3 green |
+| Watching instead of reading | 1:41 demo video, real screens, burned-in captions |
+
 ---
 
 ## Verify in 10 Minutes (Start Here)
 
 No wallet, no keys, no local build. Three steps, in order:
 
-1. **Open the [live dashboard](https://andriyamaro.github.io/clearexit/)** and click **Run Live Audit**. It queries Soroban Testnet RPC and Horizon from your browser and replays the proof transactions below. Expected: every check green, vault invariants `5/5 HOLD`, SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
+1. **Open the [live dashboard](https://andriyamaro.github.io/clearexit/)**: the browser auditor runs by itself on open. It queries Soroban Testnet RPC and Horizon from your browser and replays the proof transactions below. Expected: every check green, vault invariants `5/5 HOLD`, SEP-40 median `$1.0425`, spread `0 bps`, `3/3` fresh feeds.
 2. **Run the public auditor locally:** `python3 tools/check.py` (Python standard library only). Expected tail: `80/80 checks passed` and `RESULT: PASS`. It re-reads all 7 deployed contracts, re-verifies 30+ recorded proof transactions on Horizon, and calls live `check_invariants()` and `get_safe_price()`.
 3. **Spot-check one proof yourself:** the CAP-84 muxed redemption [tx `0fb540fe…95a2d`](https://stellar.expert/explorer/testnet/tx/0fb540fec2b02bdccc9aa774ffa617ffcbf3dcf2ada0e46a428318102eb95a2d) settled 3,000 `tTBILL` to 3,119.68125 `tUSDC` and its `Redeemed` event carries `muxed_id=42001`. Then the quarantined LP exit [tx `ccf24254…6f5c6`](https://stellar.expert/explorer/testnet/tx/ccf242546426e32eee9f8eea9e3bc648eb4271c652eba46ad2683a7f9e66f5c6): an LP withdrew 4,168.085 `tUSDC` while the vault was quarantined after a 20% issuer clawback.
 
