@@ -23,6 +23,10 @@ Tokenized U.S. Treasuries and money-market funds (over $15B on-chain as of late 
 3. **Protocol 30 CAP-84 muxed settlement.** Custodians and exchanges call `redeem_muxed` with a `MuxedAddress`: net tUSDC lands on the single pooled G-account, and the `Redeemed` event carries `muxed_id: Option<u64>` so the back office reconciles sub-accounts automatically, with no per-client gas accounts.
 4. **Non-brickable clawback reconciliation.** Anyone can call `reconcile_clawback()`: it measures booked versus actual RWA, books the shortfall, and auto-quarantines the vault when cumulative losses pass the threshold. Quarantine stops new redemptions, never LP exits: withdrawals stay pro-rata and unstoppable while quarantined. That invariant is fuzz-tested and proven on-chain below.
 
+## Three tracks of the 2026 mixtape, connected
+
+Full Orbit is about building with what Stellar shipped in 2026. ClearExit connects three tracks in one system: real-world assets at scale (the redemption and clawback-survival layer regulated RWAs need to work as collateral), better data (a SEP-40 oracle guard with mixed-decimal normalization and a latching breaker, behind the interface the 2026 providers publish to), and the Bell protocol upgrade (Protocol 30 contracts settling custodian exits through CAP-84 muxed accounts). The SDF's own stated 2027 agenda is putting assets to work as collateral, in repo, and in payments; collateral only works if it can exit at a trustworthy price on a Saturday.
+
 ## Verify in 10 minutes
 
 Claims you cannot confirm count as not made, so every claim here has a public proof:

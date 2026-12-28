@@ -47,6 +47,18 @@ Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBA
 
 ---
 
+## Three Tracks of the 2026 Mixtape, Connected
+
+Full Orbit asks builders to take what shipped on Stellar in 2026 and build with it, ideally connecting tracks. ClearExit is one system built from three of them:
+
+| 2026 track (per the SDF year in review) | What ClearExit builds on it |
+|---|---|
+| **Real-world assets, at scale** (RWAs on Stellar grew from roughly $785M to over $5B; new tokenized funds kept launching) | The redemption and clawback layer those regulated assets need before institutions can use them as working collateral: instant exit, issuer-clawback survival, omnibus settlement |
+| **Better data** (RedStone, Pyth, and Chainlink joined Reflector as price sources) | A SEP-40 oracle guard that consumes price feeds through one auditable interface, normalizes mixed decimals on-chain, and latches a circuit breaker; production points the same interface at independent providers |
+| **Six protocol upgrades, through Bell (Protocol 30)** | Soroban contracts on the Protocol 30 SDK (`wasm32v1-none`), settling custodian redemptions through Protocol 30 CAP-84 muxed accounts with the sub-account tag in the event |
+
+Issuance was 2026's story; the SDF's stated 2027 story is putting those assets to work as collateral, in repo, and in payments. Collateral only works if it can exit at a trustworthy price on a Saturday. That exit is ClearExit.
+
 ## Pain → Mechanism → Proof
 
 | Real pain (who feels it, when) | ClearExit mechanism | Live proof |
@@ -163,32 +175,28 @@ All 7 contracts are live on Stellar Testnet (`Test SDF Network ; September 2015`
 
 ---
 
-## Quick Start (1-Command Verification)
+## How to Run (Clone and Run It)
 
-### 1. Audit Live Stellar Testnet (Zero Dependencies, No Wallet)
-```bash
-python3 tools/check.py
-```
-Verifies all 7 deployed contracts, 32+ on-chain proof transactions via Horizon, live `check_invariants()`, live `get_safe_price()`, and vault solvency (**78/78 checks**).
+No environment variables, no secrets, no wallet. Everything below runs from a fresh clone:
 
-### 2. Run Rust Unit & Randomized Invariant Tests
 ```bash
-cargo test
+git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
+
+python3 tools/check.py        # 1. audit the LIVE Testnet deployment (78 checks, stdlib only)
+cargo test                    # 2. 48 Rust tests incl. 3 randomized invariant suites
 cargo clippy --all-targets -- -D warnings
 cargo build --target wasm32v1-none --release
+cd web && npm ci && npm run dev   # 3. live dashboard locally (or just open the hosted one)
 ```
 
-### 3. Run the Live Zero-Wallet Web Dashboard Locally
-```bash
-cd web && npm ci && npm run dev
-```
+What each step proves: step 1 re-reads all 7 deployed contracts, re-verifies 32+ on-chain proof transactions via Horizon, and calls live `check_invariants()` and `get_safe_price()`; step 2 reproduces every claim made about clawback, oracle, and solvency behavior offline; step 3 talks to Soroban RPC and Horizon directly from your browser, no server of ours in between.
 
 ---
 
 ## Honest Scope & Disclosure
 
 - **Testnet Regulated Token Simulation:** `tTBILL` and `tUSDC` are custom SEP-41 contracts deployed on Stellar Testnet to exercise real allowlist enforcement and issuer `clawback()` behavior deterministically. In production, `clearexit_vault` plugs directly into real Stellar Asset Contracts (SACs) for regulated RWAs and USDC.
-- **CAP-84 `redeem_muxed` Design:** Because SEP-41 `transfer()` does not invoke a receiver callback on Soroban, custodians invoke `clearexit_vault::redeem_muxed(holder, rwa_in, min_usdc_out, to: MuxedAddress)` directly. The vault settles net `tUSDC` to the underlying G-account and emits `muxed_id: Option<u64>` in the `Redeemed` event.
+- **CAP-84 `redeem_muxed` Design:** Because SEP-41 `transfer()` does not invoke a receiver callback on Soroban, custodians invoke `clearexit_vault::redeem_muxed(from, to: MuxedAddress, rwa_amount, min_usdc_out)` directly. The vault settles net `tUSDC` to the underlying G-account and emits `muxed_id: Option<u64>` in the `Redeemed` event.
 - **Oracle Freshness Window:** Unit tests enforce `max_age_sec = 3600` (1 hour). The Testnet deployment uses `max_age_sec = 604800` (7 days) so judges auditing days after submission see live `3/3` fresh feeds without requiring a background cron keeper.
 - **Oracle Independence (Testnet):** the three feeds are three instances of the same feed WASM operated by us, built to prove mixed-decimal (7/8/14) normalization, quorum, and breaker mechanics deterministically. They are not independent price sources. In production the guard takes its feeds from independent SEP-40 providers (for example Reflector-network feeds) with the same interface; the normalization, median, and breaker logic are unchanged.
 - **Contract TTL:** Soroban state is archival, so TTL was extended on 2026-12-28 to the protocol maximum horizon: all 7 contract instances and code entries now show `live_until` at ledger 7,023,407-7,023,413 (535,000 ledgers, roughly 31 days past the extension), and the two persistent LP share entries sit at 7,023,428-7,023,429. Extension on Testnet is permissionless for the payer; the extension transactions were paid by a fresh funded account (`2e7acfba…`, `a64b1360…`, `19b73ce9…` and siblings) and `tools/check.py` prints the current `live_until` for every contract on each run. Refreshing the three feed timestamps before the submission deadline is required maintenance so the 7-day freshness window covers the judging period; it is on the pre-submission checklist.
