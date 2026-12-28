@@ -42,6 +42,18 @@ Worse, on **Stellar**, regulated RWA issuers legally require native `AUTH_CLAWBA
 
 ---
 
+## Pain → Mechanism → Proof
+
+| Real pain (who feels it, when) | ClearExit mechanism | Live proof |
+|---|---|---|
+| Weekend margin call: collateral is tokenized Treasuries, the fund settles T+1 weekdays (custodian, Saturday night) | LP-funded USDC pool redeems instantly, 24/7, above a reserve floor | Redeem tx `25dc15bc…f7ddab`: 5,000 tTBILL → 5,199.46875 tUSDC, any day |
+| Price cannot be trusted at settlement (risk desk, every redemption) | 3-feed SEP-40 median (7/8/14 decimals normalized on-chain), quorum, staleness, latching breaker at 200 bps spread | Attack txs `9317c29f…` → trip `20420464…` (1500 bps, redemption rejected) → reset `4e84031a…` |
+| Omnibus settlement: one pooled account, thousands of clients (exchange back office) | CAP-84 `redeem_muxed`: net USDC to the G-account, `muxed_id` in the `Redeemed` event | Tx `0fb540fe…95a2d`: `muxed_id=42001`, 3,119.68125 tUSDC |
+| Issuer claws back tokens and the vault bricks, trapping LPs (every Stellar RWA holder, by law of the asset flags) | Permissionless `reconcile_clawback()`, auto-quarantine, pro-rata LP withdrawals that never close | Clawback `f774f6e8…` → reconcile `adc3006b…` → LP exit while quarantined `ccf24254…` (4,168.085 tUSDC) → clear `f15f2fce…` |
+| "Show me, do not tell me" (judge, auditor, compliance) | Zero-dependency public auditor rebuilds every claim from RPC and Horizon | `python3 tools/check.py` → 74/74 PASS, run it now |
+
+Against the alternatives a judge will compare: a naive vault bricks on the first clawback; an oracle-only integration prices the exit but provides no liquidity and no clawback accounting; a centralized weekend desk is a promise, not a contract. ClearExit is the three missing layers in one system, each with an on-chain receipt.
+
 ## Judge Verification Checklist
 
 Every claim below is verifiable on live Stellar Testnet right now — via the [Live Web Demo](https://andriyamaro.github.io/clearexit/), `python3 tools/check.py`, or the links below:

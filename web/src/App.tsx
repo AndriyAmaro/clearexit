@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -18,8 +18,13 @@ import {
   type LiveTelemetry,
 } from './lib/stellar';
 import { RedemptionSimulator } from './components/RedemptionSimulator';
-import { ProofExplorer } from './components/ProofExplorer';
-import { LiveAuditor } from './components/LiveAuditor';
+
+const ProofExplorer = lazy(() =>
+  import('./components/ProofExplorer').then((m) => ({ default: m.ProofExplorer })),
+);
+const LiveAuditor = lazy(() =>
+  import('./components/LiveAuditor').then((m) => ({ default: m.LiveAuditor })),
+);
 
 const GITHUB_URL = 'https://github.com/AndriyAmaro/clearexit';
 
@@ -43,6 +48,8 @@ export function App() {
 
   useEffect(() => {
     void loadTelemetry();
+    const id = setInterval(() => void loadTelemetry(), 45_000);
+    return () => clearInterval(id);
   }, [loadTelemetry]);
 
   const vaultId = DEPLOYMENT.contracts.clearexit_vault.contract_id;
@@ -307,9 +314,13 @@ export function App() {
 
         <RedemptionSimulator vaultState={telemetry?.vaultState ?? null} />
 
-        <ProofExplorer />
+        <Suspense fallback={null}>
+          <ProofExplorer />
+        </Suspense>
 
-        <LiveAuditor />
+        <Suspense fallback={null}>
+          <LiveAuditor />
+        </Suspense>
 
         <footer className="footer">
           <div>
