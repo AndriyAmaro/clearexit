@@ -979,8 +979,8 @@ impl ClearExitVaultContract {
     }
 
     /// 24/7 RWA instant redemption into USDC, with CAP-84 Protocol 30 MuxedAddress payout support.
-    /// Accepts both regular addresses (G.../C...) and multiplexed addresses (M.../W...), emitting
-    /// the muxed_id in the Redeemed event for automated off-chain institutional reconciliation.
+    /// Accepts both regular addresses (G.../C...) and multiplexed addresses (M.../W...), and
+    /// the client number is in the USDC transfer itself as well as in the Redeemed event.
     pub fn redeem_muxed(
         env: Env,
         from: Address,
@@ -1001,13 +1001,12 @@ impl ClearExitVaultContract {
             return Err(VaultError::UnexpectedTransferDelta);
         }
 
-        let recipient = to.address();
-        token::Client::new(&env, &Self::get_usdc_token(&env)?)
-            .transfer(&vault, &recipient, &net_usdc);
+        // The token gets the muxed address too, so its own transfer event carries the client number.
+        token::Client::new(&env, &Self::get_usdc_token(&env)?).transfer(&vault, &to, &net_usdc);
 
         Redeemed {
             from,
-            to: recipient,
+            to: to.address(),
             muxed_id: to.id(),
             rwa_in: rwa_amount,
             usdc_out: net_usdc,
@@ -1031,7 +1030,7 @@ impl ClearExitVaultContract {
         Self::redeem_muxed(env, from, to, rwa_amount, min_usdc_out)
     }
 
-    /// Allowlisted issuer / market maker settles accumulated RWA back into USDC liquidity at
+    /// Anyone the issuer lets hold the RWA buys it from the vault for USDC at
     /// the oracle median price, replenishing the vault's liquid USDC buffer. The settler must
     /// hold `max_usdc_in`; whatever the price does not need comes back in the same call.
     pub fn settle_rwa(

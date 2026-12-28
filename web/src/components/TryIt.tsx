@@ -6,7 +6,7 @@ import { EXPLORER_URL, formatUnits, simulatePreviewRedeem, type RedeemPreview } 
 const JOURNEYS = {
   holder: {
     tab: 'I hold a tokenized Treasury',
-    pitch: 'Redeem tTBILL for tUSDC right now, whatever the day. You get approved, receive tTBILL and redeem it to a client sub-account.',
+    pitch: 'Redeem tTBILL for tUSDC right now, whatever the day. You get approved, receive tTBILL and redeem it into a custodian’s shared account, where the payment names you by number.',
     button: (n: number) => `Redeem ${n} tTBILL for real`,
   },
   lp: {

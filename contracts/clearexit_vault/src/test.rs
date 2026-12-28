@@ -6,7 +6,7 @@ extern crate std;
 use clearexit_oracle_guard::{Asset as GuardAsset, OracleGuardContract, OracleGuardContractClient};
 use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContract, PriceFeedContractClient};
 use soroban_sdk::{
-    testutils::{Address as _, IssuerFlags, Ledger, MuxedAddress as _},
+    testutils::{Address as _, Events as _, IssuerFlags, Ledger, MuxedAddress as _},
     token::{StellarAssetClient, TokenClient},
     Address, Env, MuxedAddress, Symbol, Vec,
 };
@@ -303,6 +303,20 @@ fn test_vault_protocol30_redeem_muxed_with_and_without_id() {
     let out1 = h
         .vault()
         .redeem_muxed(&holder, &muxed_to, &(10 * ONE), &(990 * ONE));
+    // The dollar token's own transfer names the client, not only the vault's event.
+    let paid = std::format!(
+        "{:?}",
+        env.events()
+            .all()
+            .filter_by_contract(&h.usdc_addr)
+            .events()
+            .last()
+            .unwrap()
+    );
+    assert!(
+        paid.contains("to_muxed_id") && paid.contains("42001"),
+        "{paid}"
+    );
     assert_eq!(out1, 997 * ONE);
     assert_eq!(h.usdc().balance(&treasury), 997 * ONE);
 

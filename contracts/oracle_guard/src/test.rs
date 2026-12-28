@@ -352,6 +352,22 @@ fn all_feeds_and_the_admin_together_move_the_price_one_step_a_day() {
 }
 
 #[test]
+fn two_steps_are_the_most_that_fits_in_24_hours_of_use() {
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    h.later(DAY - 1, 1_011_010_000); // the first step, a second before the anchor may roll
+    h.guard().check_and_get_price();
+    h.later(1, 1_011_010_000);
+    h.guard().check_and_get_price(); // the anchor rolls
+    h.later(1, 1_021_120_100); // the second step, 1% of the new anchor
+    h.guard().check_and_get_price();
+    for wait in [1, DAY - 3] {
+        h.later(wait, 1_021_120_101); // one unit more waits for the next day
+        assert!(h.guard().try_check_and_get_price().is_err());
+    }
+}
+
+#[test]
 fn a_real_move_during_a_quiet_week_is_accepted_once_enough_days_pass() {
     let env = Env::default();
     let h = Harness::setup(&env);

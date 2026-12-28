@@ -163,7 +163,8 @@ impl OracleGuardContract {
 
     /// The median may leave the anchor by at most max_daily_move_bps for each day since the anchor
     /// was taken. No role can lift this, so the admin and every feed operator together still
-    /// cannot reprice the vault at will: they get one day's move a day, in public, while LPs leave.
+    /// cannot reprice the vault at will. A step just before the anchor rolls and one just after it
+    /// make two steps the most that fits in 24 hours of use; days without use add up.
     fn check_daily_move(env: &Env, median: i128) -> Result<(), OracleError> {
         let store = env.storage().instance();
         let Some(anchor) = store.get::<_, PriceData>(&DataKey::Anchor) else {

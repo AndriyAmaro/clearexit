@@ -24,6 +24,7 @@ const ONE = 10_000_000n;
 const VAULT = DEPLOYMENT.contracts.clearexit_vault.contract_id;
 const TBILL = DEPLOYMENT.contracts.tTBILL.contract_id;
 const TUSDC = DEPLOYMENT.contracts.tUSDC.contract_id;
+const CUSTODIAN = DEPLOYMENT.accounts['clearexit-custodian'];
 const TEST_ISSUER = DEPLOYMENT.contracts.test_issuer.contract_id;
 // Bids above the base fee so a busy Testnet does not stall the run. Friendbot money.
 const MAX_FEE = String(Number(BASE_FEE) * 10_000);
@@ -47,12 +48,12 @@ const i128 = (v: bigint) => nativeToScVal(v, { type: 'i128' });
 const money = (v: bigint) => formatUnits(v, 7, 2);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function muxedAddress(account: Keypair, id: number): xdr.ScVal {
+function muxedAddress(account: string, id: number): xdr.ScVal {
   return xdr.ScVal.scvAddress(
     xdr.ScAddress.scAddressTypeMuxedAccount(
       new xdr.MuxedEd25519Account({
         id: xdr.Uint64.fromString(String(id)),
-        ed25519: account.rawPublicKey(),
+        ed25519: Keypair.fromPublicKey(account).rawPublicKey(),
       }),
     ),
   );
@@ -121,7 +122,7 @@ async function send<T>(account: Keypair, method: string, ...operations: xdr.Oper
   throw new Error(`${method} was sent but is not confirmed yet: ${sent.hash}`);
 }
 
-/** The holder: get approved, receive tTBILL, redeem it, then let a desk refill the vault. */
+/** A custodian's client: get approved, receive tTBILL, redeem it into the custodian's account, then a desk refills the vault. */
 export async function redeemJourney(units: number, muxedId: number, on: Progress): Promise<bigint> {
   const amount = BigInt(units) * ONE;
 
@@ -131,7 +132,7 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   on.done({ title: 'Throwaway account funded by Friendbot', detail: account.publicKey() });
 
   on.start(`Getting approved by the issuer and receiving ${units} tTBILL`);
-  const grant = await faucet(account, [TBILL, amount], [TUSDC, 0n]);
+  const grant = await faucet(account, [TBILL, amount]);
   on.done({
     title: `Approved by the issuer, holding ${units} tTBILL`,
     detail: 'a classic Stellar asset; the faucet stands in for the issuer KYC',
@@ -159,12 +160,12 @@ export async function redeemJourney(units: number, muxedId: number, on: Progress
   on.start(`Redeeming ${units} tTBILL for tUSDC`);
   const minimum = (quote.net_usdc * 995n) / 1000n;
   const redeemed = await invoke<bigint>(
-    account, VAULT, 'redeem_muxed', me, muxedAddress(account, muxedId), i128(amount), i128(minimum),
+    account, VAULT, 'redeem_muxed', me, muxedAddress(CUSTODIAN, muxedId), i128(amount), i128(minimum),
   );
-  const client = new MuxedAccount(new Account(account.publicKey(), '0'), String(muxedId)).accountId();
+  const client = new MuxedAccount(new Account(CUSTODIAN, '0'), String(muxedId)).accountId();
   on.done({
     title: `Paid ${money(redeemed.value)} tUSDC in ${redeemed.seconds.toFixed(1)} seconds`,
-    detail: `to client ${muxedId} of the omnibus account, ${client.slice(0, 8)}…${client.slice(-6)}`,
+    detail: `to client ${muxedId} in a custodian's shared account, ${client.slice(0, 8)}…${client.slice(-6)}; the transfer carries the number`,
     hash: redeemed.hash,
     highlight: true,
   });
@@ -216,8 +217,9 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
 
 /**
  * The issuer: a real one. The visitor issues a classic Stellar asset with clawback on and gets a
- * vault for it, then takes 40% of the vault's tokens back and freezes the rest. The LP was never
- * approved and the issuer is even the vault's admin: nothing it can do stops the LP from being paid.
+ * vault for it, priced by the tTBILL feeds, then takes 40% of the vault's tokens back and freezes
+ * the rest. The LP was never approved, and the issuer is even the vault's admin: still, nothing it
+ * can do keeps the cash from the LP.
  */
 export async function issuerJourney(on: Progress): Promise<bigint> {
   const { clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
@@ -257,7 +259,7 @@ export async function issuerJourney(on: Progress): Promise<bigint> {
     hash: issued.hash,
   });
 
-  on.start('Deploying a vault for it');
+  on.start('Deploying a vault for it, priced by the tTBILL feeds');
   const vault = await deploy(
     lp, clearexit_vault.wasm_hash, issuerId, address(token), address(TUSDC), address(oracle_guard.contract_id),
     u32(25), u32(500), u32(1000), nativeToScVal(86_400n, { type: 'u64' }),
@@ -268,7 +270,7 @@ export async function issuerJourney(on: Progress): Promise<bigint> {
     invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE)),
     faucet(holder, [TUSDC, 0n]),
   ]);
-  on.done({ title: 'Your vault is live, funded by an LP with 1,000 tUSDC', detail: vault.value, hash: vault.hash });
+  on.done({ title: 'Your vault is live, funded by an LP with 1,000 tUSDC', detail: `${vault.value}, priced by the tTBILL feeds`, hash: vault.hash });
 
   on.start('A holder redeems 500 of your tokens');
   const redeemed = await invoke<bigint>(holder, vault.value, 'redeem', holderId, i128(500n * ONE), i128(0n));

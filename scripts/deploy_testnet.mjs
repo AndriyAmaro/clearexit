@@ -209,7 +209,7 @@ const deployVault = (name, rwa, guard) =>
     [addr(G.admin), addr(rwa), addr(C.tUSDC), addr(guard), u32(25), u32(500), u32(1000), u64(DAY)],
     { fee_bps: 25, quarantine_threshold_bps: 500, min_liquidity_bps: 1000, timelock_sec: DAY });
 const XLM_SAC = Asset.native().contractId(PASSPHRASE);
-await deployGuard('oracle_guard', 'tTBILL', FEEDS.map((f) => C[f]), 2, 100);
+await deployGuard('oracle_guard', 'tTBILL', FEEDS.map((f) => C[f]), 2, 50);
 await deployVault('clearexit_vault', C.tTBILL, C.oracle_guard);
 await deployGuard('live_guard', 'XLM', [REFLECTOR], 1, 2000);
 await deployVault('live_vault', XLM_SAC, C.live_guard);
@@ -242,8 +242,8 @@ const s2 = [];
 const paid = await run(s2, 's2_redeem', 'holder', V, 'redeem', redeemArgs(5_000n));
 s2.at(-1).note = `5,000 tTBILL redeemed for ${fmt(paid)} tUSDC`;
 const paidMuxed = await run(s2, 's2_redeem_muxed', 'holder', V, 'redeem_muxed',
-  [addr(G.holder), muxed(G.holder, MUXED_ID), i128(3_000n * ONE), i128(0)]);
-s2.at(-1).note = `3,000 tTBILL redeemed for ${fmt(paidMuxed)} tUSDC, muxed_id ${MUXED_ID}`;
+  [addr(G.holder), muxed(G.custodian, MUXED_ID), i128(3_000n * ONE), i128(0)]);
+s2.at(-1).note = `3,000 tTBILL redeemed for ${fmt(paidMuxed)} tUSDC, paid to client ${MUXED_ID} in the custodian's account`;
 
 console.log('== Scenario 3: one feed is manipulated');
 const s3 = [];
@@ -285,7 +285,7 @@ for (const feed of FEEDS) {
   await attest(s7, `s7_${feed}_up_5_percent`, feed, (NAV[feed] * 105n) / 100n, `${feed} published 5% up`);
 }
 const jumpError = await refusal(C.oracle_guard, 'get_safe_price', [], 10);
-await run(s7, 's7_evaluate_and_trip', 'demo', C.oracle_guard, 'evaluate_and_trip', [], 'the feeds agree with each other, and the guard still refuses: 5% in a day is over its limit of 1%');
+await run(s7, 's7_evaluate_and_trip', 'demo', C.oracle_guard, 'evaluate_and_trip', [], 'the feeds agree with each other, and the guard still refuses: 5% in a day is over its limit of 0.5%');
 const resetError = await refusal(C.oracle_guard, 'reset_circuit_breaker', [], 10);
 for (const feed of FEEDS) await attest(s7, `s7_${feed}_restored`, feed, NAV[feed], `${feed} restored`);
 await run(s7, 's7_reset_circuit_breaker', 'admin', C.oracle_guard, 'reset_circuit_breaker', [], 'the admin can reset only now');
@@ -323,10 +323,10 @@ const manifest = {
       transactions: s1,
     },
     scenario_2_instant_redemption_cap84_muxed: {
-      description: 'A holder redeems 5,000 tTBILL to its own account, then 3,000 tTBILL to a CAP-84 muxed address, so the custodian sees which client was paid.',
-      muxed_address: new MuxedAccount(new Account(G.holder, '0'), String(MUXED_ID)).accountId(),
+      description: 'A holder redeems 5,000 tTBILL to its own account, then 3,000 tTBILL to a CAP-84 muxed address: the custodian\'s shared account, client 42001. The USDC transfer itself carries the number.',
+      muxed_address: new MuxedAccount(new Account(G.custodian, '0'), String(MUXED_ID)).accountId(),
       muxed_id: MUXED_ID,
-      muxed_base_account: G.holder,
+      muxed_base_account: G.custodian,
       transactions: s2,
     },
     scenario_3_oracle_manipulation_circuit_breaker: {
@@ -357,7 +357,7 @@ const manifest = {
       transactions: s6,
     },
     scenario_7_every_feed_lies_together: {
-      description: 'All three operators publish the same price, 5% too high. They agree, so a median would accept it. The guard refuses: the price may move 1% a day, and not even the admin can lift that.',
+      description: 'All three operators publish the same price, 5% too high. They agree, so a median would accept it. The guard refuses: the price may move 0.5% a day, and not even the admin can lift that.',
       transactions: s7,
       refused_simulation: {
         submitted_on_chain: false,

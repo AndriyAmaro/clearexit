@@ -462,7 +462,7 @@ def audit_live_state(a):
         cfg = a.call(guard, "get_config")
         expect(cfg["feeds"] == [a.ids[f] for f in ("feed_a", "feed_b", "feed_c")], "other feeds")
         expect(cfg["quorum"] == 2 and not cfg["circuit_breaker_tripped"], "wrong quorum or tripped")
-        expect(cfg["max_deviation_bps"] == 200 and cfg["max_daily_move_bps"] == 100, "other price limits")
+        expect(cfg["max_deviation_bps"] == 200 and cfg["max_daily_move_bps"] == 50, "other price limits")
         return (f"quorum 2 of 3, max spread {cfg['max_deviation_bps']} bps, max age {cfg['max_age_sec']} s, "
                 f"max move {cfg['max_daily_move_bps']} bps a day")
 
@@ -525,6 +525,13 @@ def audit_scenarios(a):
         expect(e["usdc_out"] == gross - e["fee_usdc"], "payout is not price minus fee")
         return (f"{amount(e['rwa_in'])} {symbol} at {amount(e['oracle_price'])} = {amount(e['usdc_out'])} tUSDC"
                 + (f", muxed_id {muxed_id}" if muxed_id else ""))
+
+    def paid_client():
+        e = a.raw_event("s2_redeem_muxed", a.ids["tUSDC"], "transfer")
+        expect(e["topics"][1:3] == [vault, who["custodian"]], "paid someone else")
+        expect(e["data"]["to_muxed_id"] == 42001, "no client number in the transfer")
+        expect(e["data"]["amount"] == a.event("s2_redeem_muxed", vault, "redeemed")["usdc_out"], "another amount")
+        return f"{amount(e['data']['amount'])} tUSDC to client {e['data']['to_muxed_id']} of the custodian"
 
     def trip():
         e = a.event("s3_evaluate_and_trip", guard, "circuit_breaker_tripped")
@@ -610,6 +617,7 @@ def audit_scenarios(a):
     a.check("1. lp2 funds the vault", lambda: deposit("lp2"))
     a.check("2. holder redeems in one transaction", lambda: redeem("s2_redeem"))
     a.check("2. holder redeems to a CAP-84 muxed address", lambda: redeem("s2_redeem_muxed", 42001))
+    a.check("2. the dollar transfer itself names the custodian's client", paid_client)
     a.check("3. one manipulated feed trips the breaker", trip)
     a.check("3. breaker resets only once the feeds agree", reset)
     a.check("4. issuer clawback is booked and quarantines the vault", clawback)
