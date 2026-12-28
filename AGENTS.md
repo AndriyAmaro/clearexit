@@ -7,6 +7,7 @@ You are in the ClearExit repository (Stellar Hacks: Full Orbit submission). Ever
 ```bash
 python3 tools/check.py            # 80/80 live Testnet auditor (stdlib only, no keys)
 python3 tools/security_check.py   # 12/12 live security posture controls
+node tools/web_runtime_check.mjs  # dashboard read paths against live RPC (needs web/node_modules)
 ```
 
 Both auditors read the live deployment through Soroban RPC and Horizon. If either is not fully green, stop and report before changing anything.

@@ -56,6 +56,8 @@ jobs:
       - name: Type-check and build
         working-directory: web
         run: npm run build
+      - name: Dashboard runtime check (live Soroban simulations)
+        run: node tools/web_runtime_check.mjs
 
   testnet-audit:
     name: Live Stellar Testnet On-Chain Audit
