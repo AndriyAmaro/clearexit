@@ -19,7 +19,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 
 | Threat | Defense |
 |:--|:--|
-| One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on |
+| One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on. We replay [the USTRY attack of February 2026](README.md#the-sunday-somebody-moved-the-price) against the deployed bytes |
 | Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once, so the [watchman](tools/watch.mjs) uses it every day |
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
@@ -34,7 +34,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | The learned fee runs away | it stays between half and four times the base fee, and under 5%; holders sign a minimum |
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
-| A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the base fee (up to 5%), which restarts the learning,, the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
+| A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the base fee (up to 5%), which restarts the learning, the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
 | Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts

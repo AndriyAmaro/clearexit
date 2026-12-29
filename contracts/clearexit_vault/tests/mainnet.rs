@@ -12,6 +12,7 @@ use clearexit_oracle_guard::{Asset, OracleError, OracleGuardContractClient};
 use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContractClient};
 use clearexit_vault::{ClearExitVaultContractClient, VaultError};
 use soroban_sdk::{
+    contracttype,
     testutils::{
         Address as _, HostError, Ledger as _, LedgerInfo, SnapshotSource, SnapshotSourceInput,
     },
@@ -244,6 +245,81 @@ fn when_the_oracles_go_quiet_redemptions_stop_and_the_lp_still_leaves() {
         Err(Ok(VaultError::OracleUnavailable))
     );
     assert_eq!(p.vault.withdraw_usdc(&p.lp, &p.shares), 10_000 * ONE);
+}
+
+/// How Reflector keeps its latest prices: one list for each round, newest first.
+#[contracttype]
+struct Round {
+    mask: Bytes,
+    prices: Vec<i128>,
+}
+
+/// Writes a USTRY price over the latest round in Reflector's own storage. Its own code reads it.
+fn reflector_publishes(env: &Env, price: i128) {
+    let id = at(env, "reflector");
+    let reflector = PriceFeedContractClient::new(env, &id);
+    let ustry = FeedAsset::Stellar(at(env, "USTRY"));
+    let before = reflector.lastprice(&ustry).unwrap().price;
+    env.as_contract(&id, || {
+        let key = String::from_str(env, "cache");
+        let mut rounds: Vec<(u64, Round)> = env.storage().instance().get(&key).unwrap();
+        let (at, mut round) = rounds.get(0).unwrap();
+        let ours = round.prices.first_index_of(before).unwrap();
+        round.prices.set(ours, price);
+        rounds.set(0, (at, round));
+        env.storage().instance().set(&key, &rounds);
+    });
+    assert_eq!(reflector.lastprice(&ustry).unwrap().price, price);
+}
+
+/// Sunday, 22 February 2026, 00:10:21 UTC: somebody paid $5.35 for 0.05 USTRY on the Stellar DEX,
+/// a hundred times its price (operation 263454423513071617). Nobody else was trading, so that was
+/// the market, and Reflector reported it. Fourteen minutes later a lending pool that believed the
+/// number had lent about $10 million against USTRY. Same asset, same oracle, same number, here.
+#[test]
+fn the_trade_that_emptied_a_lending_pool_in_february_gets_nothing_here() {
+    // $106.737283 with 14 decimals. At this price 94 USTRY would buy every dollar in the vault.
+    const PUBLISHED: i128 = 10_673_728_301_028_137;
+    const { assert!(94 * PUBLISHED / 10_000_000 > 10_000 * ONE) };
+    // With a second operator the two disagree. Alone, as in that pool, the daily limit is left.
+    for (feeds, refusal) in [
+        (
+            &["redstone", "reflector"][..],
+            OracleError::OracleDeviationExceeded,
+        ),
+        (&["reflector"][..], OracleError::PriceMovedTooFast),
+    ] {
+        let env = mainnet();
+        let feeds: std::vec::Vec<Address> = feeds.iter().map(|name| at(&env, name)).collect();
+        let p = open_pool(&env, "USTRY", &feeds);
+        let who = Address::generate(&env);
+        p.rwa.mint(&who, &(1_000 * ONE));
+        p.usdc.mint(&who, &(1_000 * ONE));
+        p.vault.redeem(&who, &(100 * ONE), &0);
+        let honest = PriceFeedContractClient::new(&env, &at(&env, "reflector"))
+            .lastprice(&FeedAsset::Stellar(at(&env, "USTRY")))
+            .unwrap()
+            .price;
+
+        reflector_publishes(&env, PUBLISHED);
+        assert_eq!(p.guard.try_get_safe_price(), Err(Ok(refusal)));
+        assert_eq!(
+            p.vault.try_redeem(&who, &(94 * ONE), &0),
+            Err(Ok(VaultError::OracleUnavailable))
+        );
+
+        // The same trick downwards would buy the vault's USTRY for a cent on the dollar.
+        reflector_publishes(&env, honest / 100);
+        assert_eq!(
+            p.vault.try_settle_rwa(&who, &(100 * ONE), &(2 * ONE)),
+            Err(Ok(VaultError::OracleUnavailable))
+        );
+
+        // The market comes back, and so do redemptions. Nobody had to be asked.
+        reflector_publishes(&env, honest);
+        assert!(p.vault.redeem(&who, &(94 * ONE), &0) > 94 * ONE);
+        assert!(p.vault.check_invariants().all_hold);
+    }
 }
 
 #[test]
