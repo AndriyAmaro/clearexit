@@ -50,9 +50,23 @@ export function unseen(priced: [kind: string, id: string][], funds: Pick<Fund, '
   return [...new Set(tokens)].filter((id) => !tested.has(id) && !NOT_FUNDS.has(id));
 }
 
+/** What stands between a fund and a vault with real money in it. */
+export function missing(prices: number[], asksApproval: boolean | undefined): string[] {
+  const apart = prices.length > 1 && Math.max(...prices) > Math.min(...prices) * 1.02;
+  return [
+    prices.length === 0 && 'a price on the ledger: a SEP-40 feed, or a NAV the issuer signs (contracts/price_feed)',
+    prices.length === 1 && 'a second price, from somebody independent of the first',
+    apart && 'prices that agree: these are more than 2% apart, and the guard refuses them',
+    asksApproval && "the issuer's approval of one address, the vault's",
+    asksApproval === undefined && 'an answer from the issuer: does it have to approve who holds the token?',
+    'somebody to put USDC in it',
+    'an independent audit of this code',
+  ].filter((line) => typeof line === 'string');
+}
+
 const mainnet = new rpc.Server('https://mainnet.sorobanrpc.com');
 
-async function read<T>(contract: string, method: string, ...args: xdr.ScVal[]): Promise<T> {
+export async function read<T>(contract: string, method: string, ...args: xdr.ScVal[]): Promise<T> {
   const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: '100', networkPassphrase: Networks.PUBLIC })
     .addOperation(new Contract(contract).call(method, ...args))
     .setTimeout(30)

@@ -10,6 +10,7 @@ npm ci --prefix web && npm run build --prefix web
 node tools/heartbeat.mjs                        # the page's four journeys on Testnet, after npm ci; Node 22.18+
 node tools/liquidate.mjs                        # a Blend loan goes bad and is liquidated, about 40 minutes
 node tools/watch.mjs                            # reads the vaults, acts only if something needs it
+node tools/ready.mjs SAFO                       # what a token on mainnet would need to have an exit; reads only
 node tools/fork_mainnet.mjs                     # refreshes the mainnet copy that tests/mainnet.rs runs on
 ```
 

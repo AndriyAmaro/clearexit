@@ -19,6 +19,7 @@
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [Twenty funds](#twenty-funds-one-vault) &nbsp;|&nbsp;
 [Stellar's 2026](#stellars-2026-inside-this-repository) &nbsp;|&nbsp;
+[Use it](#take-it-it-is-yours) &nbsp;|&nbsp;
 [Hard questions](#hard-questions) &nbsp;|&nbsp;
 [Contract IDs](#on-the-ledger) &nbsp;|&nbsp;
 [When something breaks](#when-something-breaks) &nbsp;|&nbsp;
@@ -106,6 +107,34 @@ And this is how the year shows up in the code. The funds are the real ones, on [
 | September: State Street and Galaxy bring SWEEP | it exits too, with every holder registered and the NAV its contract keeps |
 | October: Janus Henderson and Centrifuge launch JQQQ, on Stellar only | it exits too, with 18 decimals and an allowlist. No oracle prices it on the ledger yet, so the test takes $1 |
 | November: Protocol 30 reaches mainnet | the contracts are built for it, and pay into muxed addresses (CAP-84) |
+
+## Take it, it is yours
+
+This is not a company and there is nothing to sign up for. It is MIT-licensed code that Stellar, an issuer or anybody else can use whole or in parts, and no fee in it comes to us. Start with one question, for any token on mainnet:
+
+```
+$ node tools/ready.mjs SAFO
+SAFO, Spiko Amundi Overnight Swap Fund
+  CDGSC6BA4TCAOVSFQCUEHDMOIIHYYVNYBT6YEARS4MX3ITAHUINVGQHX, 5 decimals
+  RedStone  no price
+  Reflector no price
+  XOXNO     $1.033611, 6.0 hours old
+
+The vault's code takes it: it went through every step, on a copy of mainnet's ledger.
+Before a vault with real money, it still needs:
+  - a second price, from somebody independent of the first
+  - the issuer's approval of one address, the vault's
+  - somebody to put USDC in it
+  - an independent audit of this code
+```
+
+| If you | Take | And you get |
+|:--|:--|:--|
+| issue a fund | [the vault](contracts/clearexit_vault/src/lib.rs), one per fund | a weekend exit that keeps your approval, your freeze and your clawback working |
+| run a lending market | [the liquidator](contracts/liquidator/src/lib.rs) and [the guard](contracts/oracle_guard/src/lib.rs) | liquidators who need cash and not the issuer's approval, and a price that one bad trade cannot move |
+| build a wallet or a custodian | [forty lines](examples/redeem.mjs) | a "cash out now" button, paid down to the client's number |
+| publish prices | [the feed](contracts/price_feed/src/lib.rs) | a NAV that earns its yield over the weekend and says when it expires |
+| write any contract for regulated tokens | [the mainnet copy](contracts/clearexit_vault/tests/mainnet.rs) | twenty real funds in `cargo test`, with their approvals, freezes and clawbacks |
 
 ## Check it in 5 minutes
 
@@ -424,6 +453,7 @@ There are no environment variables to set and no key to provide. The rest, with 
 python3 tools/check.py                          # audit the live deployment, about a minute
 node tools/heartbeat.mjs                        # the four journeys from a terminal, about 3 minutes
 node tools/watch.mjs                            # what the watchman sees right now
+node tools/ready.mjs USTRY                      # what any token on mainnet would need to have an exit
 node tools/liquidate.mjs                        # a loan goes bad and is liquidated, about 40 minutes
 ```
 
