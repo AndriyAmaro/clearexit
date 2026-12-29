@@ -1,5 +1,7 @@
 <div align="center">
 
+<a href="https://andriyamaro.github.io/clearexit/"><img src="web/public/banner.png" width="100%" alt="ClearExit: cash out a tokenized Treasury on a Sunday, and if the issuer freezes or claws back the token, whoever funded the exit can still leave. Beside it, drawn to scale: a large square for the $1.5 billion of BENJI, USDY and USTRY issued on Stellar, and a dot for the $270 thousand of USDC orders waiting to buy them, 29 December 2026."></a>
+
 # ClearExit
 
 ### Cash out a tokenized Treasury on a Sunday, on Stellar
@@ -25,14 +27,12 @@ guarded oracle price; a fee that nobody sets pays whoever brings the cash back; 
 the loss is booked in the open and **every liquidity provider can still leave with its share of what remains**, even one the issuer never approved.
 
 <table>
-  <tr><td align="right"><b>$270K&nbsp;/&nbsp;$1.5B</b></td><td>USDC bids on Stellar's own exchange, against the BENJI, USDY and USTRY issued on it: <a href="#the-problem">the exit this project is about</a>. The page reads both numbers from mainnet live</td></tr>
+  <tr><td align="right"><b>$3,415</b></td><td>is what $100,000 of Ondo's USDY would have brought on Stellar's own exchange on 29 December 2026. For BENJI there was no buyer at all. <a href="#the-problem">The page asks mainnet again</a> each time you open it</td></tr>
   <tr><td align="right"><b>~5&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
-  <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
-  <tr><td align="right"><b>4</b></td><td>roles you can play: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
+  <tr><td align="right"><b>4&nbsp;roles</b></td><td>to play with real Testnet transactions and no wallet: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then. A fixed 1% refuses none; this one costs holders 0.68% on average</td></tr>
-  <tr><td align="right"><b>USTRY, BENJI</b></td><td>and Circle's USDC, priced by RedStone and Reflector: the deployed bytes also run on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a>, with the assets and oracles a real vault would use</td></tr>
   <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
-  <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, with the same asset and oracle, it gets nothing</td></tr>
+  <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a> with the same asset and oracle, it gets nothing</td></tr>
   <tr><td align="right"><b>98&nbsp;/&nbsp;98</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
   <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> can book a clawback and trip a breaker by itself, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> plays all four roles for real and pays the storage rent. Both are on GitHub's schedule, and the page says which of their runs were started by hand</td></tr>
 </table>
@@ -72,13 +72,26 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 [processes them only in business hours on business days](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). Redeeming Ondo's USDY on Stellar is
 [manual, reviewed one by one, with a $5,000 minimum](https://docs.ondo.finance/general-access-products/usdy/minting-and-redeeming.md). A margin call on a Saturday does not wait.
 
-**The gap, measured.** On 29 December 2026, Stellar mainnet had about $1.5 billion of BENJI, USDY and USTRY issued, and $270,328 in USDC orders to buy them on its own exchange: $267,503 for USTRY, $2,825 for USDY, none for BENJI. That counts order books, not pools inside contracts or private desks. The [page](https://andriyamaro.github.io/clearexit/) asks the network again each time it opens ([code](web/src/lib/depth.ts)).
+**The gap, measured.** On 29 December 2026, Stellar mainnet had about $1.5 billion of BENJI, USDY and USTRY issued, and $270,748 in USDC orders to buy them on its own exchange. The page asks the network again each time it opens, and shows what a sale of any size would bring ([code](web/src/lib/depth.ts)):
+
+<p align="center"><img src="docs/exit.png" width="860" alt="The exit card of the page on 29 December 2026: $270,748 stand ready to buy $1.5B of tokenized Treasuries. $100,000 of BENJI sells for nothing, there is no buyer; of USDY for $3,415, 96% less; of USTRY for $99,937."></p>
+
+A small sale of USTRY needs no help from us: the exchange pays it well. Past $267,000 of USTRY, past a few thousand dollars of USDY, and for any BENJI at all, the orders run out. This counts order books, not pools inside contracts or private desks.
 
 **The liquidity provider.** Someone has to hold cash against those tokens on a Sunday, and on Stellar the tokens answer to their issuer: it can freeze an account, refuse one, or claw a balance back. The
 [Blend v3 proposal](https://github.com/zenith-protocols/blend-v3-proposal) says what that does to a pool today: v2 has no accounting for a clawback, so the last to withdraw absorb the loss. Money that can be trapped does not come.
 
 **Why now.** The Stellar Development Foundation reports real-world assets on the network going [from $869M to more than $6B during 2026](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review), and
 wants them used as collateral and in payments next. Instant exits for tokenized Treasuries already exist on Ethereum: RedStone Settle [does it for Midas](https://www.redstone.finance/blog/redstone-settle-powers-instant-redemptions-for-midass-mtbill/), and RedStone [calls Soroban a future step](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/).
+
+**What a holder can choose today,** and what we add:
+
+| | On a Sunday | Price | When the issuer claws tokens back |
+|:--|:--|:--|:--|
+| The issuer's own redemption | BENJI waits for business hours, USDY for a manual review | the fund's NAV | does not apply |
+| Stellar's exchange | open | what the orders pay: $3,415 for $100,000 of USDY | the buyer bears it |
+| A pool that does not account for clawbacks | open | the pool's | the last to leave absorb it |
+| **ClearExit** (Testnet) | about 5 seconds, while it has cash | guarded NAV, less 0.125% to 1% | booked at once, shared by all, and everyone can still leave |
 
 **Who uses it.** Custodians and desks redeeming for clients; liquidity providers who earn half of every fee; desks that earn the other half for bringing cash back; issuers who want weekend liquidity without giving up their compliance controls.
 

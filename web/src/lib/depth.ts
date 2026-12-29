@@ -10,6 +10,12 @@ const FUNDS = [
   { code: 'USTRY', company: 'Etherfuse', issuer: 'GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC' },
 ];
 
+export interface Bid {
+  price: number;
+  /** Dollars this order still wants to spend. */
+  usdc: number;
+}
+
 export interface ExitDepth {
   code: string;
   company: string;
@@ -17,6 +23,21 @@ export interface ExitDepth {
   /** Dollars. The best bid prices the issue; without a bid, $1 a token. */
   value: number;
   bids: number;
+  /** Best price first. */
+  book: Bid[];
+}
+
+/** Dollars the order book pays today for `worth` dollars of tokens, valued at its best bid. */
+export function sell(book: Bid[], worth: number): number {
+  if (!book[0]) return 0;
+  let tokens = worth / book[0].price;
+  let paid = 0;
+  for (const bid of book) {
+    const sold = Math.min(tokens, bid.usdc / bid.price);
+    paid += sold * bid.price;
+    tokens -= sold;
+  }
+  return paid;
 }
 
 interface AssetPage {
@@ -58,12 +79,14 @@ export const exitDepth = (): Promise<ExitDepth[]> =>
         asset.liquidity_pools_amount,
         asset.contracts_amount,
       ].reduce((sum, amount) => sum + Number(amount), 0);
+      const bids = book.bids.map((bid) => ({ price: Number(bid.price), usdc: Number(bid.amount) }));
       return {
         code,
         company,
         issued,
-        value: issued * Number(book.bids[0]?.price ?? 1),
-        bids: book.bids.reduce((sum, bid) => sum + Number(bid.amount), 0),
+        value: issued * (bids[0]?.price ?? 1),
+        bids: bids.reduce((sum, bid) => sum + bid.usdc, 0),
+        book: bids,
       };
     }),
   );

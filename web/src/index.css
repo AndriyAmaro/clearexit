@@ -547,6 +547,55 @@ a:hover {
   font-size: 1.1rem;
 }
 
+.depth-top {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 12px 0;
+}
+
+.depth-scale {
+  flex: none;
+  width: 132px;
+}
+
+.depth-scale rect {
+  fill: var(--border-strong);
+}
+
+.depth-scale .buyers {
+  fill: var(--emerald);
+}
+
+.depth-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 0.82rem;
+}
+
+.depth-sizes [aria-pressed='true'] {
+  border-color: var(--emerald);
+  background: var(--emerald-bg);
+}
+
+.depth-bad {
+  color: #fb7185;
+}
+
+@media (max-width: 560px) {
+  .depth-scale {
+    width: 84px;
+  }
+
+  .depth .month-runs td:nth-child(3),
+  .depth .month-runs th:nth-child(3) {
+    display: none;
+  }
+}
+
 .month-y,
 .month-x {
   position: absolute;
