@@ -68,3 +68,5 @@ jobs:
         run: npm test && npm run build
       - name: Redeem for real on Testnet, with the page's own code
         run: node tools/heartbeat.mjs
+      - name: Redeem from another app, with a client built from the ledger
+        run: node examples/redeem.mjs

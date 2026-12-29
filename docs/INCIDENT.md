@@ -53,10 +53,17 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 2. To shorten the wait, tell the desks the issuer has approved. `preview_settle(amount)` gives them the exact price and reward.
 3. If the reward sits at its maximum and nobody comes, the base fee is too low for this token. The admin can propose a higher one, public for a day before it applies.
 
+## A loan backed by the fund goes bad
+
+**Signal:** Blend accepts `new_auction` for the borrower.
+
+1. Anyone opens the auction, then calls `liquidate` on the liquidator contract with the cash and the least profit it wants. It fails with `ProfitTooSmall` (3) until the auction offers enough, usually a quarter of an hour in, and a failed call costs only the network fee.
+2. If it fails inside the vault, the vault is short of cash or has no safe price: see the two sections above. A smaller `percent` takes part of the auction.
+
 ## The deployment is about to expire
 
 Contract storage on Stellar has to be paid for. `tools/check.py` prints the days left, and the [heartbeat](../.github/workflows/heartbeat.yml) extends it each time it runs. By hand: `node tools/heartbeat.mjs`, from any computer, without keys.
 
 ## Testnet was reset
 
-Everything on Testnet is gone, ours included. `stellar contract build && node scripts/deploy_testnet.mjs` deploys the contracts and repeats every scenario in about 5 minutes; commit the new `deployment/testnet.json` and the page and the auditor follow it.
+Everything on Testnet is gone, ours included. `stellar contract build && node scripts/deploy_testnet.mjs` deploys the contracts and repeats the first eight scenarios in about 5 minutes, and `node scripts/deploy_blend.mjs` the liquidation in about 35; commit the new files in `deployment/` and the page and the auditor follow it.

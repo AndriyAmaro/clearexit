@@ -10,7 +10,7 @@
 [![Heartbeat: plays every role for real](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
 [![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG)
-[![Tests: 99](https://img.shields.io/badge/contract%20tests-99-23784a)](#tested-like-it-matters)
+[![Tests: 104](https://img.shields.io/badge/contract%20tests-104-23784a)](#tested-like-it-matters)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
@@ -34,7 +34,8 @@ the loss is booked in the open and **every liquidity provider can still leave wi
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then. A fixed 1% refuses none; this one costs holders 0.68% on average</td></tr>
   <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
   <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a> with the same asset and oracle, it gets nothing</td></tr>
-  <tr><td align="right"><b>98&nbsp;/&nbsp;98</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
+  <tr><td align="right"><b>1&nbsp;transaction</b></td><td>liquidates a real loan on Blend's own bytes: debt repaid, fund sold to the vault, 147.30 tUSDC of profit paid to an account that <b>may not hold the fund</b>. <a href="#a-loan-that-goes-bad">Lending against a tokenized fund needs that last step</a></td></tr>
+  <tr><td align="right"><b>134&nbsp;/&nbsp;134</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
   <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> can book a clawback and trip a breaker by itself, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> plays all four roles for real and pays the storage rent. Both are on GitHub's schedule, and the page says which of their runs were started by hand</td></tr>
 </table>
 
@@ -47,7 +48,7 @@ the loss is booked in the open and **every liquidity provider can still leave wi
 
 1. **Be the issuer.** Open the [live page](https://andriyamaro.github.io/clearexit/), choose *I am the issuer, and I want my tokens back*, press the button. You issue a real Stellar
    asset with clawback on and get a vault for it, you claw back 200 of its 500 tokens and freeze the rest, and the LP still leaves with all the cash, 480 of the 1,000 it put in, and its frozen tokens in its name. What you clawed back is a loss, shown as one. Then be the insider: *I control every price feed, and I lie*. The other two tabs redeem 100 tTBILL and take an unapproved LP in and out.
-2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about 40 seconds). It ends with `98/98 checks passed`; step 3 adds four and ends with 102.
+2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about a minute). It ends with `134/134 checks passed`; step 3 adds four and ends with 138.
 3. **Rebuild it.** `stellar contract build && python3 tools/check.py --wasm target/wasm32v1-none/release` proves the live contracts run the code you just read. CI does this on every push.
 4. **Read the two files that matter:** the vault, [`clearexit_vault/src/lib.rs`](contracts/clearexit_vault/src/lib.rs), and the ten bugs we found in our own first version, [`regressions.rs`](contracts/clearexit_vault/src/regressions.rs).
 
@@ -62,10 +63,10 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 
 | Asked for | Where it is |
 |:--|:--|
-| **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy, and [refuse a real attack](#the-sunday-somebody-moved-the-price); [`check.py`](tools/check.py) audits all of it from public data |
-| **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
-| **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents: $270K of bids for $1.5B of tokens, business-day redemption windows on one side, and lending pools with no answer to a clawback on the other |
-| **Code quality** (20) | four small contracts, 99 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
+| **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet, and [a Blend market](#a-loan-that-goes-bad) beside them; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy, and [refuse a real attack](#the-sunday-somebody-moved-the-price); [`check.py`](tools/check.py) audits all of it from public data |
+| **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [**liquidation without permission**](#a-loan-that-goes-bad): anyone with cash can close a bad loan backed by a regulated fund, without ever holding it; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
+| **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents: $270K of bids for $1.5B of tokens, business-day redemption windows on one side, and lending pools with no answer to a clawback on the other. [What an LP earns](#a-fee-that-learns), with today's volumes. [Borrowing against a fund](#a-loan-that-goes-bad), with a way out when the loan goes bad |
+| **Code quality** (20) | five small contracts, 104 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
 
 ## The problem
 
@@ -94,7 +95,7 @@ wants them used as collateral and in payments next. Instant exits for tokenized 
 | A pool that does not account for clawbacks | open | the pool's | the last to leave absorb it |
 | **ClearExit** (Testnet) | about 5 seconds, while it has cash | guarded NAV, less 0.125% to 1% | booked at once, shared by all, and everyone can still leave |
 
-**Who uses it.** Custodians and desks redeeming for clients; liquidity providers who earn half of every fee; desks that earn the other half for bringing cash back; issuers who want weekend liquidity without giving up their compliance controls.
+**Who uses it.** Custodians and desks redeeming for clients; liquidity providers who earn half of every fee; desks that earn the other half for bringing cash back; lending markets that need a buyer for the collateral of a bad loan; issuers who want weekend liquidity without giving up their compliance controls.
 
 ## How it works
 
@@ -145,6 +146,9 @@ A simulated month: holders redeem 4% of the pool every 4 hours. The desk comes f
 This is a [test of the contract](contracts/clearexit_vault/src/learning.rs), and the [chart on the page](https://andriyamaro.github.io/clearexit/) is drawn from the file that test checks. It is a model with one desk and steady holders, not a forecast.
 
 **What keeps it honest.** The reward comes only out of fees already paid, so liquidity providers always get the full price for the tokens. Redeeming and restocking at once loses at least half of the fee. Someone who redeems, waits for the fee to climb and then restocks is a desk like any other: it can win what is in the pot, if no other desk comes first, and nothing more ([tested](contracts/clearexit_vault/src/learning.rs)). If USDC is ever clawed back, the pot takes the loss first. The auditor works out the fee of every recorded trade again from the rule alone.
+
+**What an LP earns, and when it is worth it.** Half of every fee, plus the fund's own yield on whatever tokens are in the pool. Cash earns nothing while it waits. With half of the pool in cash and a fund that yields 4.2%, an LP does better than by holding the fund itself once the pool redeems 1.4 times its size in a month at a fee of 0.25%, or half of its size at 0.68%, the average of the simulated month. For scale: USTRY's market against USDC on Stellar's exchange traded $244,006 in the 92 days to 28 December 2026. If all of that came through one vault at 0.25%, it would carry a pool of about $58,000. So today's trading does not pay for a large vault. What would is the demand the exchange cannot serve: [large exits](#the-problem), and [loans that go bad](#a-loan-that-goes-bad).
+
 The idea of a rate that drifts until the market agrees is proven in lending: Morpho's [AdaptiveCurveIRM](https://docs.morpho.org/learn/concepts/irm/) does it for interest. We use it for the price of an exit, and to pay the desk.
 
 ### How an LP leaves a frozen vault
@@ -191,6 +195,23 @@ when the vault is used. So the most that fits in 24 hours of use is two steps, o
 | After the freeze, the claim goes to its custodian | [`ba91fb25…`](https://stellar.expert/explorer/testnet/tx/ba91fb259ea25619c87ae9e99832425329b96a664d1a6db4e4db6558a55a4e66) |
 | A desk buys 2,000 tTBILL and puts 2,082.3949509 tUSDC back in the vault: 2.6050491 below the price, its reward out of earlier fees | [`73da8633…`](https://stellar.expert/explorer/testnet/tx/73da8633d3159490a793a69e7f06a7689129fd0f832bf29e2f27e8b2c52d883b) |
 | **All three feeds agree on a price 5% too high.** The guard refuses it, and refuses the admin's reset until they are back | [`b33e2014…`](https://stellar.expert/explorer/testnet/tx/b33e20141154de688259b9f8aa449cf73320879092bd5b0bb001fbad93dd9a15) [`83c3b4fc…`](https://stellar.expert/explorer/testnet/tx/83c3b4fce97ff415db7cb0d358f1cc35a470d0b7d22dcb8490b16707b4bf22df) [`a0586372…`](https://stellar.expert/explorer/testnet/tx/a05863720d3d07eab8bd03478f1ca5174bac9f9a9df23960ca42f2dc279f11c3) [`05aae120…`](https://stellar.expert/explorer/testnet/tx/05aae1206c2ee0e2ea981e8ce01628f7b5371557b41f2319c8fc1d2f0faf56ca) [`91ead0db…`](https://stellar.expert/explorer/testnet/tx/91ead0db955fb56d5611096098a9c36be3d6a0c3c4a5320aab9c81825608ef6d) |
+
+### A loan that goes bad
+
+A holder who needs cash can also borrow against the fund. On Stellar almost nobody does: RedStone counted more than $3 billion of tokenized assets in July 2026, and [just over $2 million](https://thedefiant.io/news/defi/stellar-rwa-3-billion-defi-tvl-gap-redstone-report) in the Blend pools that accept them. One reason is the last step. When a loan goes bad, Blend pays whoever repays it with the collateral, and a regulated fund can only go to an account its issuer approved. That leaves few liquidators, and too few liquidators is how a pool ends up with bad debt. On EVM chains, RedStone Settle answers with [a list of verified solvers](https://blog.redstone.finance/2026/04/28/redstone-settle-bringing-instant-settlement-to-real-world-assets-liquidations/).
+
+Our answer is that the liquidator does not need the fund. [One small contract](contracts/liquidator/src/lib.rs) takes the auction with the liquidator's cash, repays Blend, sells the collateral to the vault at the guarded price and returns the cash with the profit, or undoes everything. The issuer approves that contract once, and from then on anyone can liquidate, on any day. It has no admin and keeps nothing.
+
+| On a Blend v2 market, [`CB4XVE…BKVR`](https://stellar.expert/explorer/testnet/contract/CB4XVE44ACLPJMBDBEJJDMZPRTHVBLPI3ZX4DEM5COP3KVY5NYFUBKVR) | Transaction |
+|:--|:--|
+| A borrower puts up 10,000 tTBILL and borrows 8,913.8106102 tUSDC, all the market allows | [`bf006022…`](https://stellar.expert/explorer/testnet/tx/bf006022da708b6968ea1d7e35c45fea67614d59150db532073100faa50596f8) |
+| Interest outgrows the collateral, and half of the loan goes to auction | [`7421c009…`](https://stellar.expert/explorer/testnet/tx/7421c0095a6e9f7286d921519fc2cdfc8a4ecb918b0e641de34536e1e242b38d) |
+| **193 ledgers later, an account that was never approved to hold tTBILL liquidates it:** 4,457.0788108 tUSDC repaid to Blend, 4,424.466135 tTBILL sold to the vault, 147.2955565 tUSDC of profit | [`6e6cac42…`](https://stellar.expert/explorer/testnet/tx/6e6cac422325e5065c70db8683ba533968218b24b18b544c1435e68d5de4aaa9) |
+| A desk takes the tTBILL off the vault, which is ready for the next one | [`2436aac8…`](https://stellar.expert/explorer/testnet/tx/2436aac8a90f89a5f19e1b784f320776d4afbcd8c65d75bb8357c466975691cc) |
+
+**What is Blend's and what is ours.** The pool, its factory, its backstop and the backstop's exchange were created from the bytes Blend uploaded to Testnet, and the pool's are [the same its mainnet pools run](contracts/liquidator/blend/README.md); the auditor checks all four hashes. The market itself is ours, insured with a test BLND, because the public one asks for a deposit of a token only Blend can issue. The interest and the auction ran in real time.
+
+**Why on a Sunday too.** Blend refuses a price older than a day. In [the tests](contracts/liquidator/src/test.rs), a feed that stops on Friday leaves the pool blind on Sunday: nobody can liquidate. With the [attested NAV](#a-price-for-sunday) the same pool works. **What it still needs:** an issuer that approves the pool and this contract, a vault with cash, and a liquidator with enough of it for one transaction. No lending market uses this yet.
 
 ### Real infrastructure
 
@@ -240,7 +261,7 @@ GitHub starts scheduled runs when it can, sometimes hours late, so do not take o
 ### Proofs that do not expire
 
 Testnet RPC deletes contract events after 7 days, so most on-chain claims in a hackathon cannot be checked by the time someone reads them. The transaction result keeps `sha256(return value + events)` for good. We store the events in
-[`deployment/testnet.json`](deployment/testnet.json), and the auditor (and the page, in your browser) hashes them against the ledger before believing a single number. It then replays them from zero and must land on the vault's books to the last unit.
+[`deployment/testnet.json`](deployment/testnet.json) and [`blend.json`](deployment/blend.json), and the auditor (and the page, in your browser) hashes them against the ledger before believing a single number. It then replays them from zero and must land on the vault's books to the last unit.
 A Testnet reset would still erase it all: none is [announced](https://developers.stellar.org/docs/networks), and one command redeploys everything.
 
 ## When something breaks
@@ -257,13 +278,14 @@ A Testnet reset would still erase it all: none is [announced](https://developers
 | A run on the vault | the fee climbs and the reward for bringing cash with it; redemptions stop at a 10% cash reserve; LP withdrawals do not have a floor |
 | The admin turns hostile | it can pause redemptions and, after a 24-hour delay, change the base fee within a 5% cap and the cash reserve up to 50%, which stops redemptions sooner; it can lift a quarantine at once. It has no function that moves funds or stops a withdrawal |
 | The USDC issuer freezes the vault | nobody can be paid in cash until it is lifted; no shares are burned, so nothing is lost by trying |
+| A loan backed by the fund goes bad | anyone with cash [liquidates it](#a-loan-that-goes-bad) through the vault, without holding the fund. If the vault is dry or has no safe price, the liquidation is undone and the liquidator keeps its cash |
 | Someone donates tokens to bend the share price | shares follow the booked amounts, not the balance |
 
 Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECURITY.md](SECURITY.md).
 
 ## Tested like it matters
 
-99 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Five of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+104 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Five of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool. Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
 **The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 635 ways that compile and runs the tests against each. They notice 633. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
@@ -301,25 +323,29 @@ node tools/watch.mjs                            # what the watchman sees right n
 The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
 ```bash
-cargo test                                      # 99 tests
+cargo test                                      # 104 tests
 stellar contract build
-node scripts/deploy_testnet.mjs                 # your own deployment, all scenarios included, about 5 minutes
+node scripts/deploy_testnet.mjs                 # your own deployment, eight scenarios included, about 5 minutes
+node scripts/deploy_blend.mjs                   # a Blend market beside it, and the liquidation, about 35 minutes
 ```
 
-**Redeem from your own app**, with a client from `stellar contract bindings typescript`. A quote and one call, with no approval step; the user signs the token amount and a minimum, so a fee that moved cannot surprise them:
+**Redeem from your own app.** The Stellar SDK builds the client from the contract on the ledger, so there is nothing to generate. A quote and one call, with no approval step; the user signs the token amount and a minimum, so a fee that moved cannot surprise them. [`examples/redeem.mjs`](examples/redeem.mjs) is the whole program, and CI runs it on every push:
 
-```ts
-const quote = await vault.preview_redeem({ rwa_amount });      // executable: false when it would fail
-await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: quote.net_usdc * 995n / 1000n });
+```js
+const vault = await contract.Client.from({ contractId, rpcUrl, networkPassphrase, publicKey, signTransaction });
+const quote = (await vault.preview_redeem({ rwa_amount })).result.unwrap();      // executable: false when it would fail
+const redemption = await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: (quote.net_usdc * 995n) / 1000n });
+await redemption.signAndSend();
 ```
 
 | Path | What is in it |
 |:--|:--|
 | `contracts/clearexit_vault` | the vault: deposits, redemptions, exits, claims, the learned fee, clawback accounting |
 | `contracts/oracle_guard` | SEP-40 median, quorum, daily price limit, circuit breaker |
+| `contracts/liquidator` | liquidates a Blend loan and sells the collateral to the vault, in one transaction |
 | `contracts/price_feed` | a SEP-40 feed with attested NAV |
 | `contracts/test_issuer` | administers the two test assets: faucet, approval, clawback |
-| `web` | the page: static, reads and signs from the browser |
+| `web`, `examples` | the page: static, reads and signs from the browser; a redemption from another app |
 | `tools`, `scripts` | auditor, watchman, heartbeat, mainnet copy, deployment to Testnet, plan for mainnet |
 
 **Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector. `node scripts/deploy_mainnet.mjs` checks both oracles, asks the network what a small vault would cost there and sends nothing; the same script, run for real with `--testnet --send`, is how we rehearsed it: [deploy](https://stellar.expert/explorer/testnet/tx/503309abf89dfca9dfd1d81db3f21d417b564fabb6ab784b159db19572ceb3f7), [deposit](https://stellar.expert/explorer/testnet/tx/239503fb5b7633f08401e48f83b6bb88d8b0b1048345d9e0109709c439778672), [redeem](https://stellar.expert/explorer/testnet/tx/79b18cedeac6b8b83294f8c78b017e71889b706cf668d85e3bced7d7ce442bf6), [restock](https://stellar.expert/explorer/testnet/tx/a862722cb34ba752ee7b36e4f3e849a6553dbca5f49a35ad708f9379a28c27f6), [withdraw](https://stellar.expert/explorer/testnet/tx/1c3ef77988d2529d8c30849d135d16d771f4adef2d57af33a9a34f0bb86834cc).

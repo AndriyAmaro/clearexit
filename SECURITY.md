@@ -35,6 +35,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
 | A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the base fee (up to 5%), which restarts the learning, the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
+| Someone uses the liquidator contract to get tTBILL, or another liquidator's cash | it holds nothing between calls and ends each one empty in both tokens. It can send the fund only to the vault named in the call, and the asset contract refuses any receiver the issuer did not approve. A caller who names a false pool or vault can lose only the cash it signed for |
 | Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts
@@ -45,7 +46,24 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 - **Desks to restock at a fair moment.** `settle_rwa` is open to anyone at the oracle price, minus a reward paid by earlier fees. A desk that knows the next NAV will be higher buys at the old one, at the LPs' cost; at a yield of 4.2% a year, one day of that is about 0.01%.
 - **The admin to be prompt.** Clearing a quarantine and resetting the breaker need its signature. Meanwhile holders wait, LPs do not.
 
+## Who can do what
+
+| Key | Can | Cannot |
+|:--|:--|:--|
+| Vault and guard admin | pause entries, lift a quarantine, trip and (on healthy prices) reset the breaker; after a public day, change the base fee, the quarantine limit and the cash reserve | move funds, stop a withdrawal, change a token, the oracle or the price limit, upgrade |
+| Feed operator | publish its own price or NAV statement | move the price alone, or beyond the daily limit with the others |
+| Issuer | approve, freeze and claw back its own token | touch the USDC, or stop an LP from taking its share of it |
+| Liquidator contract | nothing: it has no admin and no storage | |
+| Anyone | book a clawback, trip the breaker on a bad price, restock, liquidate, pay for storage | |
+
+## What it is built on
+
+`soroban-sdk` 30.1.0 and nothing else inside the contracts; versions are pinned in [`Cargo.lock`](Cargo.lock) and [`web/package-lock.json`](web/package-lock.json). On the ledger: the network's Stellar Asset Contract, the SEP-40 feeds the guard was given, and, for the liquidator only, a [Blend v2](https://github.com/blend-capital/blend-contracts-v2) pool. The vault does not depend on Blend.
+
 ## Known limits
+
+- A liquidation is only as good as the vault's cash. If it cannot buy the whole lot at a safe price, the call is undone, and Blend's auction goes on without us. A lending market should cap its loans against a fund at what the vault can absorb.
+- Our Blend market reads one feed, because Blend asks one contract for its prices. The vault that buys the collateral does not trust it: it asks its own guard.
 
 - A real fall of more than the daily limit also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
 - The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
@@ -65,4 +83,4 @@ CI builds the WASM on every push and proves that Testnet runs those exact bytes.
 
 ## Report a vulnerability
 
-Open a [GitHub security advisory](https://github.com/AndriyAmaro/clearexit/security/advisories/new).
+Open a [GitHub security advisory](https://github.com/AndriyAmaro/clearexit/security/advisories/new); it stays private until there is a fix. Say what you did, what happened and which contract it was. Please test on your own deployment (`node scripts/deploy_testnet.mjs` makes one in about 5 minutes), not on somebody else's money. Contracts cannot be upgraded, so a fix is a new vault, and the notice asks LPs to leave the old one. There is no bounty.
