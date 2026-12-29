@@ -30,6 +30,7 @@ const LiveAuditor = lazy(() =>
 );
 
 const GITHUB_URL = 'https://github.com/AndriyAmaro/clearexit';
+const VIDEO_URL = 'https://andriyamaro.github.io/clearexit/demo.mp4';
 
 export function App() {
   const [telemetry, setTelemetry] = useState<LiveTelemetry | null>(null);
@@ -101,6 +102,9 @@ export function App() {
               className="btn btn-sm"
             >
               Vault <ExternalLink size={12} />
+            </a>
+            <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="btn btn-sm">
+              Video, 2 min <ExternalLink size={12} />
             </a>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="btn btn-sm">
               GitHub <ExternalLink size={12} />

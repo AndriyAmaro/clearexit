@@ -30,6 +30,11 @@ jobs:
       - name: Build static SPA
         working-directory: web
         run: npm run build
+      # Kept in a release so that a clone stays small; served from here so that it plays in the browser.
+      - name: Add the demo video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download demo-video-2 --pattern clearexit-demo.mp4 --output web/dist/demo.mp4
       - name: Setup Pages
         uses: actions/configure-pages@v5
         with:

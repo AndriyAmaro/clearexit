@@ -14,6 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
+**[Watch the video, 2 minutes](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [The problem](#the-problem) &nbsp;|&nbsp;
 [On the ledger](#on-the-ledger) &nbsp;|&nbsp;
