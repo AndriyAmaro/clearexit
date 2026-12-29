@@ -4,14 +4,16 @@
     python3 tools/check.py                    audit the live deployment
     python3 tools/check.py --wasm DIR         also check that DIR holds the deployed WASMs
 
-Reads deployment/testnet.json and trusts nothing in it:
+Reads deployment/testnet.json and deployment/blend.json and trusts nothing in them:
   1. every recorded transaction is on the ledger and succeeded;
   2. its recorded events are the real ones: Horizon keeps sha256(return value + events) in the
      transaction result for good, while RPC forgets events after 7 days;
   3. those events, replayed, rebuild the vault's books to the last unit;
   4. every contract is live, wired as documented, and runs the recorded WASM, or is the network's
      own asset contract over an asset whose issuer can really freeze and claw back;
-  5. the live vault is solvent and the live oracle prices it, on both stacks.
+  5. the live vault is solvent and the live oracle prices it, on both stacks;
+  6. a loan on Blend's own bytes was liquidated through the vault, by an account that may not hold
+     the collateral, in one transaction.
 Exit code 0 only if every check passes.
 """
 import base64
@@ -26,6 +28,14 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEPLOYMENT = os.environ.get("CLEAREXIT_DEPLOYMENT", os.path.join(ROOT, "deployment", "testnet.json"))
+BLEND = os.path.join(ROOT, "deployment", "blend.json")
+# The WASM hashes Blend publishes: github.com/blend-capital/blend-utils, testnet.contracts.json
+BLEND_HASHES = {
+    "comet": "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",
+    "pool_factory": "31328050548831f63d2b72e37bcfd0bb7371b7907135755dbe09ed434d755ca9",
+    "backstop": "c1f4502a757e25c611f5a159bc1ab0eef64085adac6c68123dca66e87faffbc2",
+    "pool": "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e",
+}
 SAC = "stellar_asset_contract"
 UA = {"User-Agent": "clearexit-check/1.0", "Accept": "application/json"}
 
@@ -54,10 +64,14 @@ def http_json(url, payload=None, timeout=30):
 
 
 def rpc(url, method, params):
-    _, body = http_json(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-    if body is None or "error" in body:
-        raise RuntimeError(f"RPC {method} error: {body}")
-    return body["result"]
+    for attempt in range(4):
+        _, body = http_json(url, {"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+        # The public RPC answers "preflight queue full; retry later" when it is busy.
+        result = (body or {}).get("result")
+        if result and "retry later" not in str(result.get("error")):
+            return result
+        time.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(f"RPC {method} error: {body}")
 
 # ---------------------------------------------------------------- XDR
 
@@ -360,8 +374,8 @@ def recorded_txs(dep):
 
 # ---------------------------------------------------------------- checks
 
-def audit_transactions(a):
-    a.section("transactions: on the ledger, successful, and their recorded events are the real ones")
+def audit_transactions(a, dep, what):
+    a.section(f"{what}: on the ledger, successful, and their recorded events are the real ones")
 
     def verify(t):
         status, body = http_json(f"{a.horizon}/transactions/{t['hash']}")
@@ -373,7 +387,7 @@ def audit_transactions(a):
         a.ledgers[t["label"]] = t["ledger"]
         return f"{t['hash'][:12]} ledger {t['ledger']}"
 
-    for t in recorded_txs(a.dep):
+    for t in recorded_txs(dep):
         a.check(t["label"], lambda t=t: verify(t))
 
 
@@ -695,15 +709,102 @@ def audit_scenarios(a):
     a.check("the fee of every trade is the one the rule gives", learned)
 
 
+def audit_blend(a, blend, wasm_dir):
+    audit_transactions(a, blend, "Blend transactions")
+    a.section("a Blend loan, liquidated through the vault")
+    ids = {n: c["contract_id"] for n, c in blend["contracts"].items()}
+    who = {n: g for n, g in blend["accounts"].items()}
+    vault, usdc, tbill = a.ids["clearexit_vault"], a.ids["tUSDC"], a.ids["tTBILL"]
+    story = blend["scenarios"]["scenario_9_blend_liquidation"]
+
+    def blends_own_bytes():
+        keys = {n: contract_instance_key(ids[n]) for n in BLEND_HASHES}
+        res = rpc(a.rpc_url, "getLedgerEntries", {"keys": list(keys.values())})
+        live = {e["key"]: instance_wasm_hash(e["xdr"]) for e in res.get("entries") or []}
+        for n, key in keys.items():
+            expect(live.get(key) == BLEND_HASHES[n], f"{n} runs {live.get(key)}")
+        return f"{', '.join(BLEND_HASHES)}: the hashes Blend publishes"
+
+    def deployed_liquidator():
+        key = contract_instance_key(ids["liquidator"])
+        entry = rpc(a.rpc_url, "getLedgerEntries", {"keys": [key]})["entries"][0]
+        got = instance_wasm_hash(entry["xdr"])
+        expect(got == blend["contracts"]["liquidator"]["wasm_hash"], f"runs {got}")
+        if wasm_dir:
+            with open(os.path.join(wasm_dir, "clearexit_liquidator.wasm"), "rb") as f:
+                built = hashlib.sha256(f.read()).hexdigest()
+            expect(built == got, f"this build is {built}, deployed is {got}")
+        return got[:12] + (", built from this source" if wasm_dir else "")
+
+    def market():
+        cfg = a.call(ids["pool"], "get_config")
+        expect(cfg["oracle"] == ids["pool_feed"], "another oracle")
+        expect(set(a.call(ids["pool"], "get_reserve_list")) == {usdc, tbill}, "other reserves")
+        return "lends tUSDC against tTBILL"
+
+    def outsider():
+        status, account = http_json(f"{a.horizon}/accounts/{who['liquidator']}")
+        expect(status == 200, "no such account")
+        held = sorted(b.get("asset_code", "XLM") for b in account["balances"])
+        expect(held == ["XLM", "tUSDC"], f"holds {held}")
+        return "it has no trustline for tTBILL, so it could not even receive it"
+
+    def liquidated():
+        e = a.event("s9_liquidate", ids["liquidator"], "liquidated")
+        sold = a.event("s9_liquidate", vault, "redeemed")
+        moves = [x for x in a.events["s9_liquidate"] if x["topics"][0] == "transfer"]
+        paid = [x["data"] for x in moves if x["contract"] == usdc and x["topics"][2] == ids["pool"]]
+        lent = [x["data"] for x in moves if x["contract"] == usdc and x["topics"][1] == who["liquidator"]]
+        back = [x["data"] for x in moves if x["contract"] == usdc and x["topics"][2] == who["liquidator"]]
+        got = [x["data"] for x in moves if x["contract"] == tbill and x["topics"][1] == ids["pool"]]
+        expect(paid == [e["debt_repaid"]] and got == [e["rwa_sold"]], f"Blend got {paid} and gave {got}")
+        expect(sold["from"] == ids["liquidator"] and sold["rwa_in"] == e["rwa_sold"], "the vault bought another amount")
+        expect(back == [e["usdc_back"]] and back[0] - lent[0] == e["profit"], f"{lent} out, {back} back")
+        expect(e["profit"] == sold["usdc_out"] - e["debt_repaid"] > 0, "no profit")
+        return (f"{amount(e['debt_repaid'])} tUSDC repaid, {amount(e['rwa_sold'])} tTBILL sold, "
+                f"{amount(e['profit'])} of profit")
+
+    def in_order():
+        waited = a.ledgers["s9_liquidate"] - story["auction_opened_at_ledger"]
+        expect(0 < waited < 200, f"{waited} ledgers after the auction opened")
+        return f"{waited} ledgers into the auction, before Blend starts to forgive the debt"
+
+    def nothing_left():
+        e = a.event("s9_liquidate", ids["liquidator"], "liquidated")
+        through = {t: 0 for t in (usdc, tbill)}
+        for x in a.events["s9_liquidate"]:
+            if x["topics"][0] == "transfer" and x["contract"] in through:
+                through[x["contract"]] += x["data"] * ((x["topics"][2] == ids["liquidator"]) - (x["topics"][1] == ids["liquidator"]))
+        expect(set(through.values()) == {0} and e["usdc_back"] > 0, f"kept {through}")
+        return "what came in went out, in both tokens"
+
+    def restocked():
+        e = a.event("s9_desk_refills_the_vault", vault, "rwa_settled")
+        expect(e["rwa_out"] == a.event("s9_liquidate", ids["liquidator"], "liquidated")["rwa_sold"], "another amount")
+        return f"{amount(e['rwa_out'])} tTBILL for {amount(e['usdc_in'])} tUSDC, {amount(e['reward'])} of reward"
+
+    a.check("the market runs the bytes Blend released", blends_own_bytes)
+    a.check("the liquidator contract runs the recorded WASM", deployed_liquidator)
+    a.check("the market is the documented one", market)
+    a.check("the issuer never approved the liquidator", outsider)
+    a.check("9. loan repaid, collateral sold and profit paid in one transaction", liquidated)
+    a.check("9. the liquidator contract kept nothing", nothing_left)
+    a.check("9. it paid before the auction became a giveaway", in_order)
+    a.check("9. a desk took the collateral off the vault", restocked)
+
+
 def main():
     wasm_dir = sys.argv[sys.argv.index("--wasm") + 1] if "--wasm" in sys.argv else None
     with open(DEPLOYMENT) as f:
         a = Audit(json.load(f))
     print(f"ClearExit on-chain auditor, {a.horizon}")
-    audit_transactions(a)
+    audit_transactions(a, a.dep, "transactions")
     audit_contracts(a, wasm_dir)
     audit_live_state(a)
     audit_scenarios(a)
+    if "CLEAREXIT_DEPLOYMENT" not in os.environ:
+        with open(BLEND) as f:
+            audit_blend(a, json.load(f), wasm_dir)
     print(f"\n{a.passed}/{a.passed + a.failed} checks passed")
     print("RESULT: " + ("FAIL" if a.failed else "PASS"))
     return 1 if a.failed else 0

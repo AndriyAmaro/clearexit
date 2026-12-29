@@ -8,6 +8,7 @@ import {
   SearchCheck,
 } from 'lucide-react';
 import {
+  BLEND,
   DEPLOYMENT,
   shortId,
   verifyHorizonTx,
@@ -58,10 +59,15 @@ const SCENARIOS: ScenarioMeta[] = [
     meaning: S.scenario_7_every_feed_lies_together.refused_simulation.error_meaning,
   }),
   scenario('8', 'Real XLM and Reflector', S.live_stack_real_sac_real_oracle),
+  scenario('9', 'Blend liquidation', BLEND.scenarios.scenario_9_blend_liquidation, {
+    title: 'The same liquidation, too early in the auction to pay',
+    error: BLEND.scenarios.scenario_9_blend_liquidation.too_early_simulation.error,
+    meaning: BLEND.scenarios.scenario_9_blend_liquidation.too_early_simulation.error_meaning,
+  }),
 ];
 
 export function ProofExplorer() {
-  const [activeId, setActiveId] = useState('4');
+  const [activeId, setActiveId] = useState('9');
   const [verifiedMap, setVerifiedMap] = useState<Record<string, HorizonTxProof>>({});
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
   const [errorMap, setErrorMap] = useState<Record<string, string>>({});
@@ -93,7 +99,7 @@ export function ProofExplorer() {
   };
 
   return (
-    <section className="section">
+    <section className="section" id="ledger">
       <div className="section-header">
         <div>
           <h2 className="section-title">
@@ -101,7 +107,7 @@ export function ProofExplorer() {
             What happened on the ledger
           </h2>
           <p className="section-subtitle">
-            Eight recorded scenarios on Stellar Testnet. Open any transaction on Stellar Expert, or have this page read it from Horizon.
+            Nine recorded scenarios on Stellar Testnet. Open any transaction on Stellar Expert, or have this page read it from Horizon.
           </p>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => void verifyAllInScenario()}>

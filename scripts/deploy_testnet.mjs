@@ -7,51 +7,25 @@
 // by friendbot; their keys go to ~/.clearexit-keys (mode 0600), never to the repository.
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { patient } from '../web/src/lib/patient.ts';
+import {
+  EXPLORER, ONE, PASSPHRASE, RPC_URL, addr, bool, call, fund, i128, muxed, other, read, refusal, sdk, submit, u32, u64, vec,
+} from './ledger.mjs';
 
-const root = new URL('..', import.meta.url).pathname;
 const {
-  Account, Address, Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, BASE_FEE, Contract, Keypair, MuxedAccount, Networks, Operation,
-  TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr,
-} = createRequire(import.meta.url)(join(root, 'web/node_modules/@stellar/stellar-sdk'));
-
-const RPC_URL = 'https://soroban-testnet.stellar.org';
-const EXPLORER = 'https://stellar.expert/explorer/testnet';
-const PASSPHRASE = Networks.TESTNET;
+  Account, Address, Asset, AuthClawbackEnabledFlag, AuthRequiredFlag, AuthRevocableFlag, Keypair, MuxedAccount, Operation,
+  scValToNative, xdr,
+} = sdk;
+const root = new URL('..', import.meta.url).pathname;
 const WASM_DIR = process.env.WASM_DIR || join(root, 'target/wasm32v1-none/release');
 const KEYS = join(homedir(), `.clearexit-keys/testnet-${Date.now()}.json`);
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
-const ONE = 10_000_000n;
 const DAY = 86_400;
-const MAX_FEE = '1000000'; // a bid of 0.1 test XLM, so a busy Testnet does not stall the run
 const MUXED_ID = 42001;
 const FEEDS = ['feed_a', 'feed_b', 'feed_c'];
 // Nobody has two jobs: the vault's admin, the issuer and each feed operator have their own key.
 const ROLES = ['admin', 'issuer', 'usd_issuer', ...FEEDS, 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
-
-const server = patient(new rpc.Server(RPC_URL));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-// --- argument encoding
-const addr = (a) => nativeToScVal(a, { type: 'address' });
-const i128 = (v) => nativeToScVal(BigInt(v), { type: 'i128' });
-const u64 = (v) => nativeToScVal(BigInt(v), { type: 'u64' });
-const u32 = (v) => nativeToScVal(v, { type: 'u32' });
-const bool = (v) => xdr.ScVal.scvBool(v);
-const vec = (v) => xdr.ScVal.scvVec(v);
-const other = (s) => vec([xdr.ScVal.scvSymbol('Other'), xdr.ScVal.scvSymbol(s)]);
-const muxed = (g, id) =>
-  xdr.ScVal.scvAddress(
-    xdr.ScAddress.scAddressTypeMuxedAccount(
-      new xdr.MuxedEd25519Account({
-        id: xdr.Uint64.fromString(String(id)),
-        ed25519: Keypair.fromPublicKey(g).rawPublicKey(),
-      }),
-    ),
-  );
 
 function createKeys() {
   const pairs = Object.fromEntries(ROLES.map((r) => [r, Keypair.random()]));
@@ -59,81 +33,6 @@ function createKeys() {
   const secrets = ROLES.map((r) => [`clearexit-${r}`, pairs[r].secret()]);
   writeFileSync(KEYS, JSON.stringify(Object.fromEntries(secrets), null, 2), { mode: 0o600 });
   return pairs;
-}
-
-async function fund(kp) {
-  for (let i = 0; i < 5; i++) {
-    const res = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
-    if (res.ok || res.status === 400) return; // 400: already funded
-    await sleep(2000 * (i + 1));
-  }
-  throw new Error(`friendbot did not fund ${kp.publicKey()}`);
-}
-
-async function submit(label, signer, operation, note) {
-  const source = await server.getAccount(signer.publicKey());
-  const built = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(operation)
-    .setTimeout(120)
-    .build();
-  const contractCall = operation.body().switch().name === 'invokeHostFunction';
-  const tx = contractCall ? await server.prepareTransaction(built) : built;
-  tx.sign(signer);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === 'ERROR') throw new Error(`${label}: ${JSON.stringify(sent.errorResult)}`);
-  let got;
-  for (let i = 0; i < 40; i++) {
-    await sleep(1500);
-    got = await server.getTransaction(sent.hash);
-    if (got.status !== 'NOT_FOUND') break;
-  }
-  if (got.status !== 'SUCCESS') throw new Error(`${label}: ${got.status} ${sent.hash}`);
-  console.log(`  ${label.padEnd(34)} ${sent.hash} ledger ${got.ledger}`);
-  if (!contractCall) return { hash: sent.hash };
-  return {
-    tx: {
-      label,
-      hash: sent.hash,
-      ledger: got.ledger,
-      successful: true,
-      explorer: `${EXPLORER}/tx/${sent.hash}`,
-      ...(note && { note }),
-      // Return value and events. The ledger keeps only their hash, in the transaction result,
-      // and RPC forgets events after 7 days: with this, the proof can be checked forever.
-      preimage: new xdr.InvokeHostFunctionSuccessPreImage({
-        returnValue: got.returnValue,
-        events: got.events.contractEventsXdr.flat(),
-      }).toXDR('base64'),
-    },
-    value: got.returnValue,
-  };
-}
-
-const call = (id, method, args) => new Contract(id).call(method, ...args);
-
-async function view(id, method, args = []) {
-  const account = new Account(keys.admin.publicKey(), '0');
-  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(call(id, method, args))
-    .setTimeout(30)
-    .build();
-  return server.simulateTransaction(tx);
-}
-
-async function read(id, method, args) {
-  const sim = await view(id, method, args);
-  if (rpc.Api.isSimulationError(sim)) throw new Error(`${method}: ${sim.error}`);
-  return scValToNative(sim.result.retval);
-}
-
-/** The contract error a call is refused with. Refused calls never reach the ledger. */
-async function refusal(id, method, args, expected) {
-  const sim = await view(id, method, args);
-  const error = /Error\(Contract, #\d+\)/.exec(sim.error ?? '')?.[0];
-  if (error !== `Error(Contract, #${expected})`) {
-    throw new Error(`${method} should fail with #${expected}, got ${sim.error ?? 'success'}`);
-  }
-  return `HostError: ${error}`;
 }
 
 const keys = createKeys();

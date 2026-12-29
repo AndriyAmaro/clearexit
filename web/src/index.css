@@ -813,12 +813,18 @@ a:hover {
   flex-wrap: wrap;
 }
 
+/* Linked from the hero, under a sticky header */
+#ledger {
+  scroll-margin-top: 130px;
+}
+
 /* Scenario tabs */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(150px, 19%), 1fr));
   gap: 0;
   margin-bottom: 0;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 4px 4px 0 0;

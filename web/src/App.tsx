@@ -120,7 +120,8 @@ export function App() {
             <p>
               Tokenized funds trade around the clock but redeem on business days. ClearExit pays USDC in the next ledger at a
               guarded oracle price. If the issuer freezes or claws back the token, the loss is booked at once and every
-              liquidity provider can still leave with its share of what remains.
+              liquidity provider can still leave with its share of what remains. It also buys the collateral of a loan that
+              goes bad: <a href="#ledger">see it liquidate one on Blend&apos;s own contracts</a>.
             </p>
           </div>
           <button
