@@ -5,7 +5,7 @@
 // Runs the page's own code (web/src/lib/journeys.ts) with a throwaway account: a holder redeems,
 // an LP the issuer never approved leaves with its whole share, and an issuer fails to trap an LP
 // in a vault of its own. Then it pays for 30 more days of storage for everything a redemption touches: on Stellar anyone may extend anyone's TTL.
-import { DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
+import { BLEND, DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
 import { insiderJourney, issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
 import { createRequire } from 'node:module';
 
@@ -50,8 +50,13 @@ async function extendStorage() {
     footprint(live_vault.contract_id, 'get_state'),
     footprint(live_guard.contract_id, 'get_config'),
   ]);
+  // The Blend market of scenario 9: each contract and its code. A classic asset's token has no code.
+  const market = Object.values(BLEND.contracts).filter((c) => 'wasm_hash' in c).flatMap((c) => [
+    new Contract(c.contract_id).getFootprint(),
+    xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(c.wasm_hash, 'hex') })),
+  ]).map((k) => k.toXDR('base64'));
   // Balances of classic assets and the protocol's own contract code are not ours to rent.
-  const keys = [...new Set(found.flat())]
+  const keys = [...new Set([...found.flat(), ...market])]
     .map((k) => xdr.LedgerKey.fromXDR(k, 'base64'))
     .filter((k) => ['contractData', 'contractCode'].includes(k.switch().name));
 
