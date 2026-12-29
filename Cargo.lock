@@ -302,6 +302,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearexit-liquidator"
+version = "0.1.0"
+dependencies = [
+ "clearexit-oracle-guard",
+ "clearexit-price-feed",
+ "clearexit-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "clearexit-oracle-guard"
 version = "0.1.0"
 dependencies = [

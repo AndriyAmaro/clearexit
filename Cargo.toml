@@ -5,6 +5,7 @@ members = [
     "contracts/oracle_guard",
     "contracts/test_issuer",
     "contracts/clearexit_vault",
+    "contracts/liquidator",
 ]
 
 [workspace.dependencies]
