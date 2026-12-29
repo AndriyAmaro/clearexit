@@ -29,6 +29,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | The issuer freezes the vault, or refuses an LP | `withdraw_pro_rata` pays the cash and turns the tokens into a claim |
 | An LP leaves early to push a loss on the others | it takes its share of both assets, and its claim still shares later clawbacks |
 | Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
+| A token that counts in other units | the vault asks the token for its decimals once, when it is created, and refuses more than 18, or cash that does not have 7 |
 | Someone redeems and restocks in a circle to farm the reward | at any one moment a lap costs the whole fee and pays back at most half of it. Redeeming, waiting for the fee to climb and then restocking can earn more than it cost, out of the pot, if no other desk comes first. That is what the pot is for: paying whoever brings cash to a dry vault. The LPs get the full price either way |
 | Someone drains the pool to push the reward up | they pay the fee on the way, any desk can take the reward first, and it can never be more than the pot. What they can do is keep the vault dry until it is worth a desk's trip |
 | The learned fee runs away | it stays between half and four times the base fee, and under 5%; holders sign a minimum |

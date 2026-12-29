@@ -1,8 +1,8 @@
 //! The contracts deployed on Testnet, byte for byte, running on Stellar mainnet's ledger.
 //!
-//! The assets are Circle's USDC, Etherfuse's USTRY and Franklin Templeton's BENJI, with the flags
-//! their issuers set. The prices come from RedStone and Reflector, two operators who have nothing
-//! to do with us or with each other. `mainnet.txt` holds the entries; `node tools/fork_mainnet.mjs`
+//! The assets are Circle's USDC and twenty tokenized funds, from BENJI to SAFO, SWEEP and JQQQ,
+//! with the flags their issuers set and the contracts they wrote. The prices come from RedStone,
+//! Reflector and XOXNO, operators who have nothing to do with us or with each other. `mainnet.txt` holds the entries; `node tools/fork_mainnet.mjs`
 //! copies them again from the ledger of the moment.
 //!
 //! It is a copy: nothing here was sent to mainnet, and none of these companies takes part. In the
@@ -21,7 +21,7 @@ use soroban_sdk::{
     token::{StellarAssetClient, TokenClient},
     vec,
     xdr::{LedgerEntry, LedgerKey, Limits, ReadXdr},
-    Address, Bytes, Env, String, Symbol, Val, Vec,
+    Address, Bytes, BytesN, Env, IntoVal, Map, String, Symbol, Val, Vec,
 };
 use std::{collections::BTreeMap, rc::Rc};
 
@@ -552,4 +552,266 @@ fn benji_needs_its_issuer_to_approve_the_vault_and_never_the_lp() {
     let (usdc_out, rwa_out) = p.vault.withdraw_pro_rata(&p.lp, &p.shares);
     assert_eq!((usdc_out, rwa_out), (10_000 * ONE - paid, 0));
     assert_eq!(p.vault.claim_rwa(&p.lp, &holder), 500 * ONE);
+}
+
+/// The words each issuer's contract uses for the same three powers: to let a holder in, to shut it
+/// out and to take shares back.
+#[derive(Clone, Copy, PartialEq)]
+enum Rules {
+    /// Stellar's own asset contract.
+    Classic,
+    /// Spiko: roles kept in a contract of their own.
+    Spiko,
+    /// Centrifuge: the fund itself, for approved holders only.
+    Allowlist,
+    /// Centrifuge: the wrapped fund, for everybody who is not blocked. It has no clawback.
+    Blocklist,
+    /// Galaxy, for State Street: every holder is a registered user.
+    Sweep,
+}
+
+/// SWEEP names a role by the hash of its name.
+fn sweep_role(env: &Env) -> BytesN<32> {
+    let name = Bytes::from_slice(env, b"Investor");
+    env.crypto().sha256(&name).to_bytes()
+}
+
+/// A fund on mainnet and the hand of its issuer.
+struct Fund<'a> {
+    env: &'a Env,
+    id: Address,
+    rules: Rules,
+    issuer: Address,
+}
+
+impl<'a> Fund<'a> {
+    fn new(env: &'a Env, code: &str, rules: Rules) -> Self {
+        let id = at(env, code);
+        let issuer = match rules {
+            Rules::Sweep => at(env, "sweep_admin"),
+            _ => Address::generate(env),
+        };
+        let fund = Fund {
+            env,
+            id,
+            rules,
+            issuer,
+        };
+        let me = &fund.issuer;
+        match rules {
+            Rules::Classic => {}
+            Rules::Spiko => {
+                for role in ["MINTER", "BURNER"] {
+                    fund.spiko("grant_role", me, role);
+                }
+            }
+            Rules::Allowlist | Rules::Blocklist => {
+                let admin: Address = fund.call("get_admin", ());
+                for role in ["minter", "manager"] {
+                    let role = Symbol::new(env, role);
+                    if rules == Rules::Allowlist {
+                        fund.call::<Val>("grant_role", (me, role, &admin));
+                    } else {
+                        fund.call::<Val>("grant_role", (&admin, me, role));
+                    }
+                }
+            }
+            Rules::Sweep => {
+                let actions = vec![env, 0_u32, 1, 2, 3]; // subscribe, transfer, redeem
+                let role = sweep_role(env);
+                let name = String::from_str(env, "Investor");
+                fund.call::<Val>("create_role", (me, role, name, actions));
+            }
+        }
+        fund
+    }
+
+    fn call<T: soroban_sdk::TryFromVal<Env, Val>>(
+        &self,
+        name: &str,
+        args: impl IntoVal<Env, Vec<Val>>,
+    ) -> T {
+        let name = Symbol::new(self.env, name);
+        self.env
+            .invoke_contract(&self.id, &name, args.into_val(self.env))
+    }
+
+    fn spiko(&self, name: &str, who: &Address, role: &str) {
+        let roles = at(self.env, "spiko_roles");
+        let role = Symbol::new(self.env, role);
+        let admin: Address =
+            self.env
+                .invoke_contract(&roles, &Symbol::new(self.env, "get_admin"), vec![self.env]);
+        let args = (admin, who, role).into_val(self.env);
+        self.env
+            .invoke_contract::<Val>(&roles, &Symbol::new(self.env, name), args);
+    }
+
+    fn admit(&self, who: &Address, yes: bool) {
+        match self.rules {
+            Rules::Classic => StellarAssetClient::new(self.env, &self.id).set_authorized(who, &yes),
+            Rules::Spiko => {
+                let name = if yes { "grant_role" } else { "revoke_role" };
+                self.spiko(name, who, "WLISTED");
+            }
+            Rules::Allowlist => {
+                let name = if yes { "allow_user" } else { "disallow_user" };
+                self.call(name, (who, &self.issuer))
+            }
+            Rules::Blocklist => {
+                let name = if yes { "unblock_user" } else { "block_user" };
+                self.call(name, (who, &self.issuer))
+            }
+            Rules::Sweep if self.call("user_exists", (who,)) => {
+                let name = if yes { "thaw_user" } else { "freeze_user" };
+                self.call(name, (&self.issuer, who))
+            }
+            Rules::Sweep => {
+                let word = |w| vec![self.env, Symbol::new(self.env, w)];
+                let role = sweep_role(self.env);
+                let kind = (word("Corporation"), word("International"));
+                self.call::<Val>("create_user", (&self.issuer, who, role, kind.0, kind.1));
+                self.call("whitelist_add", (&self.issuer, who, None::<BytesN<32>>))
+            }
+        }
+    }
+
+    fn mint(&self, to: &Address, amount: i128) {
+        match self.rules {
+            Rules::Classic => StellarAssetClient::new(self.env, &self.id).mint(to, &amount),
+            Rules::Blocklist => self.call("mint_from", (to, amount, &self.issuer)),
+            Rules::Sweep => self.call("mint", (&self.issuer, to, amount)),
+            _ => self.call("mint", (to, amount, &self.issuer)),
+        }
+    }
+
+    fn nav(&self) -> i128 {
+        if self.rules != Rules::Sweep {
+            return ONE;
+        }
+        let nav: Map<Symbol, i128> = self.call("get_current_nav", ());
+        nav.get_unchecked(Symbol::new(self.env, "for_redemption")) / 10 // 8 decimals to 7
+    }
+
+    /// Takes shares back from any holder, if this issuer can.
+    fn claw_back(&self, from: &Address, amount: i128) -> i128 {
+        match self.rules {
+            Rules::Classic => StellarAssetClient::new(self.env, &self.id).clawback(from, &amount),
+            Rules::Spiko => self.call("burn", (from, amount, &self.issuer)),
+            Rules::Allowlist => self.call("force_burn", (from, amount, &self.issuer)),
+            Rules::Sweep => self.call("clawback", (&self.issuer, from, amount)),
+            Rules::Blocklist => return 0,
+        }
+        amount
+    }
+}
+
+/// Every step a fund share can go through, with the issuer's own contract and its own rules.
+/// Without a public price feed, the price is the NAV that SWEEP keeps in its contract, or a dollar.
+/// Returns what the page shows about the fund.
+fn the_whole_life_of(code: &str, rules: Rules, feeds: &[&str]) -> std::string::String {
+    let sources = match rules {
+        Rules::Sweep => std::vec!["its own contract"],
+        _ => feeds.to_vec(),
+    };
+    let env = mainnet();
+    env.cost_estimate().budget().reset_unlimited();
+    let fund = Fund::new(&env, code, rules);
+    let feeds: std::vec::Vec<Address> = if feeds.is_empty() {
+        let admin = Address::generate(&env);
+        let base = FeedAsset::Other(Symbol::new(&env, "USD"));
+        let feed = env.register(
+            deployed(&env, "price_feed").as_slice(),
+            (&admin, &admin, 7_u32, base),
+        );
+        let asset = FeedAsset::Stellar(fund.id.clone());
+        let now = env.ledger().timestamp();
+        PriceFeedContractClient::new(&env, &feed).set_price(&admin, &asset, &fund.nav(), &now);
+        [feed].into()
+    } else {
+        feeds.iter().map(|name| at(&env, name)).collect()
+    };
+    let p = open_pool(&env, code, &feeds);
+    let (vault, token) = (&p.vault.address, TokenClient::new(&env, &fund.id));
+    let share = 10_i128.pow(token.decimals());
+
+    // A holder that the issuer knows sells 500 shares to a vault that it approved.
+    let holder = Address::generate(&env);
+    fund.admit(&holder, true);
+    fund.mint(&holder, 500 * share);
+    let open = p.vault.try_redeem(&holder, &(500 * share), &0).is_ok();
+    if !open {
+        fund.admit(vault, true);
+        p.vault.redeem(&holder, &(500 * share), &0);
+    }
+    let paid = balance(&env, &p.usdc.address, &holder);
+    let price = p.guard.get_safe_price().median_price;
+    let gross = 500 * price;
+    assert_eq!(paid, gross - (gross * 25 + 9_999) / 10_000, "{code}");
+
+    // The issuer uses every power it has against the vault.
+    let taken = fund.claw_back(vault, 200 * share);
+    fund.admit(vault, false);
+    let loss = p.vault.reconcile_clawback();
+    assert_eq!(
+        (loss.rwa_shortfall, loss.quarantined_now),
+        (taken, taken > 0)
+    );
+
+    // The LP leaves in the same minute, with all the cash and a claim on what is left.
+    let (cash, shares) = p.vault.withdraw_pro_rata(&p.lp, &p.shares);
+    assert_eq!((cash, shares), (10_000 * ONE - paid, 0), "{code}");
+    assert_eq!(p.vault.claim_of(&p.lp), 500 * share - taken);
+    fund.admit(vault, true);
+    p.vault.claim_rwa(&p.lp, &holder);
+    assert_eq!(token.balance(&holder), 500 * share - taken);
+    let issued: i128 = record("supply", code).parse().unwrap();
+    format!(
+        "  {{ \"code\": \"{code}\", \"contract\": \"{}\", \"decimals\": {}, \"shares\": {}, \"price\": {}, \"priced_by\": {sources:?}, \"asks_approval\": {}, \"claws_back\": {} }}",
+        record("address", code),
+        token.decimals(),
+        issued / share,
+        price as f64 / ONE as f64,
+        !open,
+        taken > 0
+    )
+}
+
+/// The page draws `funds.json`. After a new copy of the ledger, WRITE_FUNDS=1 writes it again.
+#[test]
+fn every_kind_of_fund_on_stellar_redeems_and_never_traps_the_lp() {
+    use Rules::*;
+    let funds = [
+        ("USTRY", Classic, &["redstone", "reflector"][..]),
+        ("CETES", Classic, &["redstone", "reflector"]),
+        ("TESOURO", Classic, &["redstone", "reflector"]),
+        ("EUROB", Classic, &["redstone"]),
+        ("GILTS", Classic, &["redstone"]),
+        ("KTB", Classic, &["redstone"]),
+        ("USDY", Classic, &["redstone"]),
+        ("BENJI", Classic, &[]),
+        ("SAFO", Spiko, &["xoxno"]),
+        ("eurSAFO", Spiko, &["xoxno"]),
+        ("gbpSAFO", Spiko, &["xoxno"]),
+        ("USTBL", Spiko, &["xoxno"]),
+        ("EUTBL", Spiko, &["xoxno"]),
+        ("UKTBL", Spiko, &["xoxno"]),
+        ("SPKCC", Spiko, &["xoxno"]),
+        ("eurSPKCC", Spiko, &["xoxno"]),
+        ("deJTRSY", Blocklist, &["redstone"]),
+        ("deJAAA", Blocklist, &["redstone"]),
+        ("JQQQ", Allowlist, &[]),
+        ("SWEEP", Sweep, &[]),
+    ];
+    let rows = funds.map(|(code, rules, feeds)| the_whole_life_of(code, rules, feeds));
+    let (ledger, time) = records("ledger").next().unwrap();
+    let map = format!(
+        "{{ \"ledger\": {ledger}, \"time\": {time}, \"funds\": [\n{}\n] }}\n",
+        rows.join(",\n")
+    );
+    let file = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/funds.json");
+    if std::env::var("WRITE_FUNDS").is_ok() {
+        std::fs::write(file, &map).unwrap();
+    }
+    assert_eq!(std::fs::read_to_string(file).unwrap(), map);
 }

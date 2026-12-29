@@ -263,6 +263,8 @@ fn the_pool_is_the_one_blend_released() {
 /// repays the loan, sells the fund and leaves with a profit, in one transaction.
 #[test]
 fn a_loan_is_liquidated_on_a_sunday_by_someone_the_issuer_never_approved() {
+    // A hundred million shares of a fund with 18 decimals still count as all of the collateral.
+    assert!(super::EVERYTHING > 100_000_000 * 10_i128.pow(18));
     let w = Weekend::friday();
     w.pass(2 * DAY);
     w.open_auction();

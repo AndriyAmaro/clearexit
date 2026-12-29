@@ -9,17 +9,17 @@
     "explorer": "https://stellar.expert/explorer/testnet"
   },
   "accounts": {
-    "clearexit-admin": "GDW6ZWOW4CIIVNBUTW45PDUYERYBIZCREMNHI7WERN474STTPNZMUPF2",
-    "clearexit-issuer": "GA4U6E2R5J75FDKN3S74QPRENNTYM3AG7WK2LIPHQHG3NFCGSBCMRMTB",
-    "clearexit-usd_issuer": "GA4C3UHAPFU5Q2YSFLD6UJ7TNMWYRVQRCDYQFO4NRMT6RHYLG6NO5GHC",
-    "clearexit-feed_a": "GBDLZW7CXZV7P36I2O55CXZE3OOURJPBS2ZE36L26DBZXHPK4XZSWFTS",
-    "clearexit-feed_b": "GBEWHCCAXXQQRPJYC3E2IGOYG4PZ45SLTSUSWEGGPP5IFFDVKHPOBIIQ",
-    "clearexit-feed_c": "GBS2234VZY4SQP3EUHVIVUQ6LJ7I725PL37SKFQ7SPWJ7I67LX5T3CRK",
-    "clearexit-lp1": "GBE6JMIRQHEDEWTZ26BVQFC2TXEVT7GIXA7BKR7YJALQPSYOLS2AG6B7",
-    "clearexit-lp2": "GBGYFMWWAVFJX4N23TWTP2L3PFZ3WTFEYIG3JB66MTJK65L76WBG4LU4",
-    "clearexit-holder": "GDBU4IPB3U5PXVWK735WZOTA2P6KSCHP4GHI6MVRILYVPW5JGERDSKMN",
-    "clearexit-demo": "GC3JBGJYVO3P5LE6UHPDOI2X3OCJKFON3IO2ZSAZ3YJX5QOQPVPKLUWI",
-    "clearexit-custodian": "GAAJE77KVTD2ZUABNQKX4CA46VVT5EFOJGBDK7PMXCWHGTSPKABTH3T3"
+    "clearexit-admin": "GD2IER2PXGI7GXSSJGTXU2RP4DMDE3THAQIHPIXVPBMUIUBLFXR7YLTD",
+    "clearexit-issuer": "GAMR2K24W6K7MOPQ2Q5TUB5UV5J34OSBPJLCCL2WNNFVLAUECPW5NU3E",
+    "clearexit-usd_issuer": "GBWYNBLCPQSTHTNOFG74I3YWXOMSACP5G76R3XHIJWXXZD5NXMKAB3BF",
+    "clearexit-feed_a": "GCV7UDS4CXH6UVAP6MEBPXG6UR4JTY26YKIFIB3Z7Q4VQSQMLZK5YGQ7",
+    "clearexit-feed_b": "GBE3R5SWYJZVTFU5YJQ35XZE7VB2M72RI7JSYNHMMGVJHOE3PPLZSZZW",
+    "clearexit-feed_c": "GCWIG5GBTZSA2HJLXJX7A32PKJR7B5ULUVXBOQWUMRRLUBUUDNMPSVRC",
+    "clearexit-lp1": "GCAJTAABLJFQSWNNJH6ADCNRQTTG6QIXMH54JVRBZKIKTMWIPBJXSKQQ",
+    "clearexit-lp2": "GCLTSIDYKG77FJLPDFW7VT5K4EUG6CWZ5BZQIR3YDE4B76OQ4W5QUAR2",
+    "clearexit-holder": "GDMZ2TROMCY7NQKHH6HHNCDNJKJX7PJWXGXIRCKXTXWWXSC6ABOIMLLY",
+    "clearexit-demo": "GBJUTRRUH5IMXS55ZCWWKRGBF2QMFVS26PS4JJKFYVWSW7VCFK2244ZV",
+    "clearexit-custodian": "GC6AXMCUFZSDGHRJKJX5S6BHPCVPPNTMZCRYYFZK6PIBPESBS2HUK7HZ"
   },
   "external": {
     "reflector_feed": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
@@ -27,127 +27,127 @@
   },
   "nav_attestation": {
     "yield_bps": 420,
-    "valid_until": 1802391221
+    "valid_until": 1802466453
   },
   "contracts": {
     "test_issuer": {
-      "contract_id": "CAXS2FB6YQLNQZ5XLTXP2A4EAF3K5SUQY6OSCIKYOT62ZOW66H4HKFBT",
+      "contract_id": "CBBHXFWVFETFKF6TMGCTGGVZGMR3X6QW6LXNE3HYDTABQEQPBKC7RGI3",
       "wasm": "clearexit_test_issuer",
       "wasm_hash": "f4d58b3fb057944a2a917c939f4eadb8e81bf39f29b810c2428541d34879c51d",
       "wasm_upload_tx": {
         "label": "upload_clearexit_test_issuer",
-        "hash": "b80a39114cbe57afb4f29cfab836fc5eebbdba50abf00ac8b5f56a9aa1af2dc6",
-        "ledger": 6496024,
+        "hash": "f21c47f721c6246a6d8e7d78ef803e95f27219df7afddc672a5ad291ef8fe6d6",
+        "ledger": 6511070,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/b80a39114cbe57afb4f29cfab836fc5eebbdba50abf00ac8b5f56a9aa1af2dc6",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/f21c47f721c6246a6d8e7d78ef803e95f27219df7afddc672a5ad291ef8fe6d6",
         "preimage": "AAAADQAAACD01Ys/sFeUSiqRfJOfTq246Bvznym4EMJChUHTSHnFHQAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_test_issuer",
-        "hash": "fd10367029c7b08bf02e5c032011a6f7182810168d41a063599bdd83ae54f218",
-        "ledger": 6496028,
+        "hash": "62ce66d385079c30233102337eb9ec587dd7ef97e52731a4b3f1917e46a16eb1",
+        "ledger": 6511074,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/fd10367029c7b08bf02e5c032011a6f7182810168d41a063599bdd83ae54f218",
-        "preimage": "AAAAEgAAAAEvLRQ+xBbYZ7dc7v0DhAF2rsqQx50hIVh0/ay63vH4dQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/62ce66d385079c30233102337eb9ec587dd7ef97e52731a4b3f1917e46a16eb1",
+        "preimage": "AAAAEgAAAAFCe5bVKSZVF9NhhTMauTMju/oW8u7SbPgcwBgSDwqF+AAAAAA="
       }
     },
     "tTBILL": {
-      "contract_id": "CA75VP5Z7FJMWAZBIAQ7JDJHUZZT55FJKVW6IQXFDHBTNRSOU35OVTQG",
-      "asset": "tTBILL:GA4U6E2R5J75FDKN3S74QPRENNTYM3AG7WK2LIPHQHG3NFCGSBCMRMTB",
+      "contract_id": "CACEQIBHFPMLTXOLJ4COQE2SMFBOTEDS7JDT7YMJ5KILYCQMBXQI6HVC",
+      "asset": "tTBILL:GAMR2K24W6K7MOPQ2Q5TUB5UV5J34OSBPJLCCL2WNNFVLAUECPW5NU3E",
       "decimals": 7,
       "deploy_tx": {
         "label": "deploy_tTBILL",
-        "hash": "da20d648cde754fa49f2a70f36e91c8a77022b78c3e0a1ac771e5910629cc259",
-        "ledger": 6496029,
+        "hash": "c2ffc8a90d89d0856a41c74e76d44004884b775cfdafb8b8b4da76a087259472",
+        "ledger": 6511075,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/da20d648cde754fa49f2a70f36e91c8a77022b78c3e0a1ac771e5910629cc259",
-        "preimage": "AAAAEgAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/c2ffc8a90d89d0856a41c74e76d44004884b775cfdafb8b8b4da76a087259472",
+        "preimage": "AAAAEgAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAA="
       }
     },
     "tUSDC": {
-      "contract_id": "CABTYPQYKFF2Z4INTRF4QOE6CA7LR7DONK3AFKRR6OOXTKK56I2VDQ52",
-      "asset": "tUSDC:GA4C3UHAPFU5Q2YSFLD6UJ7TNMWYRVQRCDYQFO4NRMT6RHYLG6NO5GHC",
+      "contract_id": "CD6IW4YZYZKMLVGUNPMKZCCY2TYE26AP2OZAAFVKVT6OUYJWTXQOSVOH",
+      "asset": "tUSDC:GBWYNBLCPQSTHTNOFG74I3YWXOMSACP5G76R3XHIJWXXZD5NXMKAB3BF",
       "decimals": 7,
       "deploy_tx": {
         "label": "deploy_tUSDC",
-        "hash": "be76ac65120fb4adb4b90deb4f853c8f7fd60974241cb7f1b585e16451385df7",
-        "ledger": 6496031,
+        "hash": "1ea25e51fc3bb0340f7ef201cccd79ed0adaf49e881d5cbae96cead86abac6a4",
+        "ledger": 6511077,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/be76ac65120fb4adb4b90deb4f853c8f7fd60974241cb7f1b585e16451385df7",
-        "preimage": "AAAAEgAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/1ea25e51fc3bb0340f7ef201cccd79ed0adaf49e881d5cbae96cead86abac6a4",
+        "preimage": "AAAAEgAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAA="
       }
     },
     "feed_a": {
-      "contract_id": "CAN4WBOC2LX5A6S5WTOX6MW43JDYAINB65USIDAQ3MNBGLBFX3DTUQBJ",
+      "contract_id": "CALSVV5WF3NGOMCLLHJ7YX7OQML4UN74FL3PUO6NKV3HP3QANKRYCCHK",
       "wasm": "clearexit_price_feed",
       "wasm_hash": "2525e44265254117a0459320ec2be126ecf60e2a7d399a4604f492a2f493d9f1",
       "decimals": 7,
       "initial_price": "10425000",
       "wasm_upload_tx": {
         "label": "upload_clearexit_price_feed",
-        "hash": "40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
-        "ledger": 6496023,
+        "hash": "5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
+        "ledger": 6511069,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
         "preimage": "AAAADQAAACAlJeRCZSVBF6BFkyDsK+Em7PYOKn05mkYE9JKi9JPZ8QAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_feed_a",
-        "hash": "5f28f016fbe7ebaf42a1c5249c85512087af29ca6ee9deb0b8aa131022708a40",
-        "ledger": 6496033,
+        "hash": "806960ab79525af489b547b3664b8fc322909de1685c4ed50bc34016fbd571d9",
+        "ledger": 6511079,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/5f28f016fbe7ebaf42a1c5249c85512087af29ca6ee9deb0b8aa131022708a40",
-        "preimage": "AAAAEgAAAAEbywXC0u/Qel203X8y3NpHgCGh92kkDBDbGhMsJb7HOgAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/806960ab79525af489b547b3664b8fc322909de1685c4ed50bc34016fbd571d9",
+        "preimage": "AAAAEgAAAAEXKte2LtpnMEtZ0/xf7oMXyjf8Kvb6O81VdnfuAGqjgQAAAAA="
       }
     },
     "feed_b": {
-      "contract_id": "CDNIL5OMMN3LX7I7OWESKO3GGTMRQGYHHEGH5GRN2UEPV6FOJCR3KWTS",
+      "contract_id": "CBVVJSQV5S3N4UPAO63YHPH5JREVHRBW54TT4UMJKG3I6GVQ7ICHOQ75",
       "wasm": "clearexit_price_feed",
       "wasm_hash": "2525e44265254117a0459320ec2be126ecf60e2a7d399a4604f492a2f493d9f1",
       "decimals": 8,
       "initial_price": "104251000",
       "wasm_upload_tx": {
         "label": "upload_clearexit_price_feed",
-        "hash": "40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
-        "ledger": 6496023,
+        "hash": "5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
+        "ledger": 6511069,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
         "preimage": "AAAADQAAACAlJeRCZSVBF6BFkyDsK+Em7PYOKn05mkYE9JKi9JPZ8QAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_feed_b",
-        "hash": "46dabc40f0d7897b8cd724bf7cff93450ba8c0c5078894765f17514d2f57d101",
-        "ledger": 6496035,
+        "hash": "53cd7b7e22d21038d2647d6f56f066aab1328c9ff90f3bc0493b85f37e3b5cd7",
+        "ledger": 6511081,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/46dabc40f0d7897b8cd724bf7cff93450ba8c0c5078894765f17514d2f57d101",
-        "preimage": "AAAAEgAAAAHahfXMY3a7/R91iSU7ZjTZGBsHOQx+mi3VCPr4rkijtQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/53cd7b7e22d21038d2647d6f56f066aab1328c9ff90f3bc0493b85f37e3b5cd7",
+        "preimage": "AAAAEgAAAAFrVMoV7LbeUeB3t4O8/UxJU8Q27yc+UYlRto8asPoEdwAAAAA="
       }
     },
     "feed_c": {
-      "contract_id": "CA63S2ISCZU4SWJPM2MTF4NTVAV7FLWS6C7CXGBRZD333CE4BAH4SPXX",
+      "contract_id": "CB5QCYB3OYVFQXZPW65OGRGSZWIQRLGOXKEMPCCYDKL4T25XQ6RIGDQ7",
       "wasm": "clearexit_price_feed",
       "wasm_hash": "2525e44265254117a0459320ec2be126ecf60e2a7d399a4604f492a2f493d9f1",
       "decimals": 14,
       "initial_price": "104249000000000",
       "wasm_upload_tx": {
         "label": "upload_clearexit_price_feed",
-        "hash": "40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
-        "ledger": 6496023,
+        "hash": "5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
+        "ledger": 6511069,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/40ae6502b3113dd0ab5d04c55a717adcbba7ab596689310f1765e5de02b2f80e",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/5ab9a83d28c85f54aaec60b8b70acf10d8ffcb702c8df2dc14a9e57989c9f62a",
         "preimage": "AAAADQAAACAlJeRCZSVBF6BFkyDsK+Em7PYOKn05mkYE9JKi9JPZ8QAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_feed_c",
-        "hash": "c6c185e42567a05acd51f2bfc39a6ee910d858c75e9ab8b36e424006eeff02ec",
-        "ledger": 6496037,
+        "hash": "06d86bb9b466d459996a2de6c4c1c8b885d86a1d92713184072993d3ced11ee7",
+        "ledger": 6511083,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/c6c185e42567a05acd51f2bfc39a6ee910d858c75e9ab8b36e424006eeff02ec",
-        "preimage": "AAAAEgAAAAE9uWkSFmnJWS9mmTLxs6gr8q7S8L4rmDHI972InAgPyQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/06d86bb9b466d459996a2de6c4c1c8b885d86a1d92713184072993d3ced11ee7",
+        "preimage": "AAAAEgAAAAF7AWA7dipYXy+3uuNE0s2RCKzOuojHiFgal8nrt4eigwAAAAA="
       }
     },
     "oracle_guard": {
-      "contract_id": "CCHBWYWRQ7FD4RAXQLMJO7TU25AD6DOINN6EQHP4WW26SOA4E6PXZSTT",
+      "contract_id": "CB3XHJATT3JIS5W5XMXDBVNQFFXF3H5UEUMEUHXMNF3MOOQMRO347CRL",
       "wasm": "clearexit_oracle_guard",
       "wasm_hash": "6f4e7f22959b078cca4710f6521ea0d8114e2972b0f996203139e6a76d2d935a",
       "quorum": 2,
@@ -156,48 +156,48 @@
       "max_daily_move_bps": 50,
       "wasm_upload_tx": {
         "label": "upload_clearexit_oracle_guard",
-        "hash": "1562f5639d69c4a05d1a2fee8b774aa7165288f4a25d807baef70de77bf799bd",
-        "ledger": 6496025,
+        "hash": "ed1bf099f469058e08615f5e37dbeb4eee276a78fe53fe0e646f6d7c870bf38f",
+        "ledger": 6511071,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/1562f5639d69c4a05d1a2fee8b774aa7165288f4a25d807baef70de77bf799bd",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/ed1bf099f469058e08615f5e37dbeb4eee276a78fe53fe0e646f6d7c870bf38f",
         "preimage": "AAAADQAAACBvTn8ilZsHjMpHEPZSHqDYEU4pcrD5liAxOeanbS2TWgAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_oracle_guard",
-        "hash": "46a4f305822cfeac96b1761067c2b01515ee9f49035741faf111d975b9335f6f",
-        "ledger": 6496039,
+        "hash": "1d547fd8f1017e278c28cea15415bd4657e95abd54088279778e6d4ce52377ed",
+        "ledger": 6511085,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/46a4f305822cfeac96b1761067c2b01515ee9f49035741faf111d975b9335f6f",
-        "preimage": "AAAAEgAAAAGOG2LRh8o+RBeC2Jd+dNdAPw3Ia3xIHfy1tek4HCeffAAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/1d547fd8f1017e278c28cea15415bd4657e95abd54088279778e6d4ce52377ed",
+        "preimage": "AAAAEgAAAAF3c6QTntKJdt27LjDVsCluXZ+0JRhKHuxpdsc6DIu3zwAAAAA="
       }
     },
     "clearexit_vault": {
-      "contract_id": "CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG",
+      "contract_id": "CCDPTOTZM267R4HXYRKMHGNZZVBAX4R6HR4FZXIRBMROAXBT6YQOQUMA",
       "wasm": "clearexit_vault",
-      "wasm_hash": "ea0c34f9846b38eccc2420abb5a1af75b5355f46a948f84e640024eb702d20e2",
+      "wasm_hash": "2926545777cb54515ac828266d18d727b29d1fa0329cf26e6ea6883529af0a37",
       "fee_bps": 25,
       "quarantine_threshold_bps": 500,
       "min_liquidity_bps": 1000,
       "timelock_sec": 86400,
       "wasm_upload_tx": {
         "label": "upload_clearexit_vault",
-        "hash": "453741d744ef59d407093ca13321c932f6a7022096ea1bade875f3d5873511db",
-        "ledger": 6496026,
+        "hash": "58398dfcd01a7afec945e74d3e08fb5cf89f33aecb77f561e73d40b4775faae0",
+        "ledger": 6511072,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/453741d744ef59d407093ca13321c932f6a7022096ea1bade875f3d5873511db",
-        "preimage": "AAAADQAAACDqDDT5hGs47MwkIKu1oa91tTVfRqlI+E5kACTrcC0g4gAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/58398dfcd01a7afec945e74d3e08fb5cf89f33aecb77f561e73d40b4775faae0",
+        "preimage": "AAAADQAAACApJlRXd8tUUVrIKCZtGNcnsp0foDKc8m5upog1Ka8KNwAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_clearexit_vault",
-        "hash": "767d005ede061331d9f479b722f2600155e33a277dbe563dc4625df0bbd5cec4",
-        "ledger": 6496040,
+        "hash": "d0fb29ab19d5106385dfac2ce296b7d24d5f2216ea8e51c3e74d5eddde6ad989",
+        "ledger": 6511086,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/767d005ede061331d9f479b722f2600155e33a277dbe563dc4625df0bbd5cec4",
-        "preimage": "AAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/d0fb29ab19d5106385dfac2ce296b7d24d5f2216ea8e51c3e74d5eddde6ad989",
+        "preimage": "AAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAAA="
       }
     },
     "live_guard": {
-      "contract_id": "CBB3WGXNB3LTGWCLP4HG3AD5DDRTGNMLO2JWGEK5MPVLYSOKZRHWSVZ5",
+      "contract_id": "CA5FT3D2L4UKA2E564JLBOZ7SOQXTYPRD65ZUKNWWPACT6AJHGFDQP2O",
       "wasm": "clearexit_oracle_guard",
       "wasm_hash": "6f4e7f22959b078cca4710f6521ea0d8114e2972b0f996203139e6a76d2d935a",
       "quorum": 1,
@@ -206,146 +206,146 @@
       "max_daily_move_bps": 2000,
       "wasm_upload_tx": {
         "label": "upload_clearexit_oracle_guard",
-        "hash": "1562f5639d69c4a05d1a2fee8b774aa7165288f4a25d807baef70de77bf799bd",
-        "ledger": 6496025,
+        "hash": "ed1bf099f469058e08615f5e37dbeb4eee276a78fe53fe0e646f6d7c870bf38f",
+        "ledger": 6511071,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/1562f5639d69c4a05d1a2fee8b774aa7165288f4a25d807baef70de77bf799bd",
+        "explorer": "https://stellar.expert/explorer/testnet/tx/ed1bf099f469058e08615f5e37dbeb4eee276a78fe53fe0e646f6d7c870bf38f",
         "preimage": "AAAADQAAACBvTn8ilZsHjMpHEPZSHqDYEU4pcrD5liAxOeanbS2TWgAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_live_guard",
-        "hash": "9433a91475d06a1f0c35a1104d61535fa2571ecf130b9b08f71fef91c33772eb",
-        "ledger": 6496041,
+        "hash": "7adbf3d9af260704d683d7352b80ee0187d3917a72009386df35810492ad2d3b",
+        "ledger": 6511087,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/9433a91475d06a1f0c35a1104d61535fa2571ecf130b9b08f71fef91c33772eb",
-        "preimage": "AAAAEgAAAAFDuxrtDtczWEt/Dm2AfRjjMzWLdpNjEV1j6rxJysxPaQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/7adbf3d9af260704d683d7352b80ee0187d3917a72009386df35810492ad2d3b",
+        "preimage": "AAAAEgAAAAE6Wex6XyigaJ33ErC7P5OheeHxH7uaKbazwCn4CTmKOAAAAAA="
       }
     },
     "live_vault": {
-      "contract_id": "CAPGJGX2JJANMECL7RD4W6XEODZHLEPRAM6JWU7VTFPUIQSXFE2MDD6N",
+      "contract_id": "CBOFJDTOV47O3EELB2YA2VYWTMFYYNQQ4Z374D3MVWQFXOFMQHJN4K4P",
       "wasm": "clearexit_vault",
-      "wasm_hash": "ea0c34f9846b38eccc2420abb5a1af75b5355f46a948f84e640024eb702d20e2",
+      "wasm_hash": "2926545777cb54515ac828266d18d727b29d1fa0329cf26e6ea6883529af0a37",
       "fee_bps": 25,
       "quarantine_threshold_bps": 500,
       "min_liquidity_bps": 1000,
       "timelock_sec": 86400,
       "wasm_upload_tx": {
         "label": "upload_clearexit_vault",
-        "hash": "453741d744ef59d407093ca13321c932f6a7022096ea1bade875f3d5873511db",
-        "ledger": 6496026,
+        "hash": "58398dfcd01a7afec945e74d3e08fb5cf89f33aecb77f561e73d40b4775faae0",
+        "ledger": 6511072,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/453741d744ef59d407093ca13321c932f6a7022096ea1bade875f3d5873511db",
-        "preimage": "AAAADQAAACDqDDT5hGs47MwkIKu1oa91tTVfRqlI+E5kACTrcC0g4gAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/58398dfcd01a7afec945e74d3e08fb5cf89f33aecb77f561e73d40b4775faae0",
+        "preimage": "AAAADQAAACApJlRXd8tUUVrIKCZtGNcnsp0foDKc8m5upog1Ka8KNwAAAAA="
       },
       "deploy_tx": {
         "label": "deploy_live_vault",
-        "hash": "59169c21263782b6e8dc73e5d71a430236a4d6f70eb04fcb6bed128326ba71ab",
-        "ledger": 6496042,
+        "hash": "b9287b71cb2f7a7cfddae3628b03cffe60d03c296a06cc56edb4ade7f0a54137",
+        "ledger": 6511088,
         "successful": true,
-        "explorer": "https://stellar.expert/explorer/testnet/tx/59169c21263782b6e8dc73e5d71a430236a4d6f70eb04fcb6bed128326ba71ab",
-        "preimage": "AAAAEgAAAAEeZJr6SkDWEEv8R8t65HDydZHxAzybU/WZX0RCVyk0wQAAAAA="
+        "explorer": "https://stellar.expert/explorer/testnet/tx/b9287b71cb2f7a7cfddae3628b03cffe60d03c296a06cc56edb4ade7f0a54137",
+        "preimage": "AAAAEgAAAAFcVI5urz7tkIsOsA1XFpsLjDYQ5nf+D2ytoFu4rIHS3gAAAAA="
       }
     }
   },
   "setup_transactions": [
     {
       "label": "tTBILL_set_admin",
-      "hash": "289fb0f5dbd883bbb157f590f2afbbf3de4e467135e87c877a24fb8b92304a85",
-      "ledger": 6496030,
+      "hash": "3f70d226d7599fdae3bcb9951e45c810dff41b10c9bc58770ca7030b25e86b72",
+      "ledger": 6511076,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/289fb0f5dbd883bbb157f590f2afbbf3de4e467135e87c877a24fb8b92304a85",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/3f70d226d7599fdae3bcb9951e45c810dff41b10c9bc58770ca7030b25e86b72",
       "note": "tTBILL is administered by the test issuer",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAAlzZXRfYWRtaW4AAAAAAAASAAAAAAAAAAA5TxNR6n/SjU3cv8g+JGtnhmwG/ZWloeeBzbaURpBEyAAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAABIAAAABLy0UPsQW2Ge3XO79A4QBdq7KkMedISFYdP2sut7x+HU="
+      "preimage": "AAAAAQAAAAEAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAAlzZXRfYWRtaW4AAAAAAAASAAAAAAAAAAAZHStct5X2OfDUOzoHtK9TvjpBelYhL1ZrS1WChBPt1gAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAABIAAAABQnuW1SkmVRfTYYUzGrkzI7v6FvLu0mz4HMAYEg8Khfg="
     },
     {
       "label": "tUSDC_set_admin",
-      "hash": "34fa35770fa32b3b2348606896beb5bd51b9897a75676426b6d321c3923d910f",
-      "ledger": 6496032,
+      "hash": "620b2849064c4f7f1845597bca2810c6092266a9046beb460d665f3c3b02d6d9",
+      "ledger": 6511078,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/34fa35770fa32b3b2348606896beb5bd51b9897a75676426b6d321c3923d910f",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/620b2849064c4f7f1845597bca2810c6092266a9046beb460d665f3c3b02d6d9",
       "note": "tUSDC is administered by the test issuer",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAADAAAADwAAAAlzZXRfYWRtaW4AAAAAAAASAAAAAAAAAAA4LdDgeWnYaxIqx+on82stiNYREPECu42LJ+ifCzea7gAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAABIAAAABLy0UPsQW2Ge3XO79A4QBdq7KkMedISFYdP2sut7x+HU="
+      "preimage": "AAAAAQAAAAEAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAADAAAADwAAAAlzZXRfYWRtaW4AAAAAAAASAAAAAAAAAABthoVifCUzza4pv8RvFruZIAn9N/0d3OhNr3yPrbsUAAAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAABIAAAABQnuW1SkmVRfTYYUzGrkzI7v6FvLu0mz4HMAYEg8Khfg="
     },
     {
       "label": "attest_feed_a",
-      "hash": "3c566c5e4622c4aec93215e138d7491eacec7e0c76f3fc3255bc4d13943c599c",
-      "ledger": 6496034,
+      "hash": "94240cedd14016ea661063ed35a3531d306415d1c0a5499f770e4137002836e3",
+      "ledger": 6511080,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/3c566c5e4622c4aec93215e138d7491eacec7e0c76f3fc3255bc4d13943c599c",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/94240cedd14016ea661063ed35a3531d306415d1c0a5499f770e4137002836e3",
       "note": "NAV accruing 4.20% a year, valid for 45 days",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAARvLBcLS79B6XbTdfzLc2keAIaH3aSQMENsaEywlvsc6AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv2XAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+      "preimage": "AAAAAQAAAAEAAAAAAAAAARcq17Yu2mcwS1nT/F/ugxfKN/wq9vo7zVV2d+4AaqOBAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCN1AAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
     },
     {
       "label": "attest_feed_b",
-      "hash": "9a4a674e78e4f5e150a4c985e1b5fbaba1ad4d6b580373f9f2ee33e52bde5d60",
-      "ledger": 6496036,
+      "hash": "70599f02545b54f14d9b35a535c7e3ec44a671dbd1ff3d4801d074ea74536919",
+      "ledger": 6511082,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/9a4a674e78e4f5e150a4c985e1b5fbaba1ad4d6b580373f9f2ee33e52bde5d60",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/70599f02545b54f14d9b35a535c7e3ec44a671dbd1ff3d4801d074ea74536919",
       "note": "NAV accruing 4.20% a year, valid for 45 days",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAAdqF9cxjdrv9H3WJJTtmNNkYGwc5DH6aLdUI+viuSKO1AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv2hAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAY2vngAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+      "preimage": "AAAAAQAAAAEAAAAAAAAAAWtUyhXstt5R4He3g7z9TElTxDbvJz5RiVG2jxqw+gR3AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCN/AAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAY2vngAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
     },
     {
       "label": "attest_feed_c",
-      "hash": "bf8ffcc874a2905226981f2ab7a5ca591c2cb3d07d3791c6a072dc065d87a551",
-      "ledger": 6496038,
+      "hash": "972a62318390447e8f52da60128b7914b80049ba1ea066c54bef6e348c51810e",
+      "ledger": 6511084,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/bf8ffcc874a2905226981f2ab7a5ca591c2cb3d07d3791c6a072dc065d87a551",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/972a62318390447e8f52da60128b7914b80049ba1ea066c54bef6e348c51810e",
       "note": "NAV accruing 4.20% a year, valid for 45 days",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAAT25aRIWaclZL2aZMvGzqCvyrtLwviuYMcj3vYicCA/JAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv2rAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABe0Fyc+gAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+      "preimage": "AAAAAQAAAAEAAAAAAAAAAXsBYDt2KlhfL7e640TSzZEIrM66iMeIWBqXyeu3h6KDAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCOJAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABe0Fyc+gAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
     },
     {
       "label": "issuer_approves_vault",
-      "hash": "dc01d190460aba7ffae461f4702e07956ea4d92f7fa6a6db22f5ee3de7e4c885",
-      "ledger": 6496043,
+      "hash": "9cbd3fa0a7444c451d6418d0e3975fce5989a8ac67d419660194929524772bf3",
+      "ledger": 6511089,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/dc01d190460aba7ffae461f4702e07956ea4d92f7fa6a6db22f5ee3de7e4c885",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/9cbd3fa0a7444c451d6418d0e3975fce5989a8ac67d419660194929524772bf3",
       "note": "the issuer approves the vault as a holder of tTBILL",
-      "preimage": "AAAAAQAAAAEAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAAAAAAAAB"
+      "preimage": "AAAAAQAAAAEAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAAAAAAAAB"
     },
     {
       "label": "faucet_lp1",
-      "hash": "3fe635af40bc8ee1f87d38ebcf48ebff53977f79516689a0e1790bf99c44edb4",
-      "ledger": 6496044,
+      "hash": "d706c9f5ebc406632a06a5658a3f249edb2cc82ad5eb8047ecf60fe90e3954ad",
+      "ledger": 6511090,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/3fe635af40bc8ee1f87d38ebcf48ebff53977f79516689a0e1790bf99c44edb4",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/d706c9f5ebc406632a06a5658a3f249edb2cc82ad5eb8047ecf60fe90e3954ad",
       "note": "lp1 gets 30,000 tUSDC and is approved to hold tTBILL",
-      "preimage": "AAAAAQAAAAMAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAASeSxEYHIMlp514NYFFqdyVn8yLg+FUf4SBcHyw5ctAMAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAAAAAAAQAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAABJ5LERgcgyWnnXg1gUWp3JWfzIuD4VR/hIFwfLDly0AwAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAEXZZLgAAAAAAAAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAAEnksRGByDJaedeDWBRanclZ/Mi4PhVH+EgXB8sOXLQDAAAADgAAAD90VEJJTEw6R0E0VTZFMlI1Sjc1RkRLTjNTNzRRUFJFTk5UWU0zQUc3V0syTElQSFFIRzNORkNHU0JDTVJNVEIAAAAAAAAAAAE="
+      "preimage": "AAAAAQAAAAMAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAgJmAAVpLCVmtSfwBibGE5m9BF2H7xNYhypCpssh4U3kAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAAAAAAAQAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAACAmYABWksJWa1J/AGJsYTmb0EXYfvE1iHKkKmyyHhTeQAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAEXZZLgAAAAAAAAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAAICZgAFaSwlZrUn8AYmxhOZvQRdh+8TWIcqQqbLIeFN5AAAADgAAAD90VEJJTEw6R0FNUjJLMjRXNks3TU9QUTJRNVRVQjVVVjVKMzRPU0JQSkxDQ0wyV05ORlZMQVVFQ1BXNU5VM0UAAAAAAAAAAAE="
     },
     {
       "label": "faucet_lp2",
-      "hash": "f77953d1d5ba97939c29e4de41e5a9933c74c68c43efa2895f527a7c64f6b349",
-      "ledger": 6496045,
+      "hash": "1a508c72d0a0beb6bed4bdd02b4bc585691499b45a0086b7fd94ae358dc1aa19",
+      "ledger": 6511091,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/f77953d1d5ba97939c29e4de41e5a9933c74c68c43efa2895f527a7c64f6b349",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/1a508c72d0a0beb6bed4bdd02b4bc585691499b45a0086b7fd94ae358dc1aa19",
       "note": "lp2 gets 20,000 tUSDC; it has no tTBILL trustline and no approval",
-      "preimage": "AAAAAQAAAAIAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAATYKy1gVKm/G63O036Xt5c7tMpMINtIfeZNKvdX/1gm4AAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAAAAAAAQAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAABNgrLWBUqb8brc7Tfpe3lzu0ykwg20h95k0q91f/WCbgAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAC6Q7dAA"
+      "preimage": "AAAAAQAAAAIAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAlzkgeFG/8qVvGW36z6rhKG8K2ehzBEd4GTgf+dDluwoAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAAAAAAAQAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAACXOSB4Ub/ypW8ZbfrPquEobwrZ6HMER3gZOB/50OW7CgAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAC6Q7dAA"
     },
     {
       "label": "faucet_holder",
-      "hash": "9334da0f35817f2fb82d354b5b95bffdefb82ff996427990ed1046132e174c43",
-      "ledger": 6496046,
+      "hash": "938f8dbb9dcb7406176ca0feee88030024fdd046890d12347337ecd2759041e7",
+      "ledger": 6511092,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/9334da0f35817f2fb82d354b5b95bffdefb82ff996427990ed1046132e174c43",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/938f8dbb9dcb7406176ca0feee88030024fdd046890d12347337ecd2759041e7",
       "note": "the holder gets 20,000 tTBILL",
-      "preimage": "AAAAAQAAAAMAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAw04h4d06+9bK/vtsumDT/KkI7+GOjzKxQvFX26kxIjkAAAAOAAAAP3RUQklMTDpHQTRVNkUyUjVKNzVGREtOM1M3NFFQUkVOTlRZTTNBRzdXSzJMSVBIUUhHM05GQ0dTQkNNUk1UQgAAAAAAAAAAAQAAAAAAAAABP9q/uflSywMhQCH0jSemcz70qVVt5ELlGcM2xk6m+uoAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAAAoAAAAAAAAAAAAAAC6Q7dAAAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAAMNOIeHdOvvWyv77bLpg0/ypCO/hjo8ysULxV9upMSI5AAAADgAAAD50VVNEQzpHQTRDM1VIQVBGVTVRMllTRkxENlVKN1ROTVdZUlZRUkNEWVFGTzROUk1UNlJIWUxHNk5PNUdIQwAAAAAAAAAAAAE="
+      "preimage": "AAAAAQAAAAMAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAA2Z1OLmCx9sFHP452iG1Kk3+9NrmuiIlXne1ryF4AXIYAAAAOAAAAP3RUQklMTDpHQU1SMksyNFc2SzdNT1BRMlE1VFVCNVVWNUozNE9TQlBKTENDTDJXTk5GVkxBVUVDUFc1TlUzRQAAAAAAAAAAAQAAAAAAAAABBEggJyvYud3LTwToE1JhQumQcvpHP+GJ6pC8CgwN4I8AAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAAAoAAAAAAAAAAAAAAC6Q7dAAAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAANmdTi5gsfbBRz+OdohtSpN/vTa5roiJV53ta8heAFyGAAAADgAAAD50VVNEQzpHQldZTkJMQ1BRU1RIVE5PRkc3NEkzWVdYT01TQUNQNUc3NlIzWEhJSldYWFpENU5YTUtBQjNCRgAAAAAAAAAAAAE="
     },
     {
       "label": "faucet_custodian",
-      "hash": "0fd2dd5c7d15452f48f8402a6a876e352287a89d9f9b12bbaeb864bd0a879ca2",
-      "ledger": 6496047,
+      "hash": "b29d5b3202f5636f58dd344822515d650fba03d8baef63a3e5306bf3252d7bc0",
+      "ledger": 6511093,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/0fd2dd5c7d15452f48f8402a6a876e352287a89d9f9b12bbaeb864bd0a879ca2",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/b29d5b3202f5636f58dd344822515d650fba03d8baef63a3e5306bf3252d7bc0",
       "note": "the custodian desk gets 100,000 tUSDC and is approved to hold tTBILL",
-      "preimage": "AAAAAQAAAAMAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAAJJ/6qzHrNABbBV+CBz1az6QrkmCNX3suKxzTk9QAzMAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAAAAAAAQAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAAAAkn/qrMes0AFsFX4IHPVrPpCuSYI1fey4rHNOT1ADMwAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAOjUpRAAAAAAAAAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAAACSf+qsx6zQAWwVfggc9Ws+kK5JgjV97Lisc05PUAMzAAAADgAAAD90VEJJTEw6R0E0VTZFMlI1Sjc1RkRLTjNTNzRRUFJFTk5UWU0zQUc3V0syTElQSFFIRzNORkNHU0JDTVJNVEIAAAAAAAAAAAE="
+      "preimage": "AAAAAQAAAAMAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAvAuwVC5kMx4pUm/ZeCd4qve2bMijjBcq89AXkkGWj0UAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAAAAAAAQAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAAC8C7BULmQzHilSb9l4J3iq97ZsyKOMFyrz0BeSQZaPRQAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAOjUpRAAAAAAAAAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAEAAAAAAAAAAwAAAA8AAAAOc2V0X2F1dGhvcml6ZWQAAAAAABIAAAAAAAAAALwLsFQuZDMeKVJv2XgneKr3tmzIo4wXKvPQF5JBlo9FAAAADgAAAD90VEJJTEw6R0FNUjJLMjRXNks3TU9QUTJRNVRVQjVVVjVKMzRPU0JQSkxDQ0wyV05ORlZMQVVFQ1BXNU5VM0UAAAAAAAAAAAE="
     },
     {
       "label": "faucet_demo",
-      "hash": "91ca2681b142f9e44ab94e9da54af67eba1f8fe3ddf5731672a3b04de0db480e",
-      "ledger": 6496048,
+      "hash": "8d1f4e4fe0bf7619ff7a227d72552aa4e7fea1ee771a9cf941a90850d7a5dba7",
+      "ledger": 6511094,
       "successful": true,
-      "explorer": "https://stellar.expert/explorer/testnet/tx/91ca2681b142f9e44ab94e9da54af67eba1f8fe3ddf5731672a3b04de0db480e",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/8d1f4e4fe0bf7619ff7a227d72552aa4e7fea1ee771a9cf941a90850d7a5dba7",
       "note": "the LP of the live vault gets 100,000 tUSDC",
-      "preimage": "AAAAAQAAAAIAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAtpCZOKu2/qyeod43I1fbhJUVzdodrMgZ3hN+wdB9XqUAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAAAAAAAQAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAAC2kJk4q7b+rJ6h3jcjV9uElRXN2h2syBneE37B0H1epQAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAOjUpRAA"
+      "preimage": "AAAAAQAAAAIAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAAAAAAAU0nGND9Qy8u9yK1lRMEuoMLWWvPlxKVFxW0rfqIqta4AAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAAAAAAAQAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAMAAAAPAAAABG1pbnQAAAASAAAAAAAAAABTScY0P1DLy73IrWVEwS6gwtZa8+XEpUXFbSt+oiq1rgAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAOjUpRAA"
     }
   ],
   "scenarios": {
@@ -354,46 +354,46 @@
       "transactions": [
         {
           "label": "s1_deposit_lp1",
-          "hash": "9c050e8687a3cf62a740458e94dcc93d12e7eef4d4f6de4d9851b3b677a007b0",
-          "ledger": 6496049,
+          "hash": "e50d390b2f4d1698bbdec105a2edd1dc9817e533cf1bc12038ec5cf5d03f5920",
+          "ledger": 6511095,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/9c050e8687a3cf62a740458e94dcc93d12e7eef4d4f6de4d9851b3b677a007b0",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e50d390b2f4d1698bbdec105a2edd1dc9817e533cf1bc12038ec5cf5d03f5920",
           "note": "lp1 deposits 30,000 tUSDC",
-          "preimage": "AAAACgAAAAAAAAAAAAAARdlkuAAAAAACAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAABJ5LERgcgyWnnXg1gUWp3JWfzIuD4VR/hIFwfLDly0AwAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAKAAAAAAAAAAAAAABF2WS4AAAAAAAAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAAEnksRGByDJaedeDWBRanclZ/Mi4PhVH+EgXB8sOXLQDAAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAARdlkuAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL94gAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAABF2WS4AA=="
+          "preimage": "AAAACgAAAAAAAAAAAAAARdlkuAAAAAACAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAACAmYABWksJWa1J/AGJsYTmb0EXYfvE1iHKkKmyyHhTeQAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAKAAAAAAAAAAAAAABF2WS4AAAAAAAAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAAICZgAFaSwlZrUn8AYmxhOZvQRdh+8TWIcqQqbLIeFN5AAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAARdlkuAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQjwAAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAABF2WS4AA=="
         },
         {
           "label": "s1_deposit_lp2",
-          "hash": "63277d094f9642211aa177b3ebe0265709b5cf40cf35d82548fc9933b5cfc323",
-          "ledger": 6496050,
+          "hash": "a631734a9561301e84ae213b9eab9b9af5893a12174dd598306c40b0ef8fb7c0",
+          "ledger": 6511096,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/63277d094f9642211aa177b3ebe0265709b5cf40cf35d82548fc9933b5cfc323",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a631734a9561301e84ae213b9eab9b9af5893a12174dd598306c40b0ef8fb7c0",
           "note": "lp2 deposits 20,000 tUSDC",
-          "preimage": "AAAACgAAAAAAAAAAAAAALpDt0AAAAAACAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAABNgrLWBUqb8brc7Tfpe3lzu0ykwg20h95k0q91f/WCbgAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAKAAAAAAAAAAAAAAAukO3QAAAAAAAAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAAE2CstYFSpvxutztN+l7eXO7TKTCDbSH3mTSr3V/9YJuAAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAALpDt0AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL95wAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAAAukO3QAA=="
+          "preimage": "AAAACgAAAAAAAAAAAAAALpDt0AAAAAACAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAACXOSB4Ub/ypW8ZbfrPquEobwrZ6HMER3gZOB/50OW7CgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAKAAAAAAAAAAAAAAAukO3QAAAAAAAAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAAJc5IHhRv/Klbxlt+s+q4ShvCtnocwRHeBk4H/nQ5bsKAAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAALpDt0AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQjxQAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAAAukO3QAA=="
         }
       ]
     },
     "scenario_2_instant_redemption_cap84_muxed": {
       "description": "A holder redeems 5,000 tTBILL to its own account, then 3,000 tTBILL to a CAP-84 muxed address: the custodian's shared account, client 42001. The USDC transfer itself carries the number.",
-      "muxed_address": "MAAJE77KVTD2ZUABNQKX4CA46VVT5EFOJGBDK7PMXCWHGTSPKABTGAAAAAAAAAFECGSV2",
+      "muxed_address": "MC6AXMCUFZSDGHRJKJX5S6BHPCVPPNTMZCRYYFZK6PIBPESBS2HUKAAAAAAAAAFECHR5G",
       "muxed_id": 42001,
-      "muxed_base_account": "GAAJE77KVTD2ZUABNQKX4CA46VVT5EFOJGBDK7PMXCWHGTSPKABTH3T3",
+      "muxed_base_account": "GC6AXMCUFZSDGHRJKJX5S6BHPCVPPNTMZCRYYFZK6PIBPESBS2HUK7HZ",
       "transactions": [
         {
           "label": "s2_redeem",
-          "hash": "2d04d38cfe7d652a5238a7117318c0ec300254f9c14386b98f1efb22ef940c3a",
-          "ledger": 6496051,
+          "hash": "857108e1816c8c05ce53ee0aab6e889786f269ea2545172fa5e5e07c81e8ff60",
+          "ledger": 6511097,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/2d04d38cfe7d652a5238a7117318c0ec300254f9c14386b98f1efb22ef940c3a",
-          "preimage": "AAAACgAAAAAAAAAAAAAADBsgNF0AAAADAAAAAAAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAP3RUQklMTDpHQTRVNkUyUjVKNzVGREtOM1M3NFFQUkVOTlRZTTNBRzdXSzJMSVBIUUhHM05GQ0dTQkNNUk1UQgAAAAAKAAAAAAAAAAAAAAALpDt0AAAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAABIAAAAAAAAAAMNOIeHdOvvWyv77bLpg0/ypCO/hjo8ysULxV9upMSI5AAAADgAAAD50VVNEQzpHQTRDM1VIQVBGVTVRMllTRkxENlVKN1ROTVdZUlZRUkNEWVFGTzROUk1UNlJIWUxHNk5PNUdIQwAAAAAACgAAAAAAAAAAAAAADBsgNF0AAAAAAAAAAWiOXLqPoBQVb0SPkTwICIH3vRnnqttm9nqMCA+ovVGyAAAAAQAAAAAAAAABAAAADwAAAAhyZWRlZW1lZAAAABEAAAABAAAACAAAAA8AAAAIZmVlX3VzZGMAAAAKAAAAAAAAAAAAAAAAB8RAawAAAA8AAAAEZnJvbQAAABIAAAAAAAAAAMNOIeHdOvvWyv77bLpg0/ypCO/hjo8ysULxV9upMSI5AAAADwAAAAxvcmFjbGVfcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqQAAAA8AAAAGcndhX2luAAAAAAAKAAAAAAAAAAAAAAALpDt0AAAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrMv3sAAAADwAAAAJ0bwAAAAAAEgAAAAAAAAAAw04h4d06+9bK/vtsumDT/KkI7+GOjzKxQvFX26kxIjkAAAAPAAAACHRvX2Rlc2tzAAAACgAAAAAAAAAAAAAAAAPiIDUAAAAPAAAACHVzZGNfb3V0AAAACgAAAAAAAAAAAAAADBsgNF0=",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/857108e1816c8c05ce53ee0aab6e889786f269ea2545172fa5e5e07c81e8ff60",
+          "preimage": "AAAACgAAAAAAAAAAAAAADBsgNF0AAAADAAAAAAAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAP3RUQklMTDpHQU1SMksyNFc2SzdNT1BRMlE1VFVCNVVWNUozNE9TQlBKTENDTDJXTk5GVkxBVUVDUFc1TlUzRQAAAAAKAAAAAAAAAAAAAAALpDt0AAAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAABIAAAAAAAAAANmdTi5gsfbBRz+OdohtSpN/vTa5roiJV53ta8heAFyGAAAADgAAAD50VVNEQzpHQldZTkJMQ1BRU1RIVE5PRkc3NEkzWVdYT01TQUNQNUc3NlIzWEhJSldYWFpENU5YTUtBQjNCRgAAAAAACgAAAAAAAAAAAAAADBsgNF0AAAAAAAAAAYb5unlmvfjw98RUw5m5zUIL8j48eFzdEQsi4Fwz9iDoAAAAAQAAAAAAAAABAAAADwAAAAhyZWRlZW1lZAAAABEAAAABAAAACAAAAA8AAAAIZmVlX3VzZGMAAAAKAAAAAAAAAAAAAAAAB8RAawAAAA8AAAAEZnJvbQAAABIAAAAAAAAAANmdTi5gsfbBRz+OdohtSpN/vTa5roiJV53ta8heAFyGAAAADwAAAAxvcmFjbGVfcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqQAAAA8AAAAGcndhX2luAAAAAAAKAAAAAAAAAAAAAAALpDt0AAAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrNCPKAAAADwAAAAJ0bwAAAAAAEgAAAAAAAAAA2Z1OLmCx9sFHP452iG1Kk3+9NrmuiIlXne1ryF4AXIYAAAAPAAAACHRvX2Rlc2tzAAAACgAAAAAAAAAAAAAAAAPiIDUAAAAPAAAACHVzZGNfb3V0AAAACgAAAAAAAAAAAAAADBsgNF0=",
           "note": "5,000 tTBILL redeemed for 5,199.4702941 tUSDC"
         },
         {
           "label": "s2_redeem_muxed",
-          "hash": "fa13d9bb92f45327528f335bd4ab051c869816acea4b23782ee566caadd47a9b",
-          "ledger": 6496052,
+          "hash": "146e8a765717d9c0740fb6b71e6d590eb96f9ce0bfdcde13afacb9c9fd402a09",
+          "ledger": 6511098,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/fa13d9bb92f45327528f335bd4ab051c869816acea4b23782ee566caadd47a9b",
-          "preimage": "AAAACgAAAAAAAAAAAAAAB0N5wrcAAAADAAAAAAAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAP3RUQklMTDpHQTRVNkUyUjVKNzVGREtOM1M3NFFQUkVOTlRZTTNBRzdXSzJMSVBIUUhHM05GQ0dTQkNNUk1UQgAAAAAKAAAAAAAAAAAAAAAG/COsAAAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAABIAAAAAAAAAAACSf+qsx6zQAWwVfggc9Ws+kK5JgjV97Lisc05PUAMzAAAADgAAAD50VVNEQzpHQTRDM1VIQVBGVTVRMllTRkxENlVKN1ROTVdZUlZRUkNEWVFGTzROUk1UNlJIWUxHNk5PNUdIQwAAAAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAdDecK3AAAADwAAAAt0b19tdXhlZF9pZAAAAAAFAAAAAAAApBEAAAAAAAAAAWiOXLqPoBQVb0SPkTwICIH3vRnnqttm9nqMCA+ovVGyAAAAAQAAAAAAAAABAAAADwAAAAhyZWRlZW1lZAAAABEAAAABAAAACQAAAA8AAAAIZmVlX3VzZGMAAAAKAAAAAAAAAAAAAAAABKjpwQAAAA8AAAAEZnJvbQAAABIAAAAAAAAAAMNOIeHdOvvWyv77bLpg0/ypCO/hjo8ysULxV9upMSI5AAAADwAAAAhtdXhlZF9pZAAAAAUAAAAAAACkEQAAAA8AAAAMb3JhY2xlX3ByaWNlAAAACgAAAAAAAAAAAAAAAACfEqkAAAAPAAAABnJ3YV9pbgAAAAAACgAAAAAAAAAAAAAABvwjrAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL98QAAAA8AAAACdG8AAAAAABIAAAAAAAAAAACSf+qsx6zQAWwVfggc9Ws+kK5JgjV97Lisc05PUAMzAAAADwAAAAh0b19kZXNrcwAAAAoAAAAAAAAAAAAAAAACVHTgAAAADwAAAAh1c2RjX291dAAAAAoAAAAAAAAAAAAAAAdDecK3",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/146e8a765717d9c0740fb6b71e6d590eb96f9ce0bfdcde13afacb9c9fd402a09",
+          "preimage": "AAAACgAAAAAAAAAAAAAAB0N5wrcAAAADAAAAAAAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAP3RUQklMTDpHQU1SMksyNFc2SzdNT1BRMlE1VFVCNVVWNUozNE9TQlBKTENDTDJXTk5GVkxBVUVDUFc1TlUzRQAAAAAKAAAAAAAAAAAAAAAG/COsAAAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAABIAAAAAAAAAALwLsFQuZDMeKVJv2XgneKr3tmzIo4wXKvPQF5JBlo9FAAAADgAAAD50VVNEQzpHQldZTkJMQ1BRU1RIVE5PRkc3NEkzWVdYT01TQUNQNUc3NlIzWEhJSldYWFpENU5YTUtBQjNCRgAAAAAAEQAAAAEAAAACAAAADwAAAAZhbW91bnQAAAAAAAoAAAAAAAAAAAAAAAdDecK3AAAADwAAAAt0b19tdXhlZF9pZAAAAAAFAAAAAAAApBEAAAAAAAAAAYb5unlmvfjw98RUw5m5zUIL8j48eFzdEQsi4Fwz9iDoAAAAAQAAAAAAAAABAAAADwAAAAhyZWRlZW1lZAAAABEAAAABAAAACQAAAA8AAAAIZmVlX3VzZGMAAAAKAAAAAAAAAAAAAAAABKjpwQAAAA8AAAAEZnJvbQAAABIAAAAAAAAAANmdTi5gsfbBRz+OdohtSpN/vTa5roiJV53ta8heAFyGAAAADwAAAAhtdXhlZF9pZAAAAAUAAAAAAACkEQAAAA8AAAAMb3JhY2xlX3ByaWNlAAAACgAAAAAAAAAAAAAAAACfEqkAAAAPAAAABnJ3YV9pbgAAAAAACgAAAAAAAAAAAAAABvwjrAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQjzwAAAA8AAAACdG8AAAAAABIAAAAAAAAAALwLsFQuZDMeKVJv2XgneKr3tmzIo4wXKvPQF5JBlo9FAAAADwAAAAh0b19kZXNrcwAAAAoAAAAAAAAAAAAAAAACVHTgAAAADwAAAAh1c2RjX291dAAAAAoAAAAAAAAAAAAAAAdDecK3",
           "note": "3,000 tTBILL redeemed for 3,119.6824247 tUSDC, paid to client 42001 in the custodian's account"
         }
       ]
@@ -403,39 +403,39 @@
       "transactions": [
         {
           "label": "s3_push_manipulated_feed_a",
-          "hash": "3f4657ae6f387940bd8fdac462c61da10ea3f5d7b1a484e30709463a82fd75e9",
-          "ledger": 6496053,
+          "hash": "806e4f403241c66ed554f59dd38fde6456a64c5439bbdf1a78c75186a8b33e30",
+          "ledger": 6511099,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/3f4657ae6f387940bd8fdac462c61da10ea3f5d7b1a484e30709463a82fd75e9",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/806e4f403241c66ed554f59dd38fde6456a64c5439bbdf1a78c75186a8b33e30",
           "note": "feed_a pushed 15% up",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAARvLBcLS79B6XbTdfzLc2keAIaH3aSQMENsaEywlvsc6AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv32AAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAC27w4AAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAARcq17Yu2mcwS1nT/F/ugxfKN/wq9vo7zVV2d+4AaqOBAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCPUAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAC27w4AAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s3_evaluate_and_trip",
-          "hash": "6bf37999f8c83cfb712907eab2b78aaa902e37dc67c4437de292ae02945d4246",
-          "ledger": 6496054,
+          "hash": "4d8c7ce45a8bbc84e3e30c901d316c329c10173be5f4ad14dcda06474c2be666",
+          "ledger": 6511100,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/6bf37999f8c83cfb712907eab2b78aaa902e37dc67c4437de292ae02945d4246",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4d8c7ce45a8bbc84e3e30c901d316c329c10173be5f4ad14dcda06474c2be666",
           "note": "anyone can trip the breaker",
-          "preimage": "AAAAAAAAAAEAAAABAAAAAAAAAAGOG2LRh8o+RBeC2Jd+dNdAPw3Ia3xIHfy1tek4HCeffAAAAAEAAAAAAAAAAQAAAA8AAAAXY2lyY3VpdF9icmVha2VyX3RyaXBwZWQAAAAAEQAAAAEAAAAEAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAGcmVhc29uAAAAAAADAAAAAgAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAABdwAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL9+w=="
+          "preimage": "AAAAAAAAAAEAAAABAAAAAAAAAAF3c6QTntKJdt27LjDVsCluXZ+0JRhKHuxpdsc6DIu3zwAAAAEAAAAAAAAAAQAAAA8AAAAXY2lyY3VpdF9icmVha2VyX3RyaXBwZWQAAAAAEQAAAAEAAAAEAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAGcmVhc29uAAAAAAADAAAAAgAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAABdwAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQj2Q=="
         },
         {
           "label": "s3_restore_feed_a",
-          "hash": "a996192693e443a4643e65a1e68de24761c121a7e0650208a6601dd6ba2c997f",
-          "ledger": 6496055,
+          "hash": "306e28ae0026b603211c36ddeeb7548937a71d821f36fcbf18c8a73f16729cc5",
+          "ledger": 6511101,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/a996192693e443a4643e65a1e68de24761c121a7e0650208a6601dd6ba2c997f",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/306e28ae0026b603211c36ddeeb7548937a71d821f36fcbf18c8a73f16729cc5",
           "note": "feed_a restored",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAARvLBcLS79B6XbTdfzLc2keAIaH3aSQMENsaEywlvsc6AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv4AAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAARcq17Yu2mcwS1nT/F/ugxfKN/wq9vo7zVV2d+4AaqOBAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCPeAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s3_reset_circuit_breaker",
-          "hash": "d4e8b9a7b52ddfa468e8b50ded77f735d893529b0b39366a8b246e813b55614e",
-          "ledger": 6496056,
+          "hash": "7dbc3fe5162fbc203ef52de6b8ee5ad3bd30f814c92aa11cf60118ad23faec5c",
+          "ledger": 6511102,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/d4e8b9a7b52ddfa468e8b50ded77f735d893529b0b39366a8b246e813b55614e",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/7dbc3fe5162fbc203ef52de6b8ee5ad3bd30f814c92aa11cf60118ad23faec5c",
           "note": "reset is refused unless the feeds agree again",
-          "preimage": "AAAAEQAAAAEAAAAHAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAJbWF4X3ByaWNlAAAAAAAACgAAAAAAAAAAAAAAAACfEw0AAAAPAAAADG1lZGlhbl9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAltaW5fcHJpY2UAAAAAAAAKAAAAAAAAAAAAAAAAAJ8SRQAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+BQAAAA8AAAALdG90YWxfZmVlZHMAAAAAAwAAAAMAAAABAAAAAAAAAAGOG2LRh8o+RBeC2Jd+dNdAPw3Ia3xIHfy1tek4HCeffAAAAAEAAAAAAAAAAQAAAA8AAAAVY2lyY3VpdF9icmVha2VyX3Jlc2V0AAAAAAAAEQAAAAEAAAADAAAADwAAAAxtZWRpYW5fcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+BQ=="
+          "preimage": "AAAAEQAAAAEAAAAHAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAJbWF4X3ByaWNlAAAAAAAACgAAAAAAAAAAAAAAAACfEw0AAAAPAAAADG1lZGlhbl9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAltaW5fcHJpY2UAAAAAAAAKAAAAAAAAAAAAAAAAAJ8SRQAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQj4wAAAA8AAAALdG90YWxfZmVlZHMAAAAAAwAAAAMAAAABAAAAAAAAAAF3c6QTntKJdt27LjDVsCluXZ+0JRhKHuxpdsc6DIu3zwAAAAEAAAAAAAAAAQAAAA8AAAAVY2lyY3VpdF9icmVha2VyX3Jlc2V0AAAAAAAAEQAAAAEAAAADAAAADwAAAAxtZWRpYW5fcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQj4w=="
         }
       ],
       "rejected_redemption": {
@@ -450,47 +450,47 @@
       "transactions": [
         {
           "label": "s4_clawback_vault",
-          "hash": "fc432a28d419ccffecafd1872eebdb30ac7b1cc772cd6febd2acd1338966083a",
-          "ledger": 6496057,
+          "hash": "8a5f0bf8bc67d5266e0450d5188fb9dcdb483822fd92161fc07f6098d13232a8",
+          "ledger": 6511103,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/fc432a28d419ccffecafd1872eebdb30ac7b1cc772cd6febd2acd1338966083a",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8a5f0bf8bc67d5266e0450d5188fb9dcdb483822fd92161fc07f6098d13232a8",
           "note": "issuer claws back 1,600 of the 8,000 tTBILL in the vault",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAAhjbGF3YmFjawAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAP3RUQklMTDpHQTRVNkUyUjVKNzVGREtOM1M3NFFQUkVOTlRZTTNBRzdXSzJMSVBIUUhHM05GQ0dTQkNNUk1UQgAAAAAKAAAAAAAAAAAAAAADuaygAA=="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAAhjbGF3YmFjawAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAP3RUQklMTDpHQU1SMksyNFc2SzdNT1BRMlE1VFVCNVVWNUozNE9TQlBKTENDTDJXTk5GVkxBVUVDUFc1TlUzRQAAAAAKAAAAAAAAAAAAAAADuaygAA=="
         },
         {
           "label": "s4_reconcile_clawback",
-          "hash": "24ee2d97510d8b642dfead2d1db96bf748c2841b81afd0bf4503b2ff1f6cb819",
-          "ledger": 6496058,
+          "hash": "a56f48b5fcaa20431f944312503da70e62b3c1e5a38ac54b88bda41762e50a1c",
+          "ledger": 6511104,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/24ee2d97510d8b642dfead2d1db96bf748c2841b81afd0bf4503b2ff1f6cb819",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/a56f48b5fcaa20431f944312503da70e62b3c1e5a38ac54b88bda41762e50a1c",
           "note": "permissionless: books the loss, quarantines the vault",
-          "preimage": "AAAAEQAAAAEAAAADAAAADwAAAA9xdWFyYW50aW5lZF9ub3cAAAAAAAAAAAEAAAAPAAAADXJ3YV9zaG9ydGZhbGwAAAAAAAAKAAAAAAAAAAAAAAADuaygAAAAAA8AAAAOdXNkY19zaG9ydGZhbGwAAAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAABAAAAAAAAAAEAAAAPAAAAE2NsYXdiYWNrX3JlY29uY2lsZWQAAAAAEQAAAAEAAAAGAAAADwAAAAZhY3R1YWwAAAAAAAoAAAAAAAAAAAAAAA7msoAAAAAADwAAAAVhc3NldAAAAAAAABIAAAABP9q/uflSywMhQCH0jSemcz70qVVt5ELlGcM2xk6m+uoAAAAPAAAACGV4cGVjdGVkAAAACgAAAAAAAAAAAAAAEqBfIAAAAAAPAAAAC3F1YXJhbnRpbmVkAAAAAAAAAAABAAAADwAAAAlzaG9ydGZhbGwAAAAAAAAKAAAAAAAAAAAAAAADuaygAAAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrMv4P"
+          "preimage": "AAAAEQAAAAEAAAADAAAADwAAAA9xdWFyYW50aW5lZF9ub3cAAAAAAAAAAAEAAAAPAAAADXJ3YV9zaG9ydGZhbGwAAAAAAAAKAAAAAAAAAAAAAAADuaygAAAAAA8AAAAOdXNkY19zaG9ydGZhbGwAAAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAABAAAAAAAAAAEAAAAPAAAAE2NsYXdiYWNrX3JlY29uY2lsZWQAAAAAEQAAAAEAAAAGAAAADwAAAAZhY3R1YWwAAAAAAAoAAAAAAAAAAAAAAA7msoAAAAAADwAAAAVhc3NldAAAAAAAABIAAAABBEggJyvYud3LTwToE1JhQumQcvpHP+GJ6pC8CgwN4I8AAAAPAAAACGV4cGVjdGVkAAAACgAAAAAAAAAAAAAAEqBfIAAAAAAPAAAAC3F1YXJhbnRpbmVkAAAAAAAAAAABAAAADwAAAAlzaG9ydGZhbGwAAAAAAAAKAAAAAAAAAAAAAAADuaygAAAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrNCPt"
         },
         {
           "label": "s4_lp2_withdraw_while_quarantined",
-          "hash": "7df0471804f71b5fa2d029cdf77920be534632b03869abead1b0f6450846b105",
-          "ledger": 6496059,
+          "hash": "4e127854e75e826a6fb2d61c7fb6ef77cb9523c4003a469dc8dcced3605b66e9",
+          "ledger": 6511105,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/7df0471804f71b5fa2d029cdf77920be534632b03869abead1b0f6450846b105",
-          "preimage": "AAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAAJs8AyyIAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAASAAAAAAAAAABNgrLWBUqb8brc7Tfpe3lzu0ykwg20h95k0q91f/WCbgAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAACbPAMsiAAAAAAAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAAEAAAAAAAAAAQAAAA8AAAAJd2l0aGRyYXduAAAAAAAAEQAAAAEAAAAGAAAADwAAAAJscAAAAAAAEgAAAAAAAAAATYKy1gVKm/G63O036Xt5c7tMpMINtIfeZNKvdX/1gm4AAAAPAAAAC3J3YV9jbGFpbWVkAAAAAAoAAAAAAAAAAAAAAAX14QAAAAAADwAAAAdyd2Ffb3V0AAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAA1zaGFyZXNfYnVybmVkAAAAAAAACgAAAAAAAAAAAAAALpDt0AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+FAAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAmzwDLIg==",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/4e127854e75e826a6fb2d61c7fb6ef77cb9523c4003a469dc8dcced3605b66e9",
+          "preimage": "AAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAAJs8AyyIAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAASAAAAAAAAAACXOSB4Ub/ypW8ZbfrPquEobwrZ6HMER3gZOB/50OW7CgAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAACbPAMsiAAAAAAAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAAEAAAAAAAAAAQAAAA8AAAAJd2l0aGRyYXduAAAAAAAAEQAAAAEAAAAGAAAADwAAAAJscAAAAAAAEgAAAAAAAAAAlzkgeFG/8qVvGW36z6rhKG8K2ehzBEd4GTgf+dDluwoAAAAPAAAAC3J3YV9jbGFpbWVkAAAAAAoAAAAAAAAAAAAAAAX14QAAAAAADwAAAAdyd2Ffb3V0AAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAA1zaGFyZXNfYnVybmVkAAAAAAAACgAAAAAAAAAAAAAALpDt0AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQj8gAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAmzwDLIg==",
           "note": "lp2 may not hold tTBILL: paid 16,668.1692962 tUSDC now, 2,560 tTBILL kept as its claim"
         },
         {
           "label": "s4_clear_quarantine",
-          "hash": "c645981a7438f38335044fbb8abd1b8391eee5e22756d25afc7e2e746aa0965e",
-          "ledger": 6496060,
+          "hash": "b1f700baf9279ea448280f34b5b5f2433489d3bacf756790119216ebec16b096",
+          "ledger": 6511106,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/c645981a7438f38335044fbb8abd1b8391eee5e22756d25afc7e2e746aa0965e",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b1f700baf9279ea448280f34b5b5f2433489d3bacf756790119216ebec16b096",
           "note": "governance reviewed the event",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAWiOXLqPoBQVb0SPkTwICIH3vRnnqttm9nqMCA+ovVGyAAAAAQAAAAAAAAABAAAADwAAABJxdWFyYW50aW5lX2NsZWFyZWQAAAAAABEAAAABAAAAAQAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrMv4Z"
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAYb5unlmvfjw98RUw5m5zUIL8j48eFzdEQsi4Fwz9iDoAAAAAQAAAAAAAAABAAAADwAAABJxdWFyYW50aW5lX2NsZWFyZWQAAAAAABEAAAABAAAAAQAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrNCP3"
         },
         {
           "label": "s4_lp2_redeem_claim",
-          "hash": "ba50405feffdeea4a9b3aa9653d8845daaa167e0395c76efe0ac95640a9edd4f",
-          "ledger": 6496061,
+          "hash": "fff641f64c92121c54f4c2bc4546a0d5f357ecadaee2a29cbfe25011b1583bd1",
+          "ledger": 6511107,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/ba50405feffdeea4a9b3aa9653d8845daaa167e0395c76efe0ac95640a9edd4f",
-          "preimage": "AAAACgAAAAAAAAAAAAAABjLA2t4AAAACAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAWiOXLqPoBQVb0SPkTwICIH3vRnnqttm9nqMCA+ovVGyAAAAEgAAAAAAAAAATYKy1gVKm/G63O036Xt5c7tMpMINtIfeZNKvdX/1gm4AAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAKAAAAAAAAAAAAAAAGMsDa3gAAAAAAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAABAAAAAAAAAAEAAAAPAAAACHJlZGVlbWVkAAAAEQAAAAEAAAAIAAAADwAAAAhmZWVfdXNkYwAAAAoAAAAAAAAAAAAAAAAD+bUiAAAADwAAAARmcm9tAAAAEgAAAAAAAAAATYKy1gVKm/G63O036Xt5c7tMpMINtIfeZNKvdX/1gm4AAAAPAAAADG9yYWNsZV9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAZyd2FfaW4AAAAAAAoAAAAAAAAAAAAAAAX14QAAAAAADwAAAAl0aW1lc3RhbXAAAAAAAAAFAAAAAGsy/h4AAAAPAAAAAnRvAAAAAAASAAAAAAAAAABNgrLWBUqb8brc7Tfpe3lzu0ykwg20h95k0q91f/WCbgAAAA8AAAAIdG9fZGVza3MAAAAKAAAAAAAAAAAAAAAAAfzakQAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAGMsDa3g==",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/fff641f64c92121c54f4c2bc4546a0d5f357ecadaee2a29cbfe25011b1583bd1",
+          "preimage": "AAAACgAAAAAAAAAAAAAABjLA2t4AAAACAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAYb5unlmvfjw98RUw5m5zUIL8j48eFzdEQsi4Fwz9iDoAAAAEgAAAAAAAAAAlzkgeFG/8qVvGW36z6rhKG8K2ehzBEd4GTgf+dDluwoAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAKAAAAAAAAAAAAAAAGMsDa3gAAAAAAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAABAAAAAAAAAAEAAAAPAAAACHJlZGVlbWVkAAAAEQAAAAEAAAAIAAAADwAAAAhmZWVfdXNkYwAAAAoAAAAAAAAAAAAAAAAD+bUiAAAADwAAAARmcm9tAAAAEgAAAAAAAAAAlzkgeFG/8qVvGW36z6rhKG8K2ehzBEd4GTgf+dDluwoAAAAPAAAADG9yYWNsZV9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAZyd2FfaW4AAAAAAAoAAAAAAAAAAAAAAAX14QAAAAAADwAAAAl0aW1lc3RhbXAAAAAAAAAFAAAAAGs0I/wAAAAPAAAAAnRvAAAAAAASAAAAAAAAAACXOSB4Ub/ypW8ZbfrPquEobwrZ6HMER3gZOB/50OW7CgAAAA8AAAAIdG9fZGVza3MAAAAKAAAAAAAAAAAAAAAAAfzakQAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAGMsDa3g==",
           "note": "lp2 sells its claim for 2,662.1303518 tUSDC"
         }
       ],
@@ -505,39 +505,39 @@
       "transactions": [
         {
           "label": "s5_freeze_vault",
-          "hash": "d2f537e82755265b63dd54190a8336c7f65c0920200be80dd601e4a97d3e5156",
-          "ledger": 6496062,
+          "hash": "165290befe2eb7381a485846b77104f5016660780ec06d71097af7973db05845",
+          "ledger": 6511108,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/d2f537e82755265b63dd54190a8336c7f65c0920200be80dd601e4a97d3e5156",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/165290befe2eb7381a485846b77104f5016660780ec06d71097af7973db05845",
           "note": "the issuer freezes the vault",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAAAAAAAAA"
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAAAAAAAAA"
         },
         {
           "label": "s5_lp1_withdraw_while_frozen",
-          "hash": "e2144a327304d1fc8fdf1f9e11d57c19247760434cf872e8f964d830fe5806ad",
-          "ledger": 6496063,
+          "hash": "8f86751ca371507f4c0131fdef462c2c929430a7c8b4724a7df5fab4fa715085",
+          "ledger": 6511109,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/e2144a327304d1fc8fdf1f9e11d57c19247760434cf872e8f964d830fe5806ad",
-          "preimage": "AAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAACKr16eEAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAASAAAAAAAAAABJ5LERgcgyWnnXg1gUWp3JWfzIuD4VR/hIFwfLDly0AwAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAAiq9enhAAAAAAAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAAEAAAAAAAAAAQAAAA8AAAAJd2l0aGRyYXduAAAAAAAAEQAAAAEAAAAGAAAADwAAAAJscAAAAAAAEgAAAAAAAAAASeSxEYHIMlp514NYFFqdyVn8yLg+FUf4SBcHyw5ctAMAAAAPAAAAC3J3YV9jbGFpbWVkAAAAAAoAAAAAAAAAAAAAAAJ7yGqqAAAADwAAAAdyd2Ffb3V0AAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAA1zaGFyZXNfYnVybmVkAAAAAAAACgAAAAAAAAAAAAAAC6Q7dAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+KAAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAIqvXp4Q==",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/8f86751ca371507f4c0131fdef462c2c929430a7c8b4724a7df5fab4fa715085",
+          "preimage": "AAAAEAAAAAEAAAACAAAACgAAAAAAAAAAAAAACKr16eEAAAAKAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAASAAAAAAAAAACAmYABWksJWa1J/AGJsYTmb0EXYfvE1iHKkKmyyHhTeQAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAAiq9enhAAAAAAAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAAEAAAAAAAAAAQAAAA8AAAAJd2l0aGRyYXduAAAAAAAAEQAAAAEAAAAGAAAADwAAAAJscAAAAAAAEgAAAAAAAAAAgJmAAVpLCVmtSfwBibGE5m9BF2H7xNYhypCpssh4U3kAAAAPAAAAC3J3YV9jbGFpbWVkAAAAAAoAAAAAAAAAAAAAAAJ7yGqqAAAADwAAAAdyd2Ffb3V0AAAAAAoAAAAAAAAAAAAAAAAAAAAAAAAADwAAAA1zaGFyZXNfYnVybmVkAAAAAAAACgAAAAAAAAAAAAAAC6Q7dAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkBgAAAA8AAAAIdXNkY19vdXQAAAAKAAAAAAAAAAAAAAAIqvXp4Q==",
           "note": "tTBILL cannot move: 3,722.7981281 tUSDC paid, 1,066.6666666 tTBILL kept as a claim"
         },
         {
           "label": "s5_unfreeze_vault",
-          "hash": "ea96c4196b4808770dde035b30c27c43ed1bcacaa691fb7b9b3c08194f06e10b",
-          "ledger": 6496064,
+          "hash": "25475efb44ffec3794dedf7aa8b21a081bafe907e422ffe54c726418f197509a",
+          "ledger": 6511110,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/ea96c4196b4808770dde035b30c27c43ed1bcacaa691fb7b9b3c08194f06e10b",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/25475efb44ffec3794dedf7aa8b21a081bafe907e422ffe54c726418f197509a",
           "note": "the issuer lifts the freeze",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAAAAAAAAB"
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAADAAAADwAAAA5zZXRfYXV0aG9yaXplZAAAAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAAAAAAAAB"
         },
         {
           "label": "s5_lp1_claim_to_custodian",
-          "hash": "ba91fb259ea25619c87ae9e99832425329b96a664d1a6db4e4db6558a55a4e66",
-          "ledger": 6496065,
+          "hash": "eb0a26bb3ba3e227d8e09741f70d9a586d7b1e76e95c9ac47fefa74f0b157d1c",
+          "ledger": 6511111,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/ba91fb259ea25619c87ae9e99832425329b96a664d1a6db4e4db6558a55a4e66",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/eb0a26bb3ba3e227d8e09741f70d9a586d7b1e76e95c9ac47fefa74f0b157d1c",
           "note": "1,066.6666666 tTBILL delivered to lp1's approved custodian",
-          "preimage": "AAAACgAAAAAAAAAAAAAAAnvIaqoAAAACAAAAAAAAAAE/2r+5+VLLAyFAIfSNJ6ZzPvSpVW3kQuUZwzbGTqb66gAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAWiOXLqPoBQVb0SPkTwICIH3vRnnqttm9nqMCA+ovVGyAAAAEgAAAAAAAAAAAJJ/6qzHrNABbBV+CBz1az6QrkmCNX3suKxzTk9QAzMAAAAOAAAAP3RUQklMTDpHQTRVNkUyUjVKNzVGREtOM1M3NFFQUkVOTlRZTTNBRzdXSzJMSVBIUUhHM05GQ0dTQkNNUk1UQgAAAAAKAAAAAAAAAAAAAAACe8hqqgAAAAAAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAABAAAAAAAAAAEAAAAPAAAAD2NsYWltX2RlbGl2ZXJlZAAAAAARAAAAAQAAAAQAAAAPAAAABW93bmVyAAAAAAAAEgAAAAAAAAAASeSxEYHIMlp514NYFFqdyVn8yLg+FUf4SBcHyw5ctAMAAAAPAAAAB3J3YV9vdXQAAAAACgAAAAAAAAAAAAAAAnvIaqoAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+MgAAAA8AAAACdG8AAAAAABIAAAAAAAAAAACSf+qsx6zQAWwVfggc9Ws+kK5JgjV97Lisc05PUAMz"
+          "preimage": "AAAACgAAAAAAAAAAAAAAAnvIaqoAAAACAAAAAAAAAAEESCAnK9i53ctPBOgTUmFC6ZBy+kc/4YnqkLwKDA3gjwAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAYb5unlmvfjw98RUw5m5zUIL8j48eFzdEQsi4Fwz9iDoAAAAEgAAAAAAAAAAvAuwVC5kMx4pUm/ZeCd4qve2bMijjBcq89AXkkGWj0UAAAAOAAAAP3RUQklMTDpHQU1SMksyNFc2SzdNT1BRMlE1VFVCNVVWNUozNE9TQlBKTENDTDJXTk5GVkxBVUVDUFc1TlUzRQAAAAAKAAAAAAAAAAAAAAACe8hqqgAAAAAAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAABAAAAAAAAAAEAAAAPAAAAD2NsYWltX2RlbGl2ZXJlZAAAAAARAAAAAQAAAAQAAAAPAAAABW93bmVyAAAAAAAAEgAAAAAAAAAAgJmAAVpLCVmtSfwBibGE5m9BF2H7xNYhypCpssh4U3kAAAAPAAAAB3J3YV9vdXQAAAAACgAAAAAAAAAAAAAAAnvIaqoAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkEAAAAA8AAAACdG8AAAAAABIAAAAAAAAAALwLsFQuZDMeKVJv2XgneKr3tmzIo4wXKvPQF5JBlo9F"
         }
       ]
     },
@@ -546,11 +546,11 @@
       "transactions": [
         {
           "label": "s6_desk_settles_rwa",
-          "hash": "73da8633d3159490a793a69e7f06a7689129fd0f832bf29e2f27e8b2c52d883b",
-          "ledger": 6496066,
+          "hash": "72f2251388058afa788ad27f0e528605f8bfcd40485e7bfbd4e5847efcd39a3a",
+          "ledger": 6511112,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/73da8633d3159490a793a69e7f06a7689129fd0f832bf29e2f27e8b2c52d883b",
-          "preimage": "AAAACgAAAAAAAAAAAAAABNk0QMUAAAAEAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAAAAkn/qrMes0AFsFX4IHPVrPpCuSYI1fey4rHNOT1ADMwAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAKAAAAAAAAAAAAAADo1KUQAAAAAAAAAAABAzw+GFFLrPENnEvIOJ4QPrj8bmq2Aqox8515qV3yNVEAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAABIAAAAAAAAAAACSf+qsx6zQAWwVfggc9Ws+kK5JgjV97Lisc05PUAMzAAAADgAAAD50VVNEQzpHQTRDM1VIQVBGVTVRMllTRkxENlVKN1ROTVdZUlZRUkNEWVFGTzROUk1UNlJIWUxHNk5PNUdIQwAAAAAACgAAAAAAAAAAAAAA4/twzzsAAAAAAAAAAT/av7n5UssDIUAh9I0npnM+9KlVbeRC5RnDNsZOpvrqAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABaI5cuo+gFBVvRI+RPAgIgfe9Geeq22b2eowID6i9UbIAAAASAAAAAAAAAAAAkn/qrMes0AFsFX4IHPVrPpCuSYI1fey4rHNOT1ADMwAAAA4AAAA/dFRCSUxMOkdBNFU2RTJSNUo3NUZES04zUzc0UVBSRU5OVFlNM0FHN1dLMkxJUEhRSEczTkZDR1NCQ01STVRCAAAAAAoAAAAAAAAAAAAAAASoF8gAAAAAAAAAAAFojly6j6AUFW9Ej5E8CAiB970Z56rbZvZ6jAgPqL1RsgAAAAEAAAAAAAAAAQAAAA8AAAALcndhX3NldHRsZWQAAAAAEQAAAAEAAAAGAAAADwAAAAxvcmFjbGVfcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAGcmV3YXJkAAAAAAAKAAAAAAAAAAAAAAAAAY1/uwAAAA8AAAAHcndhX291dAAAAAAKAAAAAAAAAAAAAAAEqBfIAAAAAA8AAAAHc2V0dGxlcgAAAAASAAAAAAAAAAAAkn/qrMes0AFsFX4IHPVrPpCuSYI1fey4rHNOT1ADMwAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrMv43AAAADwAAAAd1c2RjX2luAAAAAAoAAAAAAAAAAAAAAATZNEDF",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/72f2251388058afa788ad27f0e528605f8bfcd40485e7bfbd4e5847efcd39a3a",
+          "preimage": "AAAACgAAAAAAAAAAAAAABNk0QMUAAAAEAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAAC8C7BULmQzHilSb9l4J3iq97ZsyKOMFyrz0BeSQZaPRQAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAKAAAAAAAAAAAAAADo1KUQAAAAAAAAAAAB/ItzGcZUxdTUa9isiFjU8E14D9OyABaqrPzqYTad4OkAAAABAAAAAAAAAAQAAAAPAAAACHRyYW5zZmVyAAAAEgAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAABIAAAAAAAAAALwLsFQuZDMeKVJv2XgneKr3tmzIo4wXKvPQF5JBlo9FAAAADgAAAD50VVNEQzpHQldZTkJMQ1BRU1RIVE5PRkc3NEkzWVdYT01TQUNQNUc3NlIzWEhJSldYWFpENU5YTUtBQjNCRgAAAAAACgAAAAAAAAAAAAAA4/twzzsAAAAAAAAAAQRIICcr2Lndy08E6BNSYULpkHL6Rz/hieqQvAoMDeCPAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABhvm6eWa9+PD3xFTDmbnNQgvyPjx4XN0RCyLgXDP2IOgAAAASAAAAAAAAAAC8C7BULmQzHilSb9l4J3iq97ZsyKOMFyrz0BeSQZaPRQAAAA4AAAA/dFRCSUxMOkdBTVIySzI0VzZLN01PUFEyUTVUVUI1VVY1SjM0T1NCUEpMQ0NMMldOTkZWTEFVRUNQVzVOVTNFAAAAAAoAAAAAAAAAAAAAAASoF8gAAAAAAAAAAAGG+bp5Zr348PfEVMOZuc1CC/I+PHhc3RELIuBcM/Yg6AAAAAEAAAAAAAAAAQAAAA8AAAALcndhX3NldHRsZWQAAAAAEQAAAAEAAAAGAAAADwAAAAxvcmFjbGVfcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAGcmV3YXJkAAAAAAAKAAAAAAAAAAAAAAAAAY1/uwAAAA8AAAAHcndhX291dAAAAAAKAAAAAAAAAAAAAAAEqBfIAAAAAA8AAAAHc2V0dGxlcgAAAAASAAAAAAAAAAC8C7BULmQzHilSb9l4J3iq97ZsyKOMFyrz0BeSQZaPRQAAAA8AAAAJdGltZXN0YW1wAAAAAAAABQAAAABrNCQVAAAADwAAAAd1c2RjX2luAAAAAAoAAAAAAAAAAAAAAATZNEDF",
           "note": "desk takes 2,000 tTBILL and puts 2,082.3949509 tUSDC back into the vault, 2.6050491 below the price: its reward, paid by earlier fees"
         }
       ]
@@ -560,75 +560,75 @@
       "transactions": [
         {
           "label": "s7_feed_a_up_5_percent",
-          "hash": "b33e20141154de688259b9f8aa449cf73320879092bd5b0bb001fbad93dd9a15",
-          "ledger": 6496067,
+          "hash": "64e90555749126473585f93cfeb1de5cc79f721fde8773917075935f7a202542",
+          "ledger": 6511113,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/b33e20141154de688259b9f8aa449cf73320879092bd5b0bb001fbad93dd9a15",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/64e90555749126473585f93cfeb1de5cc79f721fde8773917075935f7a202542",
           "note": "feed_a published 5% up",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAARvLBcLS79B6XbTdfzLc2keAIaH3aSQMENsaEywlvsc6AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv48AAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACnBsoAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAARcq17Yu2mcwS1nT/F/ugxfKN/wq9vo7zVV2d+4AaqOBAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQaAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACnBsoAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_feed_b_up_5_percent",
-          "hash": "83c3b4fce97ff415db7cb0d358f1cc35a470d0b7d22dcb8490b16707b4bf22df",
-          "ledger": 6496068,
+          "hash": "e4507cdf890aa48152cbbfca88c5c21562d01212857241b34dcf73d64675dc4c",
+          "ledger": 6511114,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/83c3b4fce97ff415db7cb0d358f1cc35a470d0b7d22dcb8490b16707b4bf22df",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/e4507cdf890aa48152cbbfca88c5c21562d01212857241b34dcf73d64675dc4c",
           "note": "feed_b published 5% up",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAdqF9cxjdrv9H3WJJTtmNNkYGwc5DH6aLdUI+viuSKO1AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv5BAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAaGR/4AAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAWtUyhXstt5R4He3g7z9TElTxDbvJz5RiVG2jxqw+gR3AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQfAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAaGR/4AAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_feed_c_up_5_percent",
-          "hash": "a05863720d3d07eab8bd03478f1ca5174bac9f9a9df23960ca42f2dc279f11c3",
-          "ledger": 6496069,
+          "hash": "c6196a0e3e5fa528383abdf53e694b7934e532febf3f85f20ed0c70c954a66c9",
+          "ledger": 6511115,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/a05863720d3d07eab8bd03478f1ca5174bac9f9a9df23960ca42f2dc279f11c3",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/c6196a0e3e5fa528383abdf53e694b7934e532febf3f85f20ed0c70c954a66c9",
           "note": "feed_c published 5% up",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAT25aRIWaclZL2aZMvGzqCvyrtLwviuYMcj3vYicCA/JAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv5GAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABjjfrYBoAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAXsBYDt2KlhfL7e640TSzZEIrM66iMeIWBqXyeu3h6KDAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQkAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABjjfrYBoAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_evaluate_and_trip",
-          "hash": "05aae1206c2ee0e2ea981e8ce01628f7b5371557b41f2319c8fc1d2f0faf56ca",
-          "ledger": 6496070,
+          "hash": "b171264e42a5515b47c8d0ec16ddac19024e6b882cfbf8dc18fef82f741e5043",
+          "ledger": 6511116,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/05aae1206c2ee0e2ea981e8ce01628f7b5371557b41f2319c8fc1d2f0faf56ca",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/b171264e42a5515b47c8d0ec16ddac19024e6b882cfbf8dc18fef82f741e5043",
           "note": "the feeds agree with each other, and the guard still refuses: 5% in a day is over its limit of 0.5%",
-          "preimage": "AAAAAAAAAAEAAAABAAAAAAAAAAGOG2LRh8o+RBeC2Jd+dNdAPw3Ia3xIHfy1tek4HCeffAAAAAEAAAAAAAAAAQAAAA8AAAAXY2lyY3VpdF9icmVha2VyX3RyaXBwZWQAAAAAEQAAAAEAAAAEAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAGcmVhc29uAAAAAAADAAAABAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+Sw=="
+          "preimage": "AAAAAAAAAAEAAAABAAAAAAAAAAF3c6QTntKJdt27LjDVsCluXZ+0JRhKHuxpdsc6DIu3zwAAAAEAAAAAAAAAAQAAAA8AAAAXY2lyY3VpdF9icmVha2VyX3RyaXBwZWQAAAAAEQAAAAEAAAAEAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAGcmVhc29uAAAAAAADAAAABAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkKQ=="
         },
         {
           "label": "s7_feed_a_restored",
-          "hash": "cd2378b5ce831c06e0b3e022a4cc6b5e3d3dc4d7b83df9ffb58eff0cbed5bd9a",
-          "ledger": 6496071,
+          "hash": "3da76f733675e60efa1787a974014bbba45bcccfe51103cf3e99339bfdd24039",
+          "ledger": 6511117,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/cd2378b5ce831c06e0b3e022a4cc6b5e3d3dc4d7b83df9ffb58eff0cbed5bd9a",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/3da76f733675e60efa1787a974014bbba45bcccfe51103cf3e99339bfdd24039",
           "note": "feed_a restored",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAARvLBcLS79B6XbTdfzLc2keAIaH3aSQMENsaEywlvsc6AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv5QAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAARcq17Yu2mcwS1nT/F/ugxfKN/wq9vo7zVV2d+4AaqOBAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQuAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAACfEqgAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_feed_b_restored",
-          "hash": "3384d0f0dfa38597bae1c78d6681498b23362e2ced146980f6d25823073f0d2f",
-          "ledger": 6496072,
+          "hash": "ae5e3df0614665e11d8f84ed4569bc0346b964e153ee710022e8bf49ca6ed54b",
+          "ledger": 6511118,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/3384d0f0dfa38597bae1c78d6681498b23362e2ced146980f6d25823073f0d2f",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/ae5e3df0614665e11d8f84ed4569bc0346b964e153ee710022e8bf49ca6ed54b",
           "note": "feed_b restored",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAdqF9cxjdrv9H3WJJTtmNNkYGwc5DH6aLdUI+viuSKO1AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv5VAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAY2vngAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAWtUyhXstt5R4He3g7z9TElTxDbvJz5RiVG2jxqw+gR3AAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQzAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAAAAAAY2vngAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_feed_c_restored",
-          "hash": "fcb0933774736dbf8f052afae9aa074e222f6e84668e5c592dcc3636d21e3296",
-          "ledger": 6496073,
+          "hash": "5a0964be396abc84e1d72306d154c4c57e971b871a558d82d421395576df872c",
+          "ledger": 6511119,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/fcb0933774736dbf8f052afae9aa074e222f6e84668e5c592dcc3636d21e3296",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/5a0964be396abc84e1d72306d154c4c57e971b871a558d82d421395576df872c",
           "note": "feed_c restored",
-          "preimage": "AAAAAQAAAAEAAAAAAAAAAT25aRIWaclZL2aZMvGzqCvyrtLwviuYMcj3vYicCA/JAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrMv5aAAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABe0Fyc+gAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa25OtQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
+          "preimage": "AAAAAQAAAAEAAAAAAAAAAXsBYDt2KlhfL7e640TSzZEIrM66iMeIWBqXyeu3h6KDAAAAAQAAAAAAAAABAAAADwAAAAxuYXZfYXR0ZXN0ZWQAAAARAAAAAQAAAAUAAAAPAAAABWFzX29mAAAAAAAABQAAAABrNCQ4AAAADwAAAAVhc3NldAAAAAAAABAAAAABAAAAAgAAAA8AAAAFT3RoZXIAAAAAAAAPAAAABnRUQklMTAAAAAAADwAAAANuYXYAAAAACgAAAAAAAAAAAABe0Fyc+gAAAAAPAAAAC3ZhbGlkX3VudGlsAAAAAAUAAAAAa290lQAAAA8AAAAJeWllbGRfYnBzAAAAAAAAAwAAAaQ="
         },
         {
           "label": "s7_reset_circuit_breaker",
-          "hash": "91ead0db955fb56d5611096098a9c36be3d6a0c3c4a5320aab9c81825608ef6d",
-          "ledger": 6496074,
+          "hash": "337c4f975a990bafe0e2e9ece53a4e251531b02adc10dd3744b5145c768721b7",
+          "ledger": 6511120,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/91ead0db955fb56d5611096098a9c36be3d6a0c3c4a5320aab9c81825608ef6d",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/337c4f975a990bafe0e2e9ece53a4e251531b02adc10dd3744b5145c768721b7",
           "note": "the admin can reset only now",
-          "preimage": "AAAAEQAAAAEAAAAHAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAJbWF4X3ByaWNlAAAAAAAACgAAAAAAAAAAAAAAAACfEwwAAAAPAAAADG1lZGlhbl9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAltaW5fcHJpY2UAAAAAAAAKAAAAAAAAAAAAAAAAAJ8SRAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+XwAAAA8AAAALdG90YWxfZmVlZHMAAAAAAwAAAAMAAAABAAAAAAAAAAGOG2LRh8o+RBeC2Jd+dNdAPw3Ia3xIHfy1tek4HCeffAAAAAEAAAAAAAAAAQAAAA8AAAAVY2lyY3VpdF9icmVha2VyX3Jlc2V0AAAAAAAAEQAAAAEAAAADAAAADwAAAAxtZWRpYW5fcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+Xw=="
+          "preimage": "AAAAEQAAAAEAAAAHAAAADwAAAAtmcmVzaF9mZWVkcwAAAAADAAAAAwAAAA8AAAAJbWF4X3ByaWNlAAAAAAAACgAAAAAAAAAAAAAAAACfEwwAAAAPAAAADG1lZGlhbl9wcmljZQAAAAoAAAAAAAAAAAAAAAAAnxKoAAAADwAAAAltaW5fcHJpY2UAAAAAAAAKAAAAAAAAAAAAAAAAAJ8SRAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkPQAAAA8AAAALdG90YWxfZmVlZHMAAAAAAwAAAAMAAAABAAAAAAAAAAF3c6QTntKJdt27LjDVsCluXZ+0JRhKHuxpdsc6DIu3zwAAAAEAAAAAAAAAAQAAAA8AAAAVY2lyY3VpdF9icmVha2VyX3Jlc2V0AAAAAAAAEQAAAAEAAAADAAAADwAAAAxtZWRpYW5fcHJpY2UAAAAKAAAAAAAAAAAAAAAAAJ8SqAAAAA8AAAAKc3ByZWFkX2JwcwAAAAAAAwAAAAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkPQ=="
         }
       ],
       "refused_simulation": {
@@ -643,21 +643,21 @@
       "transactions": [
         {
           "label": "live_deposit",
-          "hash": "8c54365863fa0a87dc6483e2571f7236f15c6897f28680c65ca149121f37aefe",
-          "ledger": 6496075,
+          "hash": "f77d91d1eac26be7985510f6c4d617bdcb9fb160026d32f0ce05a1b94dc7b2aa",
+          "ledger": 6511121,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/8c54365863fa0a87dc6483e2571f7236f15c6897f28680c65ca149121f37aefe",
+          "explorer": "https://stellar.expert/explorer/testnet/tx/f77d91d1eac26be7985510f6c4d617bdcb9fb160026d32f0ce05a1b94dc7b2aa",
           "note": "LP deposits 50,000 tUSDC",
-          "preimage": "AAAACgAAAAAAAAAAAAAAdGpSiAAAAAACAAAAAAAAAAEDPD4YUUus8Q2cS8g4nhA+uPxuarYCqjHznXmpXfI1UQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAAC2kJk4q7b+rJ6h3jcjV9uElRXN2h2syBneE37B0H1epQAAABIAAAABHmSa+kpA1hBL/EfLeuRw8nWR8QM8m1P1mV9EQlcpNMEAAAAOAAAAPnRVU0RDOkdBNEMzVUhBUEZVNVEyWVNGTEQ2VUo3VE5NV1lSVlFSQ0RZUUZPNE5STVQ2UkhZTEc2Tk81R0hDAAAAAAAKAAAAAAAAAAAAAAB0alKIAAAAAAAAAAABHmSa+kpA1hBL/EfLeuRw8nWR8QM8m1P1mV9EQlcpNMEAAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAALaQmTirtv6snqHeNyNX24SVFc3aHazIGd4TfsHQfV6lAAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAAdGpSiAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+ZAAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAAB0alKIAA=="
+          "preimage": "AAAACgAAAAAAAAAAAAAAdGpSiAAAAAACAAAAAAAAAAH8i3MZxlTF1NRr2KyIWNTwTXgP07IAFqqs/OphNp3g6QAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAABTScY0P1DLy73IrWVEwS6gwtZa8+XEpUXFbSt+oiq1rgAAABIAAAABXFSObq8+7ZCLDrANVxabC4w2EOZ3/g9sraBbuKyB0t4AAAAOAAAAPnRVU0RDOkdCV1lOQkxDUFFTVEhUTk9GRzc0STNZV1hPTVNBQ1A1Rzc2UjNYSElKV1hYWkQ1TlhNS0FCM0JGAAAAAAAKAAAAAAAAAAAAAAB0alKIAAAAAAAAAAABXFSObq8+7ZCLDrANVxabC4w2EOZ3/g9sraBbuKyB0t4AAAABAAAAAAAAAAEAAAAPAAAACWRlcG9zaXRlZAAAAAAAABEAAAABAAAABAAAAA8AAAACbHAAAAAAABIAAAAAAAAAAFNJxjQ/UMvLvcitZUTBLqDC1lrz5cSlRcVtK36iKrWuAAAADwAAAA1zaGFyZXNfbWludGVkAAAAAAAACgAAAAAAAAAAAAAAdGpSiAAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkQgAAAA8AAAAHdXNkY19pbgAAAAAKAAAAAAAAAAAAAAB0alKIAA=="
         },
         {
           "label": "live_redeem_xlm",
-          "hash": "274a578ffd411b796cf11d6fded0cda2e1539969ef24d650ca32371c9a23147f",
-          "ledger": 6496076,
+          "hash": "47a40c3555a01794f03a1e8fcba56c3499274412495250f7972bba3f795930ee",
+          "ledger": 6511122,
           "successful": true,
-          "explorer": "https://stellar.expert/explorer/testnet/tx/274a578ffd411b796cf11d6fded0cda2e1539969ef24d650ca32371c9a23147f",
-          "preimage": "AAAACgAAAAAAAAAAAAAAAEHk9pUAAAADAAAAAAAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAABIAAAABHmSa+kpA1hBL/EfLeuRw8nWR8QM8m1P1mV9EQlcpNMEAAAAOAAAABm5hdGl2ZQAAAAAACgAAAAAAAAAAAAAAAlQL5AAAAAAAAAAAAQM8PhhRS6zxDZxLyDieED64/G5qtgKqMfOdeald8jVRAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABHmSa+kpA1hBL/EfLeuRw8nWR8QM8m1P1mV9EQlcpNMEAAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAAA4AAAA+dFVTREM6R0E0QzNVSEFQRlU1UTJZU0ZMRDZVSjdUTk1XWVJWUVJDRFlRRk80TlJNVDZSSFlMRzZOTzVHSEMAAAAAAAoAAAAAAAAAAAAAAABB5PaVAAAAAAAAAAEeZJr6SkDWEEv8R8t65HDydZHxAzybU/WZX0RCVyk0wQAAAAEAAAAAAAAAAQAAAA8AAAAIcmVkZWVtZWQAAAARAAAAAQAAAAgAAAAPAAAACGZlZV91c2RjAAAACgAAAAAAAAAAAAAAAAAqRsMAAAAPAAAABGZyb20AAAASAAAAAAAAAADDTiHh3Tr71sr++2y6YNP8qQjv4Y6PMrFC8VfbqTEiOQAAAA8AAAAMb3JhY2xlX3ByaWNlAAAACgAAAAAAAAAAAAAAAAAQ6UcAAAAPAAAABnJ3YV9pbgAAAAAACgAAAAAAAAAAAAAAAlQL5AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazL+aQAAAA8AAAACdG8AAAAAABIAAAAAAAAAAMNOIeHdOvvWyv77bLpg0/ypCO/hjo8ysULxV9upMSI5AAAADwAAAAh0b19kZXNrcwAAAAoAAAAAAAAAAAAAAAAAFSNhAAAADwAAAAh1c2RjX291dAAAAAoAAAAAAAAAAAAAAABB5PaV",
-          "note": "1,000 XLM redeemed for 110.5524373 tUSDC at Reflector's price"
+          "explorer": "https://stellar.expert/explorer/testnet/tx/47a40c3555a01794f03a1e8fcba56c3499274412495250f7972bba3f795930ee",
+          "preimage": "AAAACgAAAAAAAAAAAAAAAEEPmakAAAADAAAAAAAAAAHXkotywnA8z+r365/0701QSlWouXn8m0UOoshCtNHOYQAAAAEAAAAAAAAABAAAAA8AAAAIdHJhbnNmZXIAAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAABIAAAABXFSObq8+7ZCLDrANVxabC4w2EOZ3/g9sraBbuKyB0t4AAAAOAAAABm5hdGl2ZQAAAAAACgAAAAAAAAAAAAAAAlQL5AAAAAAAAAAAAfyLcxnGVMXU1GvYrIhY1PBNeA/TsgAWqqz86mE2neDpAAAAAQAAAAAAAAAEAAAADwAAAAh0cmFuc2ZlcgAAABIAAAABXFSObq8+7ZCLDrANVxabC4w2EOZ3/g9sraBbuKyB0t4AAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAAA4AAAA+dFVTREM6R0JXWU5CTENQUVNUSFROT0ZHNzRJM1lXWE9NU0FDUDVHNzZSM1hISUpXWFhaRDVOWE1LQUIzQkYAAAAAAAoAAAAAAAAAAAAAAABBD5mpAAAAAAAAAAFcVI5urz7tkIsOsA1XFpsLjDYQ5nf+D2ytoFu4rIHS3gAAAAEAAAAAAAAAAQAAAA8AAAAIcmVkZWVtZWQAAAARAAAAAQAAAAgAAAAPAAAACGZlZV91c2RjAAAACgAAAAAAAAAAAAAAAAApvd8AAAAPAAAABGZyb20AAAASAAAAAAAAAADZnU4uYLH2wUc/jnaIbUqTf702ua6IiVed7WvIXgBchgAAAA8AAAAMb3JhY2xlX3ByaWNlAAAACgAAAAAAAAAAAAAAAAAQsoUAAAAPAAAABnJ3YV9pbgAAAAAACgAAAAAAAAAAAAAAAlQL5AAAAAAPAAAACXRpbWVzdGFtcAAAAAAAAAUAAAAAazQkRwAAAA8AAAACdG8AAAAAABIAAAAAAAAAANmdTi5gsfbBRz+OdohtSpN/vTa5roiJV53ta8heAFyGAAAADwAAAAh0b19kZXNrcwAAAAoAAAAAAAAAAAAAAAAAFN7vAAAADwAAAAh1c2RjX291dAAAAAoAAAAAAAAAAAAAAABBD5mp",
+          "note": "1,000 XLM redeemed for 109.1541417 tUSDC at Reflector's price"
         }
       ]
     }
@@ -668,6 +668,6 @@
     "desk_pot": "111538155",
     "total_shares": "250000000000",
     "median_price": "10425000",
-    "live_xlm_price": "1108295"
+    "live_xlm_price": "1094277"
   }
 }
