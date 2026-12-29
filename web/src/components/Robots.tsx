@@ -7,13 +7,13 @@ const ROBOTS = [
   {
     file: 'watch.yml',
     name: 'Watchman',
-    schedule: 'every 30 minutes',
+    schedule: 'on a 30-minute schedule',
     job: 'Books a clawback the vault has not noticed, keeps the daily price limit measured from a recent price, trips the breaker if the feeds disagree.',
   },
   {
     file: 'heartbeat.yml',
     name: 'Heartbeat',
-    schedule: 'twice a day',
+    schedule: 'on a twice-a-day schedule',
     job: 'Runs all four journeys above for real, pays the storage of the contracts, and runs them on a fresh copy of mainnet’s ledger.',
   },
 ];
@@ -21,6 +21,7 @@ const ROBOTS = [
 interface Run {
   html_url: string;
   conclusion: string;
+  event: string;
   updated_at: string;
 }
 
@@ -61,6 +62,7 @@ export function Robots() {
                   {runs === null && 'Asking GitHub…'}
                   {run && `Last run ${formatTimestampAge(BigInt(Math.floor(Date.parse(run.updated_at) / 1000)))}: `}
                   {run && <strong style={{ color: passed ? '#34d399' : '#fb7185' }}>{passed ? 'passed' : run.conclusion}</strong>}
+                  {run && (run.event === 'schedule' ? ', on schedule' : ', started by hand')}
                 </span>
                 <a href={run?.html_url ?? `https://github.com/${REPO}/actions/workflows/${robot.file}`} target="_blank" rel="noreferrer">
                   {run ? 'log' : 'all runs'} <ExternalLink size={12} aria-hidden />

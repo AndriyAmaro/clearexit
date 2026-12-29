@@ -20,7 +20,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Threat | Defense |
 |:--|:--|
 | One price feed is manipulated | median of the fresh feeds, at least two of three, all within 2% of each other. One honest fresh feed is enough to stop a price that two others agree on. We replay [the USTRY attack of February 2026](README.md#the-sunday-somebody-moved-the-price) against the deployed bytes |
-| Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once, so the [watchman](tools/watch.mjs) uses it every day |
+| Every feed operator and the admin collude, or lose their keys | the tTBILL price may be at most 0.5% from its anchor, and no function lifts that. The anchor rolls once a day, on use, so at worst they reprice by two steps in 24 hours (about 1%) and then one a day, in public, while LPs leave. After N days without use, N + 1 steps fit at once, so the [watchman](tools/watch.mjs) is there to use it on quiet days |
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
 | Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |

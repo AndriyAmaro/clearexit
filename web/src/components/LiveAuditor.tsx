@@ -141,7 +141,7 @@ export function LiveAuditor() {
         <div className="section-header">
           <div>
             <h2 className="section-title">Contracts on Stellar Testnet</h2>
-            <p className="section-subtitle">9 contracts from 4 WASMs, compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.1.0</span> (pinned in Cargo.lock).</p>
+            <p className="section-subtitle">{CONTRACT_ROWS.length} contracts: two assets run the network&rsquo;s own code, the others come from 4 WASMs, compiled to <span className="mono">wasm32v1-none</span> with <span className="mono">soroban-sdk 30.1.0</span> (pinned in Cargo.lock).</p>
           </div>
         </div>
         <div className="card" style={{ overflowX: 'auto', padding: 0 }}>

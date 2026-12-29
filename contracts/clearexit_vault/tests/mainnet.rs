@@ -10,9 +10,9 @@
 
 use clearexit_oracle_guard::{Asset, OracleError, OracleGuardContractClient};
 use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContractClient};
-use clearexit_vault::{ClearExitVaultContractClient, VaultError};
+use clearexit_vault::{ClearExitVaultContractClient, SafePrice, VaultError};
 use soroban_sdk::{
-    contracttype,
+    contract, contractimpl, contracttype,
     testutils::{
         Address as _, HostError, Ledger as _, LedgerInfo, SnapshotSource, SnapshotSourceInput,
     },
@@ -128,6 +128,11 @@ fn open_pool(env: &Env, asset: &str, feeds: &[Address]) -> Pool {
             50_u32,
         ),
     );
+    open_vault(env, rwa, guard)
+}
+
+fn open_vault(env: &Env, rwa: Address, guard: Address) -> Pool {
+    let admin = Address::generate(env);
     let vault = env.register(
         deployed(env, "vault").as_slice(),
         (
@@ -272,15 +277,48 @@ fn reflector_publishes(env: &Env, price: i128) {
     assert_eq!(reflector.lastprice(&ustry).unwrap().price, price);
 }
 
+/// A guard that does what the pool of February did: hands on the last price, whatever it is.
+#[contract]
+struct Believer;
+
+#[contractimpl]
+impl Believer {
+    pub fn check_and_get_price(env: Env) -> SafePrice {
+        let reflector = PriceFeedContractClient::new(&env, &at(&env, "reflector"));
+        let last = reflector.lastprice(&FeedAsset::Stellar(at(&env, "USTRY")));
+        let last = last.unwrap();
+        let price = last.price / 10_000_000; // 14 decimals to 7
+        SafePrice {
+            median_price: price,
+            min_price: price,
+            max_price: price,
+            spread_bps: 0,
+            fresh_feeds: 1,
+            total_feeds: 1,
+            timestamp: last.timestamp,
+        }
+    }
+}
+
 /// Sunday, 22 February 2026, 00:10:21 UTC: somebody paid $5.35 for 0.05 USTRY on the Stellar DEX,
 /// a hundred times its price (operation 263454423513071617). Nobody else was trading, so that was
 /// the market, and Reflector reported it. Fourteen minutes later a lending pool that believed the
 /// number had lent about $10 million against USTRY. Same asset, same oracle, same number, here.
 #[test]
 fn the_trade_that_emptied_a_lending_pool_in_february_gets_nothing_here() {
-    // $106.737283 with 14 decimals. At this price 94 USTRY would buy every dollar in the vault.
-    const PUBLISHED: i128 = 10_673_728_301_028_137;
-    const { assert!(94 * PUBLISHED / 10_000_000 > 10_000 * ONE) };
+    const PUBLISHED: i128 = 10_673_728_301_028_137; // $106.737283, with 14 decimals
+
+    // First without our guard, to see what is at stake: 84 USTRY, worth about $91, take all the
+    // cash that the 10% reserve lets go.
+    let env = mainnet();
+    let p = open_vault(&env, at(&env, "USTRY"), env.register(Believer, ()));
+    let who = Address::generate(&env);
+    p.rwa.mint(&who, &(84 * ONE));
+    reflector_publishes(&env, PUBLISHED);
+    let taken = p.vault.redeem(&who, &(84 * ONE), &0);
+    assert!(taken > 8_900 * ONE);
+    println!("a vault that believes it pays {taken} units of USDC for 84 USTRY");
+
     // With a second operator the two disagree. Alone, as in that pool, the daily limit is left.
     for (feeds, refusal) in [
         (
@@ -304,7 +342,7 @@ fn the_trade_that_emptied_a_lending_pool_in_february_gets_nothing_here() {
         reflector_publishes(&env, PUBLISHED);
         assert_eq!(p.guard.try_get_safe_price(), Err(Ok(refusal)));
         assert_eq!(
-            p.vault.try_redeem(&who, &(94 * ONE), &0),
+            p.vault.try_redeem(&who, &(84 * ONE), &0),
             Err(Ok(VaultError::OracleUnavailable))
         );
 
@@ -317,7 +355,7 @@ fn the_trade_that_emptied_a_lending_pool_in_february_gets_nothing_here() {
 
         // The market comes back, and so do redemptions. Nobody had to be asked.
         reflector_publishes(&env, honest);
-        assert!(p.vault.redeem(&who, &(94 * ONE), &0) > 94 * ONE);
+        assert!(p.vault.redeem(&who, &(84 * ONE), &0) > 84 * ONE);
         assert!(p.vault.check_invariants().all_hold);
     }
 }

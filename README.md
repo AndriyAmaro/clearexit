@@ -26,15 +26,15 @@ the loss is booked in the open and **every liquidity provider can still leave wi
 
 <table>
   <tr><td align="right"><b>$270K&nbsp;/&nbsp;$1.5B</b></td><td>USDC bids on Stellar's own exchange, against the BENJI, USDY and USTRY issued on it: <a href="#the-problem">the exit this project is about</a>. The page reads both numbers from mainnet live</td></tr>
-  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
+  <tr><td align="right"><b>~5&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
   <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
   <tr><td align="right"><b>4</b></td><td>roles you can play: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
-  <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then</td></tr>
+  <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then. A fixed 1% refuses none; this one costs holders 0.68% on average</td></tr>
   <tr><td align="right"><b>USTRY, BENJI</b></td><td>and Circle's USDC, priced by RedStone and Reflector: the deployed bytes also run on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a>, with the assets and oracles a real vault would use</td></tr>
   <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
   <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, with the same asset and oracle, it gets nothing</td></tr>
   <tr><td align="right"><b>98&nbsp;/&nbsp;98</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> looks after the vaults, scheduled every half hour, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> repeats all four roles twice a day and pays the storage rent</td></tr>
+  <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> can book a clawback and trip a breaker by itself, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> plays all four roles for real and pays the storage rent. Both are on GitHub's schedule, and the page says which of their runs were started by hand</td></tr>
 </table>
 
 <p align="center">
@@ -150,7 +150,7 @@ price accrues by the second and stops being valid on time. Superstate's oracle f
 disagree; only a healthy set of feeds lets the admin reset it.
 
 A quorum does not help when every operator is wrong, or bought. So the price may also be at most 0.5% away from its last anchor, and **no role can lift that**: not the feeds, not the admin, not all of them together. The anchor moves to the current price once a day,
-when the vault is used. So the most that fits in 24 hours of use is two steps, one on each side of that moment, about 1%; days without use add 0.5% each, which is why the [watchman](#two-robots-no-keys) uses it every day. If a fund really does lose more, redemptions stop until the days catch up, and LPs can leave meanwhile.
+when the vault is used. So the most that fits in 24 hours of use is two steps, one on each side of that moment, about 1%; days without use add 0.5% each, which is why the [watchman](#two-robots-no-keys) is there to use it on quiet days. If a fund really does lose more, redemptions stop until the days catch up, and LPs can leave meanwhile.
 
 ### Stellar pieces it depends on
 
@@ -196,7 +196,7 @@ Stellar mainnet: Circle's USDC, Etherfuse's USTRY and Franklin Templeton's BENJI
 | Both oracles go silent for two days | redemptions stop, the LP leaves whole |
 | BENJI, which admits nobody by default | the vault needs Franklin Templeton's approval; the LP never does |
 
-It runs offline with `cargo test`. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat repeats the tests on a fresh copy. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
+It runs offline, and `cargo test -p clearexit-vault --test mainnet -- --nocapture` prints these prices and amounts. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat repeats the tests on a fresh copy. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
 No standard SEP-40 feed publishes BENJI, so there the price is ours, a flat $1.00.
 
 ### The Sunday somebody moved the price
@@ -211,7 +211,7 @@ This is the asset we want to redeem, on the day we want to redeem it. So [a test
 | RedStone and Reflector | nothing: they disagree, `OracleDeviationExceeded` |
 | Reflector alone, as that pool did | nothing: `PriceMovedTooFast`, the daily limit that no role can lift |
 
-Believing it, the vault would have paid out all of its 10,000 USDC for 94 USTRY. The same trick downwards, to buy the vault's USTRY for a cent on the dollar, is refused too. When the market comes back, so do redemptions, and nobody has to be asked.
+To see what the guard is worth, the test first gives the same vault a guard that believes the number: it pays **8,943.52 USDC for 84 USTRY worth about $91**, almost all the cash that its 10% reserve lets go. With ours, the same redemption is refused, and so is the same trick downwards, to buy the vault's USTRY for a cent on the dollar. When the market comes back, so do redemptions, and nobody has to be asked.
 
 ### Two robots, no keys
 
@@ -221,7 +221,7 @@ Everything a vault needs from the outside is open to anyone, so the robots have 
   We drilled it: an issuer [took 200 tokens](https://stellar.expert/explorer/testnet/tx/f4717749fc805fd237b1ad6071443e1bc803bef52b05c3df97ae00512f61a736) out of a vault and told nobody. The watchman [found it](https://github.com/AndriyAmaro/clearexit/actions/runs/52412762656) and [booked the loss](https://stellar.expert/explorer/testnet/tx/407544e78de9c5e625f62c277bc99455a31113c473c392d0a009c1acae717ec3) with an account it had just made.
 - **[Heartbeat](tools/heartbeat.mjs)**, scheduled twice a day. It plays all four roles of the page for real, then pays for 30 more days of storage.
 
-GitHub may start a scheduled run late, and a vault does not depend on it: every transaction books a clawback first, and the guard refuses a bad price with or without a breaker.
+GitHub starts scheduled runs when it can, sometimes hours late, so do not take our word for how often they ran: the [list](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml) says which were scheduled and which we started by hand. A vault does not depend on them: every transaction books a clawback first, and the guard refuses a bad price with or without a breaker.
 
 ### Proofs that do not expire
 
@@ -253,7 +253,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 that the vault is solvent and that each unit has an owner.
 
 **The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 635 ways that compile and runs the tests against each. They notice 633. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
-The first run missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
+[The first run](https://github.com/AndriyAmaro/clearexit/actions/runs/52381110915) missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
 
 ### Ten bugs we found in ourselves
 
@@ -308,6 +308,6 @@ await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: quote.net
 | `web` | the page: static, reads and signs from the browser |
 | `tools`, `scripts` | auditor, watchman, heartbeat, mainnet copy, deployment to Testnet, plan for mainnet |
 
-**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector. `node scripts/deploy_mainnet.mjs` checks both oracles, asks the network what a small vault would cost there and sends nothing; the same script, run for real with `--testnet --send`, is how we rehearse it.
+**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector. `node scripts/deploy_mainnet.mjs` checks both oracles, asks the network what a small vault would cost there and sends nothing; the same script, run for real with `--testnet --send`, is how we rehearsed it: [deploy](https://stellar.expert/explorer/testnet/tx/503309abf89dfca9dfd1d81db3f21d417b564fabb6ab784b159db19572ceb3f7), [deposit](https://stellar.expert/explorer/testnet/tx/239503fb5b7633f08401e48f83b6bb88d8b0b1048345d9e0109709c439778672), [redeem](https://stellar.expert/explorer/testnet/tx/79b18cedeac6b8b83294f8c78b017e71889b706cf668d85e3bced7d7ce442bf6), [restock](https://stellar.expert/explorer/testnet/tx/a862722cb34ba752ee7b36e4f3e849a6553dbca5f49a35ad708f9379a28c27f6), [withdraw](https://stellar.expert/explorer/testnet/tx/1c3ef77988d2529d8c30849d135d16d771f4adef2d57af33a9a34f0bb86834cc).
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) by Andri Amaro with Claude as a coding agent. [MIT license](LICENSE).
