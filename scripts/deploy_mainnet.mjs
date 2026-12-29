@@ -98,7 +98,11 @@ async function send(label, operations, note) {
   const isCall = operations[0].body().switch().name === 'invokeHostFunction';
   const tx = isCall ? await NET.server.prepareTransaction(built) : built;
   tx.sign(signer);
-  const sent = await NET.server.sendTransaction(tx);
+  let sent = await NET.server.sendTransaction(tx);
+  for (let i = 0; i < 10 && sent.status === 'TRY_AGAIN_LATER'; i++) {
+    await sleep(3000);
+    sent = await NET.server.sendTransaction(tx); // the same signed transaction cannot run twice
+  }
   if (sent.status === 'ERROR') throw new Error(`${label}: ${JSON.stringify(sent.errorResult)}`);
   let got = { status: 'NOT_FOUND' };
   for (let i = 0; i < 120 && got.status === 'NOT_FOUND'; i++) {

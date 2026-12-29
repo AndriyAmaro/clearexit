@@ -35,8 +35,8 @@ export const muxed = (g, id) =>
 
 export async function fund(kp) {
   for (let i = 0; i < 5; i++) {
-    const res = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
-    if (res.ok || res.status === 400) return; // 400: already funded
+    const res = await fetch(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`).catch(() => null);
+    if (res?.ok || res?.status === 400) return; // 400: already funded
     await sleep(2000 * (i + 1));
   }
   throw new Error(`friendbot did not fund ${kp.publicKey()}`);
@@ -51,7 +51,11 @@ export async function submit(label, signer, operation, note) {
   const contractCall = operation.body().switch().name === 'invokeHostFunction';
   const tx = contractCall ? await server.prepareTransaction(built) : built;
   tx.sign(signer);
-  const sent = await server.sendTransaction(tx);
+  let sent = await server.sendTransaction(tx);
+  for (let i = 0; i < 10 && sent.status === 'TRY_AGAIN_LATER'; i++) {
+    await sleep(3000);
+    sent = await server.sendTransaction(tx);
+  }
   if (sent.status === 'ERROR') throw new Error(`${label}: ${JSON.stringify(sent.errorResult)}`);
   let got;
   for (let i = 0; i < 40; i++) {

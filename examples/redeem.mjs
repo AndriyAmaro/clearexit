@@ -4,19 +4,23 @@
 //   npm ci --prefix web && node examples/redeem.mjs
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { patient } from '../web/src/lib/patient.ts';
 
-const { Account, Keypair, MuxedAccount, contract } = createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
+const { Account, Keypair, MuxedAccount, contract, rpc } = createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
 const { contracts, accounts, network } = JSON.parse(readFileSync(new URL('../deployment/testnet.json', import.meta.url)));
 const ONE = 10_000_000n;
 
 // A throwaway account stands in for your user. Yours signs with a wallet instead.
 const user = Keypair.random();
 const from = user.publicKey();
-await fetch(`https://friendbot.stellar.org/?addr=${from}`);
+for (let i = 0; i < 5 && !(await fetch(`https://friendbot.stellar.org/?addr=${from}`).catch(() => null))?.ok; i++);
+
+const server = patient(new rpc.Server(network.rpc_url)); // the public one is busy at times: ask again
 
 const connect = (name) => contract.Client.from({
   contractId: contracts[name].contract_id,
   rpcUrl: network.rpc_url,
+  server,
   networkPassphrase: network.network_passphrase,
   publicKey: from,
   ...contract.basicNodeSigner(user, network.network_passphrase),
