@@ -18,15 +18,15 @@
 **[Watch the video, 2:19](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [The problem](#the-problem) &nbsp;|&nbsp;
-[On the ledger](#on-the-ledger) &nbsp;|&nbsp;
+[Contract IDs](#on-the-ledger) &nbsp;|&nbsp;
 [When something breaks](#when-something-breaks) &nbsp;|&nbsp;
 [How to run](#how-to-run)
 
 </div>
 
-**Tokenized Treasuries trade all week, but their issuers redeem them on business days.** On 29 December 2026, Stellar mainnet had $1.5 billion of them and [$270,748 of orders to buy them](#the-problem). Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
+**Tokenized Treasuries trade all week, but their issuers redeem them on business days.** On 29 December 2026, Stellar mainnet had $1.5 billion of just three of them, Franklin Templeton's BENJI, Ondo's USDY and Etherfuse's USTRY, and [$270,748 of orders to buy them](#the-problem). Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
 
-**ClearExit is an open-source project: a smart contract that buys them for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** That opens three exits:
+**ClearExit is an open-source project: a smart contract that buys them for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** We call it the vault. It runs on Stellar Testnet today, and it opens three exits, one for each person it is for:
 
 <table>
   <tr>
@@ -35,7 +35,7 @@
     <th width="33%">The lender gets repaid</th>
   </tr>
   <tr>
-    <td valign="top">On a Sunday, in about <b>5 seconds</b>, at a price no single source can move. On Stellar's own exchange that day, $100,000 of USDY would have brought $3,415, and BENJI had no buyer.</td>
+    <td valign="top">On a Sunday, in about <b>5 seconds</b>, at a price no single source can move. On mainnet's own exchange that day, $100,000 of USDY would have brought $3,415, and BENJI had no buyer.</td>
     <td valign="top">The issuer takes back <b>40%</b> of the vault's tokens and freezes the rest. The provider still walks out with all the cash, and with the frozen tokens in its name.</td>
     <td valign="top">A loan against the fund goes bad. Anyone can repay it, sell the fund and keep the profit in <b>1 transaction</b>, even someone who <b>may not hold the fund</b>.</td>
   </tr>
@@ -198,6 +198,25 @@ when the vault is used. So the most that fits in 24 hours of use is two steps, o
 
 ## On the ledger
 
+**The contracts, on Stellar Testnet:**
+
+| Contract | ID |
+|:--|:--|
+| **Vault** | [`CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG`](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG) |
+| Oracle guard | [`CCHBWYWRQ7FD4RAXQLMJO7TU25AD6DOINN6EQHP4WW26SOA4E6PXZSTT`](https://stellar.expert/explorer/testnet/contract/CCHBWYWRQ7FD4RAXQLMJO7TU25AD6DOINN6EQHP4WW26SOA4E6PXZSTT) |
+| **Liquidator** | [`CCBJF75U6UY45IQG6YT7PJ36PDIMW6OYPAYZ3E6JODQUIHIUWUKRKHO3`](https://stellar.expert/explorer/testnet/contract/CCBJF75U6UY45IQG6YT7PJ36PDIMW6OYPAYZ3E6JODQUIHIUWUKRKHO3) |
+| tTBILL, the test fund | [`CA75VP5Z7FJMWAZBIAQ7JDJHUZZT55FJKVW6IQXFDHBTNRSOU35OVTQG`](https://stellar.expert/explorer/testnet/contract/CA75VP5Z7FJMWAZBIAQ7JDJHUZZT55FJKVW6IQXFDHBTNRSOU35OVTQG) |
+| tUSDC, the test dollar | [`CABTYPQYKFF2Z4INTRF4QOE6CA7LR7DONK3AFKRR6OOXTKK56I2VDQ52`](https://stellar.expert/explorer/testnet/contract/CABTYPQYKFF2Z4INTRF4QOE6CA7LR7DONK3AFKRR6OOXTKK56I2VDQ52) |
+| Price feed A | [`CAN4WBOC2LX5A6S5WTOX6MW43JDYAINB65USIDAQ3MNBGLBFX3DTUQBJ`](https://stellar.expert/explorer/testnet/contract/CAN4WBOC2LX5A6S5WTOX6MW43JDYAINB65USIDAQ3MNBGLBFX3DTUQBJ) |
+| Price feed B | [`CDNIL5OMMN3LX7I7OWESKO3GGTMRQGYHHEGH5GRN2UEPV6FOJCR3KWTS`](https://stellar.expert/explorer/testnet/contract/CDNIL5OMMN3LX7I7OWESKO3GGTMRQGYHHEGH5GRN2UEPV6FOJCR3KWTS) |
+| Price feed C | [`CA63S2ISCZU4SWJPM2MTF4NTVAV7FLWS6C7CXGBRZD333CE4BAH4SPXX`](https://stellar.expert/explorer/testnet/contract/CA63S2ISCZU4SWJPM2MTF4NTVAV7FLWS6C7CXGBRZD333CE4BAH4SPXX) |
+| Issuer of the test assets | [`CAXS2FB6YQLNQZ5XLTXP2A4EAF3K5SUQY6OSCIKYOT62ZOW66H4HKFBT`](https://stellar.expert/explorer/testnet/contract/CAXS2FB6YQLNQZ5XLTXP2A4EAF3K5SUQY6OSCIKYOT62ZOW66H4HKFBT) |
+| Vault for XLM, on the live Reflector price | [`CAPGJGX2JJANMECL7RD4W6XEODZHLEPRAM6JWU7VTFPUIQSXFE2MDD6N`](https://stellar.expert/explorer/testnet/contract/CAPGJGX2JJANMECL7RD4W6XEODZHLEPRAM6JWU7VTFPUIQSXFE2MDD6N) |
+| Its guard | [`CBB3WGXNB3LTGWCLP4HG3AD5DDRTGNMLO2JWGEK5MPVLYSOKZRHWSVZ5`](https://stellar.expert/explorer/testnet/contract/CBB3WGXNB3LTGWCLP4HG3AD5DDRTGNMLO2JWGEK5MPVLYSOKZRHWSVZ5) |
+| Blend pool, from Blend's own bytes | [`CB4XVE44ACLPJMBDBEJJDMZPRTHVBLPI3ZX4DEM5COP3KVY5NYFUBKVR`](https://stellar.expert/explorer/testnet/contract/CB4XVE44ACLPJMBDBEJJDMZPRTHVBLPI3ZX4DEM5COP3KVY5NYFUBKVR) |
+
+The rest of the Blend market is in [`blend.json`](deployment/blend.json).
+
 | What happened | Transaction |
 |:--|:--|
 | Two LPs fund the vault with 30,000 and 20,000 tUSDC | [`9c050e86…`](https://stellar.expert/explorer/testnet/tx/9c050e8687a3cf62a740458e94dcc93d12e7eef4d4f6de4d9851b3b677a007b0) [`63277d09…`](https://stellar.expert/explorer/testnet/tx/63277d094f9642211aa177b3ebe0265709b5cf40cf35d82548fc9933b5cfc323) |
@@ -329,12 +348,17 @@ Our first version was live, with every test and every public check green. A revi
 
 ## How to run
 
-Node 22.18+ and Python 3. Nothing here needs a key.
+The [live page](https://andriyamaro.github.io/clearexit/) needs no setup. To run the same demo from a clone, with Node 22.18+, one command:
 
 ```bash
 git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
-python3 tools/check.py                          # audit the live deployment
-npm ci --prefix web && npm run dev --prefix web # the page, at http://localhost:5173/clearexit/
+npm ci --prefix web && npm run dev --prefix web # then open http://localhost:5173/clearexit/
+```
+
+There are no environment variables to set and no key to provide. The rest, with Python 3 as well:
+
+```bash
+python3 tools/check.py                          # audit the live deployment, about a minute
 node tools/heartbeat.mjs                        # the four journeys from a terminal, about 3 minutes
 node tools/watch.mjs                            # what the watchman sees right now
 node tools/liquidate.mjs                        # a loan goes bad and is liquidated, about 40 minutes
