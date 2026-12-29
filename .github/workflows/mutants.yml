@@ -3,7 +3,7 @@ name: Mutation testing
 # Breaks the contracts in every way cargo-mutants knows and counts how many breaks the tests notice.
 on:
   push:
-    branches: [main, v3]
+    branches: [main]
     paths: ['contracts/**', '.github/workflows/mutants.yml']
   workflow_dispatch:
 
