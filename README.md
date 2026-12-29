@@ -26,7 +26,7 @@
 
 **Tokenized Treasuries trade all week, but their issuers redeem them on business days.** On 29 December 2026, Stellar mainnet had $1.5 billion of them and [$270,748 of orders to buy them](#the-problem). Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
 
-**ClearExit is a vault that buys them for USDC in one transaction, on any day, and is built so that the money in it can leave whatever the issuer does.** That opens three exits:
+**ClearExit is an open-source project: a smart contract that buys them for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** That opens three exits:
 
 <table>
   <tr>
