@@ -16,8 +16,9 @@ use soroban_sdk::{
 const WITHDRAW_COLLATERAL: u32 = 3;
 const REPAY: u32 = 5;
 const FILL_LIQUIDATION: u32 = 6;
-/// Asks Blend for all of the collateral: it caps a withdrawal at what the position holds.
-const EVERYTHING: i128 = i64::MAX as i128;
+/// Asks Blend for all of the collateral: it caps a withdrawal at what the position holds. Blend
+/// multiplies the amount by 10^12 first, and a fund with 18 decimals needs all the room there is.
+const EVERYTHING: i128 = i128::MAX / 1_000_000_000_000;
 
 #[contracttype]
 #[derive(Clone, Debug, Eq, PartialEq)]

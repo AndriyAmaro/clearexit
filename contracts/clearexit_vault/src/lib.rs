@@ -3,10 +3,13 @@
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype, token,
-    Address, Env, MuxedAddress,
+    Address, Env, MuxedAddress, I256,
 };
 
-pub const PRICE_SCALE: i128 = 10_000_000; // 7 decimals
+/// Cash and prices have the 7 decimals of every classic Stellar asset. The RWA has whatever its
+/// issuer chose, up to 18, and a price is always for one whole share of it.
+pub const CASH_DECIMALS: u32 = 7;
+pub const MAX_RWA_DECIMALS: u32 = 18;
 pub const BPS_DENOMINATOR: i128 = 10_000;
 pub const MAX_FEE_BPS: u32 = 500; // 5.00%
 pub const MAX_QUARANTINE_BPS: u32 = 5_000; // 50.00%
@@ -221,6 +224,7 @@ enum DataKey {
     PendingParams,
     LearnedRate,
     DeskPot,
+    RwaUnit,
 }
 
 #[contracterror]
@@ -449,11 +453,34 @@ impl ClearExitVaultContract {
         Ok(next)
     }
 
-    /// a * b / c, rounded down.
-    fn mul_div(a: i128, b: i128, c: i128) -> Result<i128, VaultError> {
-        a.checked_mul(b)
-            .and_then(|x| x.checked_div(c))
+    /// a * b / c, rounded down. A big pool of a token with 18 decimals needs more than 128 bits
+    /// halfway, and an exit must never fail for that.
+    fn mul_div(env: &Env, a: i128, b: i128, c: i128) -> Result<i128, VaultError> {
+        if c == 0 {
+            return Err(VaultError::MathOverflow);
+        }
+        if let Some(product) = a.checked_mul(b) {
+            return product.checked_div(c).ok_or(VaultError::MathOverflow);
+        }
+        let wide = |x| I256::from_i128(env, x);
+        wide(a)
+            .mul(&wide(b))
+            .div(&wide(c))
+            .to_i128()
             .ok_or(VaultError::MathOverflow)
+    }
+
+    /// One whole share of the RWA, in the units its token counts in.
+    fn rwa_unit(env: &Env) -> Result<i128, VaultError> {
+        env.storage()
+            .instance()
+            .get(&DataKey::RwaUnit)
+            .ok_or(VaultError::NotInitialized)
+    }
+
+    /// What `rwa_amount` is worth in USDC, rounded down.
+    fn value_of(env: &Env, rwa_amount: i128, price: i128) -> Result<i128, VaultError> {
+        Self::mul_div(env, rwa_amount, price, Self::rwa_unit(env)?)
     }
 
     fn set_lp_shares(env: &Env, lp: &Address, shares: i128) {
@@ -473,7 +500,7 @@ impl ClearExitVaultContract {
         if actual >= expected {
             return Ok((pool, escrow));
         }
-        let escrow_loss = Self::mul_div(expected - actual, escrow, expected)?;
+        let escrow_loss = Self::mul_div(env, expected - actual, escrow, expected)?;
         let escrow_left = escrow - escrow_loss;
         Ok((actual - escrow_left, escrow_left))
     }
@@ -524,15 +551,16 @@ impl ClearExitVaultContract {
         let last = Self::learned(env);
         let elapsed = env.ledger().timestamp().saturating_sub(last.since) as i128;
         let doublings = Self::mul_div(
+            env,
             last.imbalance_bps.abs() * elapsed,
             RATE_ONE,
             BPS_DENOMINATOR * DAY_SECS,
         )?;
         let factor = Self::two_to(doublings.min(MAX_DOUBLINGS));
         let rate = if last.imbalance_bps > 0 {
-            Self::mul_div(last.rate, factor, RATE_ONE)?
+            Self::mul_div(env, last.rate, factor, RATE_ONE)?
         } else {
-            Self::mul_div(last.rate, RATE_ONE, factor)?
+            Self::mul_div(env, last.rate, RATE_ONE, factor)?
         };
         let (min, max) = Self::rate_bounds(env);
         Ok(rate.clamp(min, max))
@@ -543,12 +571,12 @@ impl ClearExitVaultContract {
     fn learn(env: &Env, price: i128) -> Result<(), VaultError> {
         let rate = Self::current_rate(env)?;
         let cash = Self::booked_usdc(env);
-        let rwa = Self::mul_div(Self::booked_rwa(env), price, PRICE_SCALE)?;
+        let rwa = Self::value_of(env, Self::booked_rwa(env), price)?;
         let nav = cash.checked_add(rwa).ok_or(VaultError::MathOverflow)?;
         let imbalance_bps = if nav == 0 {
             0
         } else {
-            Self::mul_div(rwa - cash, BPS_DENOMINATOR, nav)?
+            Self::mul_div(env, rwa - cash, BPS_DENOMINATOR, nav)?
         };
         env.storage().instance().set(
             &DataKey::LearnedRate,
@@ -564,14 +592,13 @@ impl ClearExitVaultContract {
     /// (USDC a desk pays, reward) for RWA worth `rwa_amount` at `price`. The reward comes out of
     /// fees already collected and stops when they run out.
     fn settlement(env: &Env, rwa_amount: i128, price: i128) -> Result<(i128, i128), VaultError> {
+        let unit = Self::rwa_unit(env)?;
         let cost = rwa_amount
             .checked_mul(price)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_add(PRICE_SCALE - 1)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(PRICE_SCALE)
+            .and_then(|x| x.checked_add(unit - 1))
+            .and_then(|x| x.checked_div(unit))
             .ok_or(VaultError::MathOverflow)?;
-        let reward = Self::mul_div(cost, Self::current_rate(env)? / DESK_DIVISOR, RATE_ONE)?
+        let reward = Self::mul_div(env, cost, Self::current_rate(env)? / DESK_DIVISOR, RATE_ONE)?
             .min(Self::amount(env, &DataKey::DeskPot));
         Ok((cost - reward, reward))
     }
@@ -666,7 +693,7 @@ impl ClearExitVaultContract {
             .instance()
             .get(&DataKey::QuarantineBps)
             .unwrap_or(500);
-        if Self::mul_div(lost, BPS_DENOMINATOR, baseline)? >= threshold as i128 {
+        if Self::mul_div(env, lost, BPS_DENOMINATOR, baseline)? >= threshold as i128 {
             env.storage().instance().set(&DataKey::Quarantined, &true);
         }
 
@@ -715,6 +742,7 @@ impl ClearExitVaultContract {
             rwa_amount
         } else {
             Self::mul_div(
+                env,
                 rwa_amount,
                 Self::amount(env, &DataKey::TotalClaimShares),
                 escrow,
@@ -743,6 +771,7 @@ impl ClearExitVaultContract {
             return Err(VaultError::NoClaim);
         }
         let rwa_amount = Self::mul_div(
+            env,
             shares,
             Self::amount(env, &DataKey::EscrowRwa),
             Self::amount(env, &DataKey::TotalClaimShares),
@@ -762,10 +791,10 @@ impl ClearExitVaultContract {
             .instance()
             .get(&DataKey::MinLiquidityBps)
             .unwrap_or(0);
-        let nav = Self::mul_div(rwa, price, PRICE_SCALE)?
+        let nav = Self::value_of(env, rwa, price)?
             .checked_add(usdc)
             .ok_or(VaultError::MathOverflow)?;
-        let floor = Self::mul_div(nav, floor_bps as i128, BPS_DENOMINATOR)?;
+        let floor = Self::mul_div(env, nav, floor_bps as i128, BPS_DENOMINATOR)?;
         Ok((usdc - floor).max(0))
     }
 
@@ -788,7 +817,8 @@ impl ClearExitVaultContract {
 
         let price = Self::oracle_price(env)?;
         let rate = Self::current_rate(env)?;
-        let (_, fee_usdc, net_usdc) = Self::compute_redemption_amounts(rwa_amount, price, rate)?;
+        let (_, fee_usdc, net_usdc) =
+            Self::compute_redemption_amounts(env, rwa_amount, price, rate)?;
         let to_desks = fee_usdc / DESK_DIVISOR;
         if net_usdc < min_usdc_out {
             return Err(VaultError::SlippageExceeded);
@@ -830,8 +860,8 @@ impl ClearExitVaultContract {
         }
 
         let total_shares = Self::total_shares(env);
-        let mut usdc_out = Self::mul_div(shares, Self::booked_usdc(env), total_shares)?;
-        let rwa_share = Self::mul_div(shares, Self::booked_rwa(env), total_shares)?;
+        let mut usdc_out = Self::mul_div(env, shares, Self::booked_usdc(env), total_shares)?;
+        let rwa_share = Self::mul_div(env, shares, Self::booked_rwa(env), total_shares)?;
 
         Self::add_amount(env, &DataKey::BookedUsdc, -usdc_out)?;
         if shares == total_shares {
@@ -877,15 +907,12 @@ impl ClearExitVaultContract {
     }
 
     fn compute_redemption_amounts(
+        env: &Env,
         rwa_amount: i128,
         price: i128,
         rate: i128,
     ) -> Result<(i128, i128, i128), VaultError> {
-        let gross_usdc = rwa_amount
-            .checked_mul(price)
-            .ok_or(VaultError::MathOverflow)?
-            .checked_div(PRICE_SCALE)
-            .ok_or(VaultError::MathOverflow)?;
+        let gross_usdc = Self::value_of(env, rwa_amount, price)?;
         if gross_usdc <= 0 {
             return Err(VaultError::InvalidAmount);
         }
@@ -929,9 +956,16 @@ impl ClearExitVaultContract {
         timelock_sec: u64,
     ) -> Result<(), VaultError> {
         Self::validate_params(fee_bps, quarantine_bps, min_liquidity_bps)?;
-        if rwa_token == usdc_token {
+        let rwa_decimals = token::Client::new(&env, &rwa_token).decimals();
+        let usdc_decimals = token::Client::new(&env, &usdc_token).decimals();
+        if rwa_token == usdc_token
+            || rwa_decimals > MAX_RWA_DECIMALS
+            || usdc_decimals != CASH_DECIMALS
+        {
             return Err(VaultError::InvalidConfig);
         }
+        let rwa_unit = 10_i128.pow(rwa_decimals);
+        env.storage().instance().set(&DataKey::RwaUnit, &rwa_unit);
 
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::RwaToken, &rwa_token);
@@ -1019,14 +1053,14 @@ impl ClearExitVaultContract {
         let shares_minted = if total_shares == 0 {
             usdc_amount
         } else {
-            let nav_usdc = Self::mul_div(booked_rwa, price, PRICE_SCALE)?
+            let nav_usdc = Self::value_of(&env, booked_rwa, price)?
                 .checked_add(booked_usdc)
                 .ok_or(VaultError::MathOverflow)?;
             if nav_usdc <= 0 {
                 // Old shares would take a cut of the new money for nothing.
                 return Err(VaultError::PoolWiped);
             }
-            Self::mul_div(usdc_amount, total_shares, nav_usdc)?
+            Self::mul_div(&env, usdc_amount, total_shares, nav_usdc)?
         };
 
         if shares_minted <= 0 {
@@ -1424,6 +1458,7 @@ impl ClearExitVaultContract {
         let actual = self_balance(&env, &Self::get_rwa_token(&env)?, &vault);
         let (_, escrow) = Self::split_rwa(&env, actual)?;
         Self::mul_div(
+            &env,
             shares,
             escrow,
             Self::amount(&env, &DataKey::TotalClaimShares),
@@ -1554,7 +1589,7 @@ impl ClearExitVaultContract {
         };
         let rate = Self::current_rate(&env)?;
         let (gross_usdc, fee_usdc, net_usdc) =
-            Self::compute_redemption_amounts(rwa_amount, oracle_price, rate)?;
+            Self::compute_redemption_amounts(&env, rwa_amount, oracle_price, rate)?;
 
         let vault = env.current_contract_address();
         let booked_usdc = Self::booked_usdc(&env);
@@ -1689,6 +1724,8 @@ fn self_balance(env: &Env, token_addr: &Address, holder: &Address) -> i128 {
 
 #[cfg(test)]
 mod claims;
+#[cfg(test)]
+mod decimals;
 #[cfg(test)]
 mod learning;
 #[cfg(test)]
