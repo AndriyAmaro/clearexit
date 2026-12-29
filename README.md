@@ -198,6 +198,7 @@ No standard SEP-40 feed publishes BENJI, so there the price is ours, a flat $1.0
 Everything a vault needs from the outside is open to anyone, so the robots have no key and no role. They run on GitHub Actions with a throwaway account, and the page shows their last run.
 
 - **[Watchman](tools/watch.mjs)**, every half hour. It books a clawback the vault has not noticed, moves the anchor of the daily price limit so that idle days do not widen it, trips the breaker if the feeds disagree, and warns a week before a NAV statement ends. It writes only when there is something to do. It works for any ClearExit vault: `node tools/watch.mjs <vault id>`.
+  We drilled it: an issuer [took 200 tokens](https://stellar.expert/explorer/testnet/tx/f4717749fc805fd237b1ad6071443e1bc803bef52b05c3df97ae00512f61a736) out of a vault and told nobody. The watchman [found it](https://github.com/AndriyAmaro/clearexit/actions/runs/52412762656) and [booked the loss](https://stellar.expert/explorer/testnet/tx/407544e78de9c5e625f62c277bc99455a31113c473c392d0a009c1acae717ec3) with an account it had just made.
 - **[Heartbeat](tools/heartbeat.mjs)**, twice a day. It plays all four roles of the page for real, then pays for 30 more days of storage.
 
 GitHub may start a scheduled run late, and a vault does not depend on it: every transaction books a clawback first, and the guard refuses a bad price with or without a breaker.
