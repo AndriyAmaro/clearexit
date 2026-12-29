@@ -84,7 +84,7 @@ Shares in circulation times the price on the ledger, mainnet ledger 66,258,027, 
 
 **What the exercise taught us.** Our first vault assumed 7 decimals, which is what every classic Stellar asset has. SAFO has 5, so it would have paid a hundredth of its price; JQQQ has 18, so a crumb of it would have emptied the cash. Both are fixed, and the vault now refuses a token it cannot count.
 
-**What is missing, fund by fund.** Eleven of the twenty need one signature from their issuer. Seventeen have a price on the ledger that a contract can read as it is, and only three have two that are independent, which is what we would ask for before real money. That list is the work between Stellar and weekend liquidity, and none of it is in the contract.
+**What is missing, fund by fund.** Eleven of the twenty need one signature from their issuer. Seventeen have an oracle's price on the ledger that a contract can read as it is (SWEEP keeps its own), and only three have two that are independent, which is what we would ask for before real money. That list is the work between Stellar and weekend liquidity, and none of it is in the contract.
 
 It is a copy: nothing was sent to mainnet, the test signs for the issuers there, and none of these companies takes part in this project.
 
@@ -398,9 +398,9 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 
 ## Hard questions
 
-**Why would anyone fund it?** For half of every fee, plus the fund's own yield on the shares in the pool. It beats holding the fund only if people use the exit: [the break-even is here](#a-fee-that-learns), and it is not flattering at today's volumes. The other likely funder is the issuer, who buys weekend liquidity for its product with cash that keeps a claim on its own fund.
+**Why would anyone fund it?** The first money most likely comes from whoever gains when the fund can be left on a Sunday: its issuer, or a lender that takes it as collateral. That is our reading, and none has said yes. What the contract gives them is a cost they can see beforehand: the cash stays theirs, turns into shares of the fund at its own price, and earns half of every fee and the fund's yield meanwhile. For an outside provider it beats holding the fund only if people use the exit: [the break-even is here](#a-fee-that-learns), and today's volumes do not reach it.
 
-**Why would an issuer approve a contract?** Because it gives up nothing. It approves one address, not a crowd of them, and that address answers to its freeze and its clawback like any holder. The vault delivers shares only to accounts the issuer's own token accepts.
+**Why would an issuer approve a contract?** It is a real decision, and it takes a signature. But it is one address to review instead of a crowd of them, it answers to the freeze and the clawback like any holder, and it delivers shares only to accounts the issuer's own token accepts. The issuer can take the approval back on any day, and the liquidity providers still leave with the cash.
 
 **What if the vault runs out of cash?** Redemptions stop at a 10% reserve, the fee climbs until a desk finds it worth coming, and holders are back where they are today: waiting for the issuer. Nobody loses a share by trying.
 
