@@ -28,8 +28,11 @@ const JOURNEYS = {
 type JourneyId = keyof typeof JOURNEYS;
 const AMOUNTS = [100, 500, 1000];
 
+/** The page opened at #issuer starts on the issuer's tab. */
+const linked = (Object.keys(JOURNEYS) as JourneyId[]).find((id) => window.location.hash === `#${id}`);
+
 export function TryIt({ onFinished }: { onFinished: () => void }) {
-  const [journey, setJourney] = useState<JourneyId>('holder');
+  const [journey, setJourney] = useState<JourneyId>(linked ?? 'holder');
   const [amount, setAmount] = useState(100);
   const [clientId, setClientId] = useState('42001');
   const [quote, setQuote] = useState<RedeemPreview | null>(null);

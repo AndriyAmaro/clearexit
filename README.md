@@ -41,7 +41,7 @@
   </tr>
   <tr>
     <td><a href="https://andriyamaro.github.io/clearexit/">Do it now, no wallet</a></td>
-    <td><a href="https://andriyamaro.github.io/clearexit/">Be the issuer, try to stop it</a></td>
+    <td><a href="https://andriyamaro.github.io/clearexit/#issuer">Be the issuer, try to stop it</a></td>
     <td><a href="#a-loan-that-goes-bad">See it on Blend's own contracts</a></td>
   </tr>
 </table>
@@ -62,8 +62,8 @@
 
 ## Check it in 5 minutes
 
-1. **Be the issuer.** Open the [live page](https://andriyamaro.github.io/clearexit/), choose *I am the issuer, and I want my tokens back*, press the button. You issue a real Stellar
-   asset with clawback on and get a vault for it, you claw back 200 of its 500 tokens and freeze the rest, and the LP still leaves with all the cash, 480 of the 1,000 it put in, and its frozen tokens in its name. What you clawed back is a loss, shown as one. Then be the insider: *I control every price feed, and I lie*. The other two tabs redeem 100 tTBILL and take an unapproved LP in and out.
+1. **Be the issuer.** Open the page at [*I am the issuer, and I want my tokens back*](https://andriyamaro.github.io/clearexit/#issuer) and press the button. You issue a real Stellar
+   asset with clawback on and get a vault for it, you claw back 200 of its 500 tokens and freeze the rest, and the LP still leaves with all the cash, 480 of the 1,000 it put in, and its frozen tokens in its name. What you clawed back is a loss, shown as one. Then be the insider: [*I control every price feed, and I lie*](https://andriyamaro.github.io/clearexit/#insider). The other two tabs redeem 100 tTBILL and take an unapproved LP in and out.
 2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about a minute). It ends with `134/134 checks passed`; step 3 adds four and ends with 138.
 3. **Rebuild it.** `stellar contract build && python3 tools/check.py --wasm target/wasm32v1-none/release` proves the live contracts run the code you just read. CI does this on every push.
 4. **Read the two files that matter:** the vault, [`clearexit_vault/src/lib.rs`](contracts/clearexit_vault/src/lib.rs), and the ten bugs we found in our own first version, [`regressions.rs`](contracts/clearexit_vault/src/regressions.rs).
