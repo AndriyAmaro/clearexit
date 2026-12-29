@@ -352,7 +352,7 @@ The [live page](https://andriyamaro.github.io/clearexit/) needs no setup. To run
 
 ```bash
 git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
-npm ci --prefix web && npm run dev --prefix web # then open http://localhost:5173/clearexit/
+npm ci --prefix web && npm start --prefix web   # then open http://localhost:4173/clearexit/
 ```
 
 There are no environment variables to set and no key to provide. The rest, with Python 3 as well:
