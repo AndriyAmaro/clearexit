@@ -48,6 +48,15 @@ fn set_learned(h: &Harness, rate: i128, imbalance_bps: i128) {
     });
 }
 
+/// `rate` is `start` doubled `doublings` times, by floating point: another way to the same number.
+fn assert_doubled(rate: i128, start: i128, doublings: f64) {
+    let expected = start as f64 * doublings.exp2();
+    assert!(
+        (rate as f64 - expected).abs() < 2.0,
+        "{rate}, not {expected}"
+    );
+}
+
 fn rate(h: &Harness) -> i128 {
     h.env.as_contract(&h.vault_addr, || {
         ClearExitVaultContract::current_rate(h.env).unwrap()
@@ -58,17 +67,38 @@ fn rate(h: &Harness) -> i128 {
 fn the_fee_doubles_in_a_day_without_cash_and_halves_in_a_day_without_rwa() {
     let env = Env::default();
     let (h, ..) = market(&env);
-    for (imbalance, after_a_day) in [
-        (10_000, 2 * FEE),
-        (5_000, FEE * 3 / 2),
-        (0, FEE),
-        (-5_000, FEE * 2 / 3),
-        (-10_000, FEE / 2),
+    for (imbalance, doublings) in [
+        (10_000, 1.0),
+        (5_000, 0.5),
+        (1, 0.0001),
+        (0, 0.0),
+        (-5_000, -0.5),
+        (-10_000, -1.0),
     ] {
         set_learned(&h, FEE, imbalance);
         assert_eq!(rate(&h), FEE);
         h.advance(DAY);
-        assert_eq!(rate(&h), after_a_day, "imbalance {imbalance}");
+        assert_doubled(rate(&h), FEE, doublings);
+    }
+    set_learned(&h, FEE / 2, 10_000);
+    h.advance(5 * DAY / 2);
+    assert_doubled(rate(&h), FEE / 2, 2.5);
+}
+
+#[test]
+fn many_small_trades_move_the_fee_no_faster_than_one() {
+    let env = Env::default();
+    let (h, ..) = market(&env);
+    for (imbalance, doublings) in [(10_000, 1.0), (-10_000, -1.0)] {
+        set_learned(&h, FEE, imbalance);
+        for _ in 0..24 * 12 {
+            h.advance(300);
+            let now = rate(&h);
+            set_learned(&h, now, imbalance); // what a trade that keeps the mix writes
+        }
+        let expected = FEE as f64 * f64::exp2(doublings);
+        let error = (rate(&h) as f64 - expected).abs() / expected;
+        assert!(error < 1e-6, "off by {error}");
     }
 }
 
@@ -104,7 +134,7 @@ fn every_trade_keeps_what_was_learned_and_measures_the_new_mix() {
     assert_eq!(h.vault().get_liquidity().imbalance_bps, 5_980);
     wait(&h, DAY);
     let climbed = rate(&h);
-    assert_eq!(climbed, FEE * 15_980 / 10_000);
+    assert_doubled(climbed, FEE, 0.598);
 
     // A withdrawal takes both sides alike: nothing to learn, and no price needed.
     let before = h.vault().get_liquidity();
@@ -165,7 +195,7 @@ fn a_desk_is_paid_by_earlier_fees_and_the_lps_get_the_full_price() {
 }
 
 #[test]
-fn going_in_circles_costs_money_in_both_directions() {
+fn going_in_circles_at_one_moment_costs_money_in_both_directions() {
     let env = Env::default();
     let (h, _, holder, desk) = market(&env);
     h.vault().redeem(&holder, &(90 * ONE), &0); // someone else filled the pot
@@ -183,6 +213,31 @@ fn going_in_circles_costs_money_in_both_directions() {
         h.vault().settle_rwa(&holder, &(5 * ONE), &(10_000 * ONE));
         assert!(h.usdc().balance(&holder) - 10_000 * ONE < wallet);
     }
+}
+
+/// A holder that redeems, waits and restocks is a desk like any other: it can win the pot if no desk
+/// comes first. It cannot win anything else.
+#[test]
+fn waiting_to_restock_can_win_the_pot_and_never_the_lps_money() {
+    let env = Env::default();
+    let (h, _, holder, waiter) = market(&env);
+    h.vault().redeem(&holder, &(60 * ONE), &0);
+    let pot_of_others = h.vault().get_state().desk_pot;
+    h.rwa().mint(&waiter, &(30 * ONE));
+    let wallet = h.usdc().balance(&waiter);
+    h.vault().redeem(&waiter, &(30 * ONE), &0);
+    wait(&h, 5 * DAY);
+    let pool = h.vault().get_state();
+    h.vault().settle_rwa(&waiter, &(30 * ONE), &(3_000 * ONE));
+
+    let gain = h.usdc().balance(&waiter) - wallet;
+    assert!(
+        gain > 0 && gain <= pot_of_others,
+        "{gain} of {pot_of_others}"
+    );
+    let after = h.vault().get_state();
+    assert_eq!(after.booked_usdc, pool.booked_usdc + 3_000 * ONE);
+    assert!(after.booked_usdc + after.booked_rwa * PRICE_100 / ONE > 10_000 * ONE);
 }
 
 #[test]
@@ -248,40 +303,40 @@ fn new_parameters_start_the_learning_over() {
 }
 
 /// Thirty days, in steps of four hours. Holders redeem 400 each time out of a pool of 10,000 if the
-/// vault lets them. One desk brings cash back, only for a reward of `ask` or more. After each step
-/// it notes how much of the pool is cash.
+/// vault lets them. One desk brings cash back, only for a reward of 0.20% or more. On day 15 the
+/// market moves, and it wants 0.50%.
+#[derive(Default)]
 struct Month {
+    /// How much of the pool is cash after each step.
     cash_percent: std::vec::Vec<i128>,
-    /// The steps in which a redemption was refused.
-    refused: std::vec::Vec<u32>,
-    last_week_fee_ppm: u32,
+    refused: u32,
+    /// Average fee of the redemptions that were served, in ppm.
+    paid_ppm: u32,
 }
 
-fn a_month(ask_ppm: u32, learning: bool) -> Month {
+/// `fixed` is a fee that stays where it was put, in basis points.
+fn a_month(fixed: Option<i128>) -> Month {
     let env = Env::default();
     let (h, _, holder, desk) = market(&env);
     attest_all(&h, PRICE_100, 0, env.ledger().timestamp() + 40 * DAY);
-    let mut month = Month {
-        cash_percent: std::vec![],
-        refused: std::vec![],
-        last_week_fee_ppm: 0,
-    };
+    let mut month = Month::default();
     for step in 0..30 * 6 {
+        let ask_ppm = if step < 15 * 6 { 2_000 } else { 5_000 };
         h.advance(4 * HOUR);
-        if !learning {
-            set_learned(&h, FEE, 0); // the same vault with a fee that stays where it was put
-        }
-        if h.vault().try_redeem(&holder, &(4 * ONE), &0).is_err() {
-            month.refused.push(step);
+        if let Some(bps) = fixed {
+            set_learned(&h, bps * RATE_PER_BPS, 0);
         }
         let now = h.vault().get_liquidity();
-        if step >= 23 * 6 {
-            month.last_week_fee_ppm += now.fee_ppm / (7 * 6);
+        if h.vault().try_redeem(&holder, &(4 * ONE), &0).is_ok() {
+            month.paid_ppm += now.fee_ppm;
+        } else {
+            month.refused += 1;
         }
         if now.desk_reward_ppm >= ask_ppm {
             // As much as the pot pays for at that reward.
-            let affordable = now.desk_pot * 1_000_000 / ask_ppm as i128 * ONE / PRICE_100;
-            let amount = affordable.min(h.vault().get_state().booked_rwa);
+            let st = h.vault().get_state();
+            let affordable = st.desk_pot * 1_000_000 / ask_ppm as i128 * ONE / PRICE_100;
+            let amount = affordable.min(st.booked_rwa);
             if amount > ONE {
                 h.vault().settle_rwa(&desk, &amount, &(1_000_000 * ONE));
             }
@@ -291,33 +346,27 @@ fn a_month(ask_ppm: u32, learning: bool) -> Month {
         month.cash_percent.push(st.booked_usdc * 100 / pool);
         assert!(h.vault().check_invariants().all_hold, "step {step}");
     }
+    month.paid_ppm /= 180 - month.refused;
     month
 }
 
 #[test]
-fn a_fixed_fee_leaves_the_vault_dry_and_a_learned_one_finds_what_the_desk_wants() {
-    // The desk wants 0.20%. The vault starts by offering 0.15%, and nobody tells it.
-    let fixed = a_month(2_000, false);
-    let learned = a_month(2_000, true);
+fn a_fixed_fee_is_a_guess_and_the_learned_one_follows_the_market() {
+    // Too low, exactly right for the first half, high enough for both; and nobody's guess.
+    let months = [Some(30), Some(40), Some(100), None].map(a_month);
     // The page draws this file, so the chart is what the contract does.
-    let drawn = std::format!(
-        "{{\n  \"fixed\": {{ \"refused\": {}, \"cash_percent\": {:?} }},\n  \"learned\": {{ \"refused\": {}, \"cash_percent\": {:?} }}\n}}\n",
-        fixed.refused.len(),
-        fixed.cash_percent,
-        learned.refused.len(),
-        learned.cash_percent
-    );
+    let rows: std::vec::Vec<_> = ["fixed_30", "fixed_40", "fixed_100", "learned"]
+        .iter()
+        .zip(&months)
+        .map(|(name, m)| {
+            std::format!(
+                "  \"{name}\": {{ \"refused\": {}, \"paid_ppm\": {}, \"cash_percent\": {:?} }}",
+                m.refused,
+                m.paid_ppm,
+                m.cash_percent
+            )
+        })
+        .collect();
+    let drawn = std::format!("{{\n{}\n}}\n", rows.join(",\n"));
     assert_eq!(include_str!("month.json"), drawn);
-    assert_eq!((fixed.refused.len(), learned.refused.len()), (155, 1));
-    let fee = learned.last_week_fee_ppm;
-    assert!((3_900..4_100).contains(&fee), "{fee} ppm, not about 4,000");
-
-    // A desk that wants much more. The vault runs dry once, learns, and stays open.
-    let learned = a_month(5_000, true);
-    assert_eq!(learned.refused, (25..36).collect::<std::vec::Vec<_>>());
-    let fee = learned.last_week_fee_ppm;
-    assert!(
-        (9_800..10_200).contains(&fee),
-        "{fee} ppm, not about 10,000"
-    );
 }

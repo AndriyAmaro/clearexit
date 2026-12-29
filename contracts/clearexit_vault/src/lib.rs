@@ -23,6 +23,9 @@ pub const RATE_CAP_MULTIPLE: i128 = 4;
 /// One part in two of every fee waits for whoever brings cash back.
 pub const DESK_DIVISOR: i128 = 2;
 const DAY_SECS: i128 = 86_400;
+/// From the lowest rate to the highest is three doublings, so more of them change nothing.
+const MAX_DOUBLINGS: i128 = 3 * RATE_ONE;
+const LN_2: i128 = 693_147_180_560; // over RATE_ONE
 
 const DAY_LEDGERS: u32 = 17_280; // 5-second ledgers
 const TTL_EXTEND_TO: u32 = 30 * DAY_LEDGERS;
@@ -502,23 +505,34 @@ impl ClearExitVaultContract {
             })
     }
 
+    /// 2 to the power of `doublings`; both over RATE_ONE.
+    fn two_to(doublings: i128) -> i128 {
+        let x = doublings % RATE_ONE * LN_2 / RATE_ONE;
+        let (mut term, mut sum) = (RATE_ONE, RATE_ONE);
+        for n in 1..=12 {
+            term = term * x / (RATE_ONE * n);
+            sum += term;
+        }
+        sum << (doublings / RATE_ONE)
+    }
+
     /// The fee of this moment. While the pool holds more RWA than cash it climbs, up to double in
     /// a day; while it holds more cash it falls at the same pace. Nobody sets it: a desk that
-    /// finds the reward too small waits, and the wait is what raises it.
+    /// finds the reward too small waits, and the wait is what raises it. The curve is exponential
+    /// so that a day is a day: a thousand small trades move the fee no faster than one.
     fn current_rate(env: &Env) -> Result<i128, VaultError> {
         let last = Self::learned(env);
         let elapsed = env.ledger().timestamp().saturating_sub(last.since) as i128;
-        let still = BPS_DENOMINATOR * DAY_SECS;
-        let moved = last
-            .imbalance_bps
-            .abs()
-            .checked_mul(elapsed)
-            .and_then(|m| m.checked_add(still))
-            .ok_or(VaultError::MathOverflow)?;
+        let doublings = Self::mul_div(
+            last.imbalance_bps.abs() * elapsed,
+            RATE_ONE,
+            BPS_DENOMINATOR * DAY_SECS,
+        )?;
+        let factor = Self::two_to(doublings.min(MAX_DOUBLINGS));
         let rate = if last.imbalance_bps > 0 {
-            Self::mul_div(last.rate, moved, still)?
+            Self::mul_div(last.rate, factor, RATE_ONE)?
         } else {
-            Self::mul_div(last.rate, still, moved)?
+            Self::mul_div(last.rate, RATE_ONE, factor)?
         };
         let (min, max) = Self::rate_bounds(env);
         Ok(rate.clamp(min, max))
