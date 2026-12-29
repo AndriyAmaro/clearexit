@@ -81,7 +81,7 @@ A vault that works with a test token proves little: every issuer writes its own 
 
 Shares in circulation times the price on the ledger, mainnet ledger 66,258,027, 29 December 2026. JQQQ is not in the $4.3 billion. deJAAA and deJTRSY can be frozen but not clawed back. The [page](https://andriyamaro.github.io/clearexit/#funds) draws its table from the file this test writes and checks, **reads the sizes from mainnet again each time it opens**, and names any new token those oracles start to price as not tried yet ([code](web/src/lib/funds.ts)).
 
-**What the exercise taught us.** Our first vault, like every classic Stellar asset, assumed 7 decimals. SAFO has 5, so it would have paid a hundredth of its price; JQQQ has 18, so a crumb of it would have emptied the cash. Both are fixed, and the vault now refuses a token it cannot count.
+**What the exercise taught us.** Our first vault assumed 7 decimals, which is what every classic Stellar asset has. SAFO has 5, so it would have paid a hundredth of its price; JQQQ has 18, so a crumb of it would have emptied the cash. Both are fixed, and the vault now refuses a token it cannot count.
 
 **What is missing, fund by fund.** Eleven of the twenty need one signature from their issuer. Seventeen have a price on the ledger that a contract can read as it is, and only three have two that are independent, which is what we would ask for before real money. That list is the work between Stellar and weekend liquidity, and none of it is in the contract.
 
