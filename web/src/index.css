@@ -408,7 +408,8 @@ a:hover {
   cursor: pointer;
 }
 
-.learned table {
+.learned table,
+.depth table {
   margin-top: 6px;
   border-collapse: collapse;
 }
@@ -506,36 +507,44 @@ a:hover {
   stroke-dasharray: 6 4;
 }
 
-.learned table.month-runs {
+.learned table.month-runs,
+.depth table.month-runs {
   width: 100%;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
   margin-bottom: 8px;
 }
 
-.learned .month-runs th {
+.month-runs th {
   color: var(--text-muted);
 }
 
 .learned .month-runs th,
-.learned .month-runs td {
+.learned .month-runs td,
+.depth .month-runs th,
+.depth .month-runs td {
+  text-align: right;
+  font-weight: 400;
   padding: 4px 0 4px 12px;
   border-bottom: 1px solid var(--border);
 }
 
 .learned .month-runs th:first-child,
-.learned .month-runs td:first-child {
+.learned .month-runs td:first-child,
+.depth .month-runs th:first-child,
+.depth .month-runs td:first-child {
   text-align: left;
   padding-left: 0;
-}
-
-.month-runs tr:last-child {
-  font-weight: 600;
 }
 
 .learned .month-runs tr:last-child td {
   font-weight: 600;
   border-bottom: none;
+}
+
+.depth-line {
+  margin: 8px 0 4px;
+  font-size: 1.1rem;
 }
 
 .month-y,

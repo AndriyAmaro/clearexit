@@ -17,6 +17,7 @@ import {
   shortId,
   type LiveTelemetry,
 } from './lib/stellar';
+import { ExitDepth } from './components/ExitDepth';
 import { LearnedFee } from './components/LearnedFee';
 import { Robots } from './components/Robots';
 import { TryIt } from './components/TryIt';
@@ -139,6 +140,8 @@ export function App() {
         )}
 
         <TryIt onFinished={() => void loadTelemetry()} />
+
+        <ExitDepth />
 
         <section className="section">
           <div className="section-header">

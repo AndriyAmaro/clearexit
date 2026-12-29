@@ -8,7 +8,7 @@
 [![Heartbeat: plays every role for real](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
 [![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG)
-[![Tests: 98](https://img.shields.io/badge/contract%20tests-98-23784a)](#tested-like-it-matters)
+[![Tests: 99](https://img.shields.io/badge/contract%20tests-99-23784a)](#tested-like-it-matters)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
@@ -25,13 +25,14 @@ guarded oracle price; a fee that nobody sets pays whoever brings the cash back; 
 the loss is booked in the open and **every liquidity provider can still leave with its share of what remains**, even one the issuer never approved.
 
 <table>
+  <tr><td align="right"><b>$270K&nbsp;/&nbsp;$1.5B</b></td><td>USDC bids on Stellar's own exchange, against the BENJI, USDY and USTRY issued on it: <a href="#the-problem">the exit this project is about</a>. The page reads both numbers from mainnet live</td></tr>
   <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
   <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
   <tr><td align="right"><b>4</b></td><td>roles you can play: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then</td></tr>
   <tr><td align="right"><b>USTRY, BENJI</b></td><td>and Circle's USDC, priced by RedStone and Reflector: the deployed bytes also run on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a>, with the assets and oracles a real vault would use</td></tr>
   <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
-  <tr><td align="right"><b>2&nbsp;/&nbsp;3</b></td><td>price feeds must be fresh and all fresh feeds within 2% of each other, or the vault refuses to price</td></tr>
+  <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, with the same asset and oracle, it gets nothing</td></tr>
   <tr><td align="right"><b>98&nbsp;/&nbsp;98</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
   <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> looks after the vaults, scheduled every half hour, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> repeats all four roles twice a day and pays the storage rent</td></tr>
 </table>
@@ -60,16 +61,18 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 
 | Asked for | Where it is |
 |:--|:--|
-| **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy; [`check.py`](tools/check.py) audits all of it from public data |
+| **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy, and [refuse a real attack](#the-sunday-somebody-moved-the-price); [`check.py`](tools/check.py) audits all of it from public data |
 | **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
-| **Market fit** (25) | [the problem](#the-problem), from the issuers' own documents: business-day redemption windows on one side, and lending pools with no answer to a clawback on the other |
-| **Code quality** (20) | four small contracts, 98 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
+| **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents: $270K of bids for $1.5B of tokens, business-day redemption windows on one side, and lending pools with no answer to a clawback on the other |
+| **Code quality** (20) | four small contracts, 99 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
 
 ## The problem
 
 **The holder.** Tokenized funds trade around the clock and redeem in office hours. Franklin Templeton's BENJI, whose main chain is Stellar, takes requests at any time and
 [processes them only in business hours on business days](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). Redeeming Ondo's USDY on Stellar is
 [manual, reviewed one by one, with a $5,000 minimum](https://docs.ondo.finance/general-access-products/usdy/minting-and-redeeming.md). A margin call on a Saturday does not wait.
+
+**The gap, measured.** On 29 December 2026, Stellar mainnet had about $1.5 billion of BENJI, USDY and USTRY issued, and $270,328 in USDC orders to buy them on its own exchange: $267,503 for USTRY, $2,825 for USDY, none for BENJI. That counts order books, not pools inside contracts or private desks. The [page](https://andriyamaro.github.io/clearexit/) asks the network again each time it opens ([code](web/src/lib/depth.ts)).
 
 **The liquidity provider.** Someone has to hold cash against those tokens on a Sunday, and on Stellar the tokens answer to their issuer: it can freeze an account, refuse one, or claw a balance back. The
 [Blend v3 proposal](https://github.com/zenith-protocols/blend-v3-proposal) says what that does to a pool today: v2 has no accounting for a clawback, so the last to withdraw absorb the loss. Money that can be trapped does not come.
@@ -196,6 +199,20 @@ Stellar mainnet: Circle's USDC, Etherfuse's USTRY and Franklin Templeton's BENJI
 It runs offline with `cargo test`. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat repeats the tests on a fresh copy. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
 No standard SEP-40 feed publishes BENJI, so there the price is ours, a flat $1.00.
 
+### The Sunday somebody moved the price
+
+On Sunday, 22 February 2026, at 00:10 UTC, somebody [paid $5.35 for 0.05 USTRY](https://stellar.expert/explorer/public/op/263454423513071617) on the Stellar exchange, a hundred times its price. Almost nobody else was trading, so that trade was the market, and Reflector reported it. Fourteen minutes later somebody had borrowed
+[1,000,196 USDC](https://stellar.expert/explorer/public/tx/ae721cacee382bdecac8d2c47286ecd42cb4711f658bb2aec7cba60dc64a31ff) and [61 million XLM](https://stellar.expert/explorer/public/tx/3e81a3f7b6e17cc22d0a1f33e9dcf90e5664b125b9e61f108b8d2f082f2d4657) against USTRY from a lending pool, YieldBlox, that took the number as it came. Its contracts had no bug ([post-mortem](https://x.com/script3official/status/2029289721114051073)).
+
+This is the asset we want to redeem, on the day we want to redeem it. So [a test](contracts/clearexit_vault/tests/mainnet.rs) writes [the price Reflector published that night](https://github.com/DK27ss/YieldBlox-10M-PoC), $106.737283, into Reflector's own storage in the mainnet copy, and lets its own code serve it to our deployed bytes:
+
+| The vault prices USTRY with | What the attacker gets |
+|:--|:--|
+| RedStone and Reflector | nothing: they disagree, `OracleDeviationExceeded` |
+| Reflector alone, as that pool did | nothing: `PriceMovedTooFast`, the daily limit that no role can lift |
+
+Believing it, the vault would have paid out all of its 10,000 USDC for 94 USTRY. The same trick downwards, to buy the vault's USTRY for a cent on the dollar, is refused too. When the market comes back, so do redemptions, and nobody has to be asked.
+
 ### Two robots, no keys
 
 Everything a vault needs from the outside is open to anyone, so the robots have no key and no role. They run on GitHub Actions with a throwaway account, and the page shows their last run.
@@ -217,6 +234,7 @@ A Testnet reset would still erase it all: none is [announced](https://developers
 | Failure | What the vault does |
 |:--|:--|
 | One feed is wrong, stale, or its contract is broken | the other two carry the quorum; a wrong price more than 2% away stops redemptions |
+| One thin trade moves the market a feed reads | refused by the other feeds, or by the daily limit if there are none: [the February attack, replayed](#the-sunday-somebody-moved-the-price) |
 | Every feed is wrong in the same way | a move of more than 0.5% from the day's anchor is refused, whoever signs it |
 | No safe price at all | the quote answers "not executable", redemptions fail with `OracleUnavailable`, withdrawals keep working |
 | Issuer claws tokens back | anyone books it with `reconcile_clawback`, and so does the next transaction; above 5% of the inventory, redemptions stop until the admin reviews |
@@ -231,10 +249,10 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 
 ## Tested like it matters
 
-98 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Four of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+99 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Five of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
-**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 611 ways that compile and runs the tests against each. They notice 609. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
+**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 635 ways that compile and runs the tests against each. They notice 633. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
 The first run missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
 
 ### Ten bugs we found in ourselves
@@ -269,7 +287,7 @@ node tools/watch.mjs                            # what the watchman sees right n
 The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
 ```bash
-cargo test                                      # 98 tests
+cargo test                                      # 99 tests
 stellar contract build
 node scripts/deploy_testnet.mjs                 # your own deployment, all scenarios included, about 5 minutes
 ```
@@ -288,8 +306,8 @@ await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: quote.net
 | `contracts/price_feed` | a SEP-40 feed with attested NAV |
 | `contracts/test_issuer` | administers the two test assets: faucet, approval, clawback |
 | `web` | the page: static, reads and signs from the browser |
-| `tools`, `scripts` | auditor, watchman, heartbeat, mainnet copy, deployment |
+| `tools`, `scripts` | auditor, watchman, heartbeat, mainnet copy, deployment to Testnet, plan for mainnet |
 
-**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector.
+**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector. `node scripts/deploy_mainnet.mjs` checks both oracles, asks the network what a small vault would cost there and sends nothing; the same script, run for real with `--testnet --send`, is how we rehearse it.
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) by Andri Amaro with Claude as a coding agent. [MIT license](LICENSE).
