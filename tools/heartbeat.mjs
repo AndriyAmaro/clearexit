@@ -4,7 +4,8 @@
 //
 // Runs the page's own code (web/src/lib/journeys.ts) with a throwaway account: a holder redeems,
 // an LP the issuer never approved leaves with its whole share, and an issuer fails to trap an LP
-// in a vault of its own. Then it pays for 30 more days of storage for everything a redemption touches: on Stellar anyone may extend anyone's TTL.
+// in a vault of its own. Then it pays for 180 days of storage for every contract in deployment/ and
+// for what a redemption or a loan reads: on Stellar anyone may extend anyone's TTL.
 import { BLEND, DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
 import { insiderJourney, issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
 import { createRequire } from 'node:module';
@@ -12,7 +13,7 @@ import { createRequire } from 'node:module';
 const { Account, Contract, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } =
   createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
 
-const EXTEND_TO = 30 * 17_280;
+const EXTEND_TO = 180 * 17_280 - 1; // the most the network sells, so a robot that stops breaks nothing for months
 const on = {
   start: () => {},
   done: (s) => console.log(`  ${s.title}${s.detail ? ` (${s.detail})` : ''}${s.hash ? `\n    ${s.hash}` : ''}`),
@@ -42,21 +43,30 @@ async function footprint(contract, method, ...args) {
 
 async function extendStorage() {
   const one = nativeToScVal(10_000_000n, { type: 'i128' });
-  const { clearexit_vault, live_vault, oracle_guard, live_guard } = DEPLOYMENT.contracts;
+  const { clearexit_vault, live_vault, oracle_guard, live_guard, tUSDC, tTBILL } = DEPLOYMENT.contracts;
   const found = await Promise.all([
     footprint(clearexit_vault.contract_id, 'get_state'),
     footprint(clearexit_vault.contract_id, 'preview_redeem', one),
     footprint(oracle_guard.contract_id, 'get_config'),
     footprint(live_vault.contract_id, 'get_state'),
     footprint(live_guard.contract_id, 'get_config'),
+    footprint(BLEND.contracts.pool.contract_id, 'get_reserve_list'),
+    ...[tUSDC, tTBILL].flatMap((token) => {
+      const asset = nativeToScVal(token.contract_id, { type: 'address' });
+      const priced = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), asset]);
+      return [
+        footprint(BLEND.contracts.pool.contract_id, 'get_reserve', asset),
+        footprint(BLEND.contracts.pool_feed.contract_id, 'lastprice', priced),
+      ];
+    }),
   ]);
-  // The Blend market of scenario 9: each contract and its code. A classic asset's token has no code.
-  const market = Object.values(BLEND.contracts).filter((c) => 'wasm_hash' in c).flatMap((c) => [
+  // Every contract and its code. The token of a classic asset has no code of its own.
+  const contracts = [DEPLOYMENT, BLEND].flatMap((d) => Object.values(d.contracts)).flatMap((c) => [
     new Contract(c.contract_id).getFootprint(),
-    xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(c.wasm_hash, 'hex') })),
+    ...('wasm_hash' in c ? [xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(c.wasm_hash, 'hex') }))] : []),
   ]).map((k) => k.toXDR('base64'));
   // Balances of classic assets and the protocol's own contract code are not ours to rent.
-  const keys = [...new Set([...found.flat(), ...market])]
+  const keys = [...new Set([...found.flat(), ...contracts])]
     .map((k) => xdr.LedgerKey.fromXDR(k, 'base64'))
     .filter((k) => ['contractData', 'contractCode'].includes(k.switch().name));
 
@@ -74,7 +84,7 @@ async function extendStorage() {
   const { hash } = await server.sendTransaction(tx);
   const result = await server.pollTransaction(hash, { attempts: 40 });
   ensure(result.status === 'SUCCESS', `storage extension ${result.status}: ${hash}`);
-  console.log(`  ${keys.length} ledger entries paid for 30 more days\n    ${hash}`);
+  console.log(`  ${keys.length} ledger entries paid for ${Math.round(EXTEND_TO / 17_280)} more days\n    ${hash}`);
 }
 
 console.log('Holder redeems 100 tTBILL');

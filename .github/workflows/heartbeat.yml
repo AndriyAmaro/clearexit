@@ -1,8 +1,7 @@
 name: Heartbeat
 
 # Twice a day, weekends included: a holder redeems, an unapproved LP leaves whole, an issuer fails
-# to trap an LP, an insider's lie earns nothing, and the deployment's storage is paid for 30 more
-# days. The deployed contracts also run on a fresh copy of mainnet's ledger.
+# to trap an LP, an insider's lie earns nothing, and the deployment's storage is paid for 180 days. The deployed contracts also run on a fresh copy of mainnet's ledger.
 # No secrets: every run uses throwaway accounts funded by Friendbot.
 on:
   schedule:

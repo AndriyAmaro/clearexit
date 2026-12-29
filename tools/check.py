@@ -391,6 +391,12 @@ def audit_transactions(a, dep, what):
         a.check(t["label"], lambda t=t: verify(t))
 
 
+def storage_days(entry, res):
+    days = (entry["liveUntilLedgerSeq"] - res["latestLedger"]) * 5 / 86400
+    expect(days > 0, "archived")
+    return days
+
+
 def audit_contracts(a, wasm_dir):
     a.section("contracts: live, and running the recorded WASM")
     names = list(a.ids)
@@ -404,9 +410,7 @@ def audit_contracts(a, wasm_dir):
         expect(e, "instance not found")
         got = instance_wasm_hash(e["xdr"])
         expect(got == expected, f"runs {got}")
-        days = (e["liveUntilLedgerSeq"] - res["latestLedger"]) * 5 / 86400
-        expect(days > 0, "archived")
-        return f"{got[:12]} storage paid for {days:.0f} more days"
+        return f"{got[:12]} storage paid for {storage_days(e, res):.0f} more days"
 
     for n, k in zip(names, keys):
         a.check(n, lambda n=n, k=k: live(k, SAC if n in ("tTBILL", "tUSDC") else a.dep["contracts"][n]["wasm_hash"]))
@@ -723,18 +727,20 @@ def audit_blend(a, blend, wasm_dir):
         live = {e["key"]: instance_wasm_hash(e["xdr"]) for e in res.get("entries") or []}
         for n, key in keys.items():
             expect(live.get(key) == BLEND_HASHES[n], f"{n} runs {live.get(key)}")
-        return f"{', '.join(BLEND_HASHES)}: the hashes Blend publishes"
+        days = min(storage_days(e, res) for e in res["entries"])
+        return f"{', '.join(BLEND_HASHES)}: the hashes Blend publishes, storage paid for {days:.0f} more days"
 
     def deployed_liquidator():
         key = contract_instance_key(ids["liquidator"])
-        entry = rpc(a.rpc_url, "getLedgerEntries", {"keys": [key]})["entries"][0]
-        got = instance_wasm_hash(entry["xdr"])
+        res = rpc(a.rpc_url, "getLedgerEntries", {"keys": [key]})
+        got = instance_wasm_hash(res["entries"][0]["xdr"])
         expect(got == blend["contracts"]["liquidator"]["wasm_hash"], f"runs {got}")
+        days = storage_days(res["entries"][0], res)
         if wasm_dir:
             with open(os.path.join(wasm_dir, "clearexit_liquidator.wasm"), "rb") as f:
                 built = hashlib.sha256(f.read()).hexdigest()
             expect(built == got, f"this build is {built}, deployed is {got}")
-        return got[:12] + (", built from this source" if wasm_dir else "")
+        return f"{got[:12]} storage paid for {days:.0f} more days" + (", built from this source" if wasm_dir else "")
 
     def market():
         cfg = a.call(ids["pool"], "get_config")
