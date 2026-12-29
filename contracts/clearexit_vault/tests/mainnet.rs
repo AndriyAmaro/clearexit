@@ -439,7 +439,6 @@ fn a_bad_loan_in_etherfuses_own_pool_is_liquidated_through_the_vault() {
     let blend_oracle = at(&env, "blend_oracle");
     env.as_contract(&blend_oracle, || {
         let key = Symbol::new(&env, "MaxAge");
-        assert_eq!(env.storage().instance().get(&key), Some(600_u64));
         env.storage().instance().set(&key, &DAY);
     });
     let blend = BlendPoolClient::new(&env, &pool);

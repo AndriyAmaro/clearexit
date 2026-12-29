@@ -8,6 +8,7 @@
 
 [![CI](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml)
 [![Heartbeat: plays every role for real](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
+[![Liquidator: closes a bad loan every day](https://github.com/AndriyAmaro/clearexit/actions/workflows/liquidate.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/liquidate.yml)
 [![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG)
 [![Tests: 105](https://img.shields.io/badge/contract%20tests-105-23784a)](#tested-like-it-matters)
@@ -23,26 +24,41 @@
 
 </div>
 
-**What it does, in four lines:** liquidity providers fund a vault with USDC; a holder of a tokenized fund redeems against it in one transaction, any day, at a
-guarded oracle price; a fee that nobody sets pays whoever brings the cash back; and when the token's issuer freezes it or claws it back,
-the loss is booked in the open and **every liquidity provider can still leave with its share of what remains**, even one the issuer never approved.
+**Tokenized Treasuries trade all week, and turn into cash only when an office is open.** On 29 December 2026, Stellar mainnet had $1.5 billion of them and [$270,748 of orders to buy them](#the-problem). Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
+
+**ClearExit is a vault that buys them for USDC in one transaction, on any day, and is built so that the money in it can leave whatever the issuer does.** That opens three exits:
 
 <table>
-  <tr><td align="right"><b>$3,415</b></td><td>is what $100,000 of Ondo's USDY would have brought on Stellar's own exchange on 29 December 2026. For BENJI there was no buyer at all. <a href="#the-problem">The page asks mainnet again</a> each time you open it</td></tr>
-  <tr><td align="right"><b>~5&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
-  <tr><td align="right"><b>4&nbsp;roles</b></td><td>to play with real Testnet transactions and no wallet: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
-  <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then. A fixed 1% refuses none; this one costs holders 0.68% on average</td></tr>
-  <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
-  <tr><td align="right"><b>$5.35</b></td><td>is the trade that let someone borrow about $10 million against USTRY on a Sunday in February. <a href="#the-sunday-somebody-moved-the-price">Replayed on our deployed bytes</a>, on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a> with the same asset and oracle, it gets nothing</td></tr>
-  <tr><td align="right"><b>1&nbsp;transaction</b></td><td>liquidates a real loan on Blend's own bytes: debt repaid, fund sold to the vault, 147.30 tUSDC of profit paid to an account that <b>may not hold the fund</b>. <a href="#a-loan-that-goes-bad">Lending against a tokenized fund needs that last step</a></td></tr>
-  <tr><td align="right"><b>134&nbsp;/&nbsp;134</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>3</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> can book a clawback and trip a breaker by itself, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> plays all four roles for real and pays the storage rent, and the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/liquidate.yml">liquidator</a> lets a loan go bad and closes it for a profit. All are on GitHub's schedule, and the page says which of their runs were started by hand</td></tr>
+  <tr>
+    <th width="33%">The holder gets cash</th>
+    <th width="33%">The provider can leave</th>
+    <th width="33%">The lender gets repaid</th>
+  </tr>
+  <tr>
+    <td valign="top">On a Sunday, in about <b>5 seconds</b>, at a price no single source can move. On Stellar's own exchange that day, $100,000 of USDY would have brought $3,415, and BENJI had no buyer.</td>
+    <td valign="top">The issuer takes back <b>40%</b> of the vault's tokens and freezes the rest. The provider still walks out with all the cash, and with the frozen tokens in its name.</td>
+    <td valign="top">A loan against the fund goes bad. Anyone can repay it, sell the fund and keep the profit in <b>1 transaction</b>, even someone who <b>may not hold the fund</b>.</td>
+  </tr>
+  <tr>
+    <td><a href="https://andriyamaro.github.io/clearexit/">Do it now, no wallet</a></td>
+    <td><a href="https://andriyamaro.github.io/clearexit/">Be the issuer, try to stop it</a></td>
+    <td><a href="#a-loan-that-goes-bad">See it on Blend's own contracts</a></td>
+  </tr>
 </table>
 
 <p align="center">
-<a href="https://andriyamaro.github.io/clearexit/"><img src="docs/dashboard.png" width="860" alt="The ClearExit page after a visitor played the issuer: it issued its own Stellar asset, deployed a vault for it, took 200 tokens back, froze the other 300, and the liquidity provider was still paid 480.05 tUSDC. Each step links to its transaction."></a>
-<br><sub>A visitor with no wallet plays the issuer: claws back, freezes, and still cannot trap the liquidity provider. Every line is a real transaction.</sub>
+<a href="https://andriyamaro.github.io/clearexit/"><img src="docs/demo.webp" width="860" alt="Three recordings. A visitor with no wallet redeems 100 tTBILL and is paid 104.02 tUSDC in 3.8 seconds. The visitor plays the issuer, takes 200 tokens out of a vault and freezes the other 300, and the liquidity provider is still paid 480.03 tUSDC. A bad loan is liquidated in one transaction, with 147.30 tUSDC of profit for an account that was never approved."></a>
+<br><sub>Real Testnet transactions, sent from the page by a visitor with no wallet; the last one is <a href="https://stellar.expert/explorer/testnet/tx/6e6cac422325e5065c70db8683ba533968218b24b18b544c1435e68d5de4aaa9">6e6cac42…</a>. Waits between ledgers are cut.</sub>
 </p>
+
+<table>
+  <tr><td align="right"><b>$0</b></td><td>is what the attack of February gets from us. One $5.35 trade let somebody borrow about $10 million against USTRY on a Sunday; <a href="#the-sunday-somebody-moved-the-price">we replay it</a> on the bytes we deployed, on a copy of mainnet's ledger, with the same asset and the same oracle</td></tr>
+  <tr><td align="right"><b>$166.70</b></td><td>is what our deployed liquidator earns on a bad loan in a lending pool that exists: Etherfuse's, on Blend, which takes USTRY as collateral. Its admin has it frozen, so <a href="#on-mainnets-own-ledger">the copy of mainnet</a> opens it first</td></tr>
+  <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>redemptions refused out of 180 when the price of liquidity moves: <a href="#a-fee-that-learns">a fee that learns</a>, against a fixed fee that was a perfect guess until then. It is simulated on the real contract, and holders pay 0.68% on average</td></tr>
+  <tr><td align="right"><b>134&nbsp;/&nbsp;134</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
+  <tr><td align="right"><b>651&nbsp;/&nbsp;653</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">105 contract tests</a>; the two that are not change nothing</td></tr>
+  <tr><td align="right"><b>3&nbsp;robots</b></td><td>with no key <a href="#three-robots-no-keys">are scheduled to use it every day</a>: one plays every role, one looks after the vaults, one lets a loan go bad and closes it for a profit</td></tr>
+</table>
 
 ## Check it in 5 minutes
 
