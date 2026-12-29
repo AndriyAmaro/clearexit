@@ -24,13 +24,13 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | A feed is stale, dated in the future, or its contract crashes | it is left out; without a quorum there is no price and no redemption |
 | The same feed is registered twice to form a quorum | rejected at setup, by address; that each feed has a different operator is for the admin to ensure |
 | Feeds disagree for a moment, then "recover" | anyone can latch the breaker with `evaluate_and_trip`; the admin can reset it only while the feeds are healthy |
-| The issuer claws tokens back | `reconcile_clawback` books the loss, split between the pool and the claims; anyone can call it, every state change does it first, and the watchman looks every half hour |
+| The issuer claws tokens back | `reconcile_clawback` books the loss, split between the pool and the claims; anyone can call it, every state change does it first, and the watchman looks too, every half hour or as often as GitHub starts it |
 | Clawbacks sliced to stay under the quarantine limit | losses add up until the admin clears the quarantine, measured against what the vault held |
 | The issuer freezes the vault, or refuses an LP | `withdraw_pro_rata` pays the cash and turns the tokens into a claim |
 | An LP leaves early to push a loss on the others | it takes its share of both assets, and its claim still shares later clawbacks |
 | Share price bent by a donation | shares follow the booked amounts; a donated token changes nothing |
-| Someone redeems and restocks in a circle to farm the reward | each lap costs the whole fee and pays back at most half of it |
-| Someone drains the pool to push the reward up | they pay the fee on the way, any desk can take the reward first, and it can never be more than the pot |
+| Someone redeems and restocks in a circle to farm the reward | at any one moment a lap costs the whole fee and pays back at most half of it. Redeeming, waiting for the fee to climb and then restocking can earn more than it cost, out of the pot, if no other desk comes first. That is what the pot is for: paying whoever brings cash to a dry vault. The LPs get the full price either way |
+| Someone drains the pool to push the reward up | they pay the fee on the way, any desk can take the reward first, and it can never be more than the pot. What they can do is keep the vault dry until it is worth a desk's trip |
 | The learned fee runs away | it stays between half and four times the base fee, and under 5%; holders sign a minimum |
 | New money diluted by a wiped-out pool | deposits are refused while old shares exist over an empty pool |
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |

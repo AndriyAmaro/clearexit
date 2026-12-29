@@ -12,7 +12,14 @@ const line = (values: number[]) =>
 
 const SERIES = [
   { name: 'Fee that learns', className: 'learns', run: month.learned },
-  { name: 'Fixed fee', className: 'fixed', run: month.fixed },
+  { name: 'Fixed at 0.40%', className: 'fixed', run: month.fixed_40 },
+];
+
+const RUNS = [
+  { name: 'Fixed at 0.30%, a little low', run: month.fixed_30 },
+  { name: 'Fixed at 0.40%, a perfect guess until day 15', run: month.fixed_40 },
+  { name: 'Fixed at 1.00%, to be safe', run: month.fixed_100 },
+  { name: 'The fee that learns', run: month.learned },
 ];
 
 function direction({ imbalance_bps, fee_ppm, fee_min_ppm, fee_max_ppm }: Liquidity): string {
@@ -52,7 +59,7 @@ function MonthChart() {
           className="month-area"
           role="img"
           tabIndex={0}
-          aria-label={`Both pools run out of cash on day 4. With a fixed fee it stays at zero and ${month.fixed.refused} of ${STEPS} redemptions are refused. With the fee that learns it is back at about half within hours and ${month.learned.refused} is refused.`}
+          aria-label={`A fee fixed at 0.40% keeps the pool full until day 15, when the desk wants more; the cash is gone by day 19 and never returns. With the fee that learns, the cash runs out for a few hours on days 4 and 17, comes back both times, and otherwise stays near half of the pool.`}
           onPointerMove={point}
           onPointerLeave={() => setStep(null)}
           onKeyDown={key}
@@ -62,6 +69,7 @@ function MonthChart() {
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
             {[0, 50, 100].map((y) => <path key={y} className="grid" d={`M0 ${y}H100`} />)}
             {[...SERIES].reverse().map((s) => <path key={s.name} className={s.className} d={line(s.run.cash_percent)} />)}
+            <path className="turn" d="M50 0V100" />
             {step !== null && <path className="cross" d={`M${at} 0V100`} />}
           </svg>
           {step !== null && (
@@ -73,7 +81,7 @@ function MonthChart() {
             </div>
           )}
         </div>
-        {[0, 10, 20, 30].map((d) => <span key={d} className="month-x mono" style={{ left: `${(d / 30) * 100}%` }}>{d ? d : 'day 0'}</span>)}
+        {[0, 15, 30].map((d) => <span key={d} className="month-x mono" style={{ left: `${(d / 30) * 100}%` }}>{d === 15 ? 'day 15: the desk wants more' : d || 'day 0'}</span>)}
       </div>
     </figure>
   );
@@ -108,14 +116,20 @@ export function LearnedFee({ liquidity }: { liquidity?: Liquidity }) {
         </dl>
         <div>
           <MonthChart />
+          <table className="month-runs">
+            <thead><tr><th>Same contract, same holders, same desk</th><th>Refused</th><th>Holders paid</th></tr></thead>
+            <tbody>
+              {RUNS.map(({ name, run }) => (
+                <tr key={name}><td>{name}</td><td>{run.refused} of {STEPS}</td><td>{(run.paid_ppm / 10_000).toFixed(2)}%</td></tr>
+              ))}
+            </tbody>
+          </table>
           <p className="section-subtitle">
-            The same contract, the same holders, and a desk that wants 0.20% when the vault offers 0.15%. Redemptions
-            refused: <strong>{month.fixed.refused} of {STEPS}</strong> with a fixed fee,{' '}
-            <strong>{month.learned.refused} of {STEPS}</strong> with this one.{' '}
+            The desk comes for 0.20% until day 15 and for 0.50% after it. Nobody tells the vault either number.{' '}
             <a href="https://github.com/AndriyAmaro/clearexit/blob/main/contracts/clearexit_vault/src/learning.rs" target="_blank" rel="noreferrer">The test that draws this</a>
           </p>
           <details>
-            <summary>As a table</summary>
+            <summary>Cash per day, as a table</summary>
             <table className="mono">
               <thead><tr><th>Day</th>{SERIES.map((s) => <th key={s.name}>{s.name}</th>)}</tr></thead>
               <tbody>

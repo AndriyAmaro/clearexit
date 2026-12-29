@@ -5,10 +5,10 @@
 ### Cash out a tokenized Treasury on a Sunday, on Stellar
 
 [![CI](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/ci.yml)
-[![Heartbeat: redeems for real twice a day](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
-[![Watchman: every half hour](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
-[![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBGISY4P24OIPQI2MYEX74IA6FUZCRWD5P536BXHD6TMTU6E3GVMHCSJ)
-[![Tests: 96](https://img.shields.io/badge/contract%20tests-96-23784a)](#tested-like-it-matters)
+[![Heartbeat: plays every role for real](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
+[![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
+[![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG)
+[![Tests: 98](https://img.shields.io/badge/contract%20tests-98-23784a)](#tested-like-it-matters)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
@@ -25,15 +25,15 @@ guarded oracle price; a fee that nobody sets pays whoever brings the cash back; 
 the loss is booked in the open and **every liquidity provider can still leave with its share of what remains**, even one the issuer never approved.
 
 <table>
-  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (3.8 to 4.8 s in the runs we timed; <a href="https://andriyamaro.github.io/clearexit/">time your own</a>)</td></tr>
+  <tr><td align="right"><b>~4&nbsp;s</b></td><td>from signing to USDC in the account, any hour of any day (the page times your own; so does the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">log of every heartbeat</a>)</td></tr>
   <tr><td align="right"><b>0</b></td><td>wallets needed to try it: the page signs real Testnet transactions with a throwaway account</td></tr>
   <tr><td align="right"><b>4</b></td><td>roles you can play: the holder, the LP the issuer never approved, the issuer who tries to trap an LP, and the insider who controls every price feed and lies</td></tr>
-  <tr><td align="right"><b>155&nbsp;&rarr;&nbsp;1</b></td><td>of 180 redemptions refused in a simulated month, with a fixed fee and with <a href="#a-fee-that-learns">the fee that learns</a>. Same contract, same holders, same desk</td></tr>
+  <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>of 180 redemptions refused in a simulated month where the price of liquidity moves halfway: <a href="#a-fee-that-learns">the fee that learns</a>, against a fixed fee that was a perfect guess until then</td></tr>
   <tr><td align="right"><b>USTRY, BENJI</b></td><td>and Circle's USDC, priced by RedStone and Reflector: the deployed bytes also run on <a href="#on-mainnets-own-ledger">a copy of mainnet's ledger</a>, with the assets and oracles a real vault would use</td></tr>
-  <tr><td align="right"><b>0.5%</b></td><td>a day is as fast as the tTBILL price may move, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
+  <tr><td align="right"><b>0.5%</b></td><td>is the largest step the tTBILL price may take from its daily anchor, even if all three feeds and the admin agree on more (<a href="#a-price-for-sunday">the exact rule</a>)</td></tr>
   <tr><td align="right"><b>2&nbsp;/&nbsp;3</b></td><td>price feeds must be fresh and all fresh feeds within 2% of each other, or the vault refuses to price</td></tr>
   <tr><td align="right"><b>98&nbsp;/&nbsp;98</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> looks after the vaults every half hour, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> repeats all four roles twice a day and pays the storage rent</td></tr>
+  <tr><td align="right"><b>2</b></td><td>robots with no keys: the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml">watchman</a> looks after the vaults, scheduled every half hour, the <a href="https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml">heartbeat</a> repeats all four roles twice a day and pays the storage rent</td></tr>
 </table>
 
 <p align="center">
@@ -63,7 +63,7 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 | **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy; [`check.py`](tools/check.py) audits all of it from public data |
 | **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
 | **Market fit** (25) | [the problem](#the-problem), from the issuers' own documents: business-day redemption windows on one side, and lending pools with no answer to a clawback on the other |
-| **Code quality** (20) | four small contracts, 96 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
+| **Code quality** (20) | four small contracts, 98 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
 
 ## The problem
 
@@ -109,22 +109,25 @@ An instant-exit vault has a weak hour: the cash is gone, and someone has to brin
 ClearExit does not guess. **Half of every fee waits in a pot for whoever restocks the vault**, and the fee moves by itself:
 
 - while the pool holds more tokens than cash, the fee climbs, up to double in a day;
-- while it holds more cash than tokens, it falls at the same pace;
+- while it holds more cash than tokens, it falls at the same pace; a thousand small trades move it no faster than one;
 - it stays between half and four times the fee the vault was deployed with (here 0.125% to 1%), and never above 5%.
 
 So a desk that finds the reward too small only has to wait, and its waiting is what raises it. A desk that comes brings it down again. No vote, no keeper, no oracle for the price of liquidity.
 
-| Simulated month: holders redeem 4% of the pool every 4 hours, one desk wants 0.20% | Fee that stays at 0.30% | Fee that learns |
-|:--|:--|:--|
-| Redemptions refused | 155 of 180 | 1 of 180 |
-| Cash in the pool, from day 5 to day 30 | 0% | 45% to 53% |
-| Fee in the last week | 0.30% | 0.40%, twice what the desk wants, because half goes to it. Nobody told the vault |
+A simulated month: holders redeem 4% of the pool every 4 hours. The desk comes for 0.20% until day 15 and for 0.50% after it, and nobody tells the vault either number. A desk gets half of the fee, so 0.40% is a perfect guess for the first half.
 
-<p align="center"><img src="docs/fee.png" width="860" alt="The fee card of the page. Live: the fee now, what a desk earns, what is waiting for desks. Beside it, thirty simulated days: both pools run out of cash on day 4; with a fixed fee the cash stays at zero, with the fee that learns it returns to about half of the pool and stays there."></p>
+| Same contract, same holders, same desk | Redemptions refused | Holders paid, on average |
+|:--|--:|--:|
+| Fixed at 0.30%, a little low | 155 of 180 | 0.30% |
+| Fixed at 0.40%, a perfect guess until day 15 | 65 of 180 | 0.40% |
+| Fixed at 1.00%, to be safe | 0 of 180 | 1.00% |
+| **The fee that learns** | **6 of 180** | **0.68%** |
 
-A desk that wants 0.50% leaves the vault dry for two days before the fee reaches it; then it stays open, at 1%. This is a [test of the contract](contracts/clearexit_vault/src/learning.rs), and the [chart on the page](https://andriyamaro.github.io/clearexit/) is drawn from the file that test checks. It is a model with one desk and steady holders, not a forecast.
+<p align="center"><img src="docs/fee.png" width="860" alt="The fee card of the page. Live: the fee now, what a desk earns, what is waiting for desks. Beside it, thirty simulated days: with a fee fixed at 0.40% the pool stays full until the desk wants more on day 15, and is empty for good by day 20; with the fee that learns the cash runs out twice for a few hours and returns to about half of the pool."></p>
 
-**What keeps it honest.** The reward comes only out of fees already paid, so liquidity providers always get the full price for the tokens. Redeeming and restocking in a circle loses at least half the fee each time. If USDC is ever clawed back, the pot takes the loss first. The auditor works out the fee of every recorded trade again from the rule alone.
+This is a [test of the contract](contracts/clearexit_vault/src/learning.rs), and the [chart on the page](https://andriyamaro.github.io/clearexit/) is drawn from the file that test checks. It is a model with one desk and steady holders, not a forecast.
+
+**What keeps it honest.** The reward comes only out of fees already paid, so liquidity providers always get the full price for the tokens. Redeeming and restocking at once loses at least half of the fee. Someone who redeems, waits for the fee to climb and then restocks is a desk like any other: it can win what is in the pot, if no other desk comes first, and nothing more ([tested](contracts/clearexit_vault/src/learning.rs)). If USDC is ever clawed back, the pot takes the loss first. The auditor works out the fee of every recorded trade again from the rule alone.
 The idea of a rate that drifts until the market agrees is proven in lending: Morpho's [AdaptiveCurveIRM](https://docs.morpho.org/learn/concepts/irm/) does it for interest. We use it for the price of an exit, and to pay the desk.
 
 ### How an LP leaves a frozen vault
@@ -160,46 +163,46 @@ when the vault is used. So the most that fits in 24 hours of use is two steps, o
 
 | What happened | Transaction |
 |:--|:--|
-| Two LPs fund the vault with 30,000 and 20,000 tUSDC | [`14fb8285…`](https://stellar.expert/explorer/testnet/tx/14fb82854f9b0d717556b749edf3556cf29e4d2ffde7b908b792254b9cd0263d) [`ce46476c…`](https://stellar.expert/explorer/testnet/tx/ce46476c2e0befd25677b9534a2c3522892c2fdc211b255b35c7491cdca40950) |
-| 5,000 tTBILL redeemed for 5,199.4707568 tUSDC | [`31682424…`](https://stellar.expert/explorer/testnet/tx/3168242466249d5dbd17293d0a092a90bd376d957f0b8c72116e390eb5763b31) |
-| 3,000 tTBILL redeemed for 3,119.6828122 tUSDC, to client 42001 in the custodian's shared account | [`f9adfcdc…`](https://stellar.expert/explorer/testnet/tx/f9adfcdc1a8d99f309281eee9ae21fae9d9073cac57e1973c80e552afae5f647) |
-| One feed is pushed 15% up; an account with no role trips the breaker; it resets once the feeds agree | [`4c645fa8…`](https://stellar.expert/explorer/testnet/tx/4c645fa8cb29ef2ba70a50333948800ff3633773838ef2850791ca3eb36305be) [`3d223d17…`](https://stellar.expert/explorer/testnet/tx/3d223d1724279b7f7979a17b56aaf630aed6ee79941520cc2762964db5e63960) [`c538385a…`](https://stellar.expert/explorer/testnet/tx/c538385a89b76d1a6b66cdfaf3b80173f3ceda93165ba284e037789540cf5f31) |
-| **The issuer claws back** 1,600 of the vault's 8,000 tTBILL; the loss is booked and the vault quarantined | [`4eacab28…`](https://stellar.expert/explorer/testnet/tx/4eacab283b6193c8e9af786e2155a78725d7f04f86f7173ddfee46eee4ecac73) [`b6ff33b0…`](https://stellar.expert/explorer/testnet/tx/b6ff33b0e1317858c42977d47c7d63b19843ac174253795db2a97de13275a08a) |
-| An LP that may not hold tTBILL leaves during the quarantine: 16,668.1691262 tUSDC at once, 2,560 tTBILL kept as its claim | [`929a5eec…`](https://stellar.expert/explorer/testnet/tx/929a5eeccf627e3b55b0bdc1695571356f690570563621d06f470a60241952d8) |
-| It then sells the claim for 2,662.1313922 tUSDC | [`49edbcf6…`](https://stellar.expert/explorer/testnet/tx/49edbcf6407bae60856dbc36c8fdfc24b4ef6a9483c08dd70205dfeb24d07cf5) |
-| **The issuer freezes the vault**, and another LP leaves: 3,722.7979988 tUSDC paid, 1,066.6666666 tTBILL kept as a claim | [`0d4749a5…`](https://stellar.expert/explorer/testnet/tx/0d4749a5b0201f4e43caec291937d0d1ee7534e84811852cb6aac1ff09cda2ec) [`79347431…`](https://stellar.expert/explorer/testnet/tx/79347431900a97c556a467e1b737ebb7e05fca9efa6a846ce21c8d123b9bb97e) |
-| After the freeze, the claim goes to its custodian | [`e1ab81b4…`](https://stellar.expert/explorer/testnet/tx/e1ab81b47b1969366936ece46464e1080562423e83f17307ff5b0a1ae1d14da5) |
-| A desk buys 2,000 tTBILL and puts 2,082.3954821 tUSDC back in the vault: 2.6045179 below the price, its reward out of earlier fees | [`effb7f7a…`](https://stellar.expert/explorer/testnet/tx/effb7f7a4fbe94f77978f41efd2212381efd05c11b517bfba2b473ef22a62ea0) |
-| **All three feeds agree on a price 5% too high.** The guard refuses it, and refuses the admin's reset until they are back | [`d2a02192…`](https://stellar.expert/explorer/testnet/tx/d2a021924bf85856b05a117f690edaee2222c4937d23d89d57be07dbd4cb6a51) [`0f4ea2e9…`](https://stellar.expert/explorer/testnet/tx/0f4ea2e9bdf274302b51ef75d2465bab5a613f731d0305b5a43cd0365cc116bd) [`c4516622…`](https://stellar.expert/explorer/testnet/tx/c45166222cf89e361f901b12c271baf320a6289e40727e4307f3b95380217c23) [`32f13add…`](https://stellar.expert/explorer/testnet/tx/32f13add2ad9805cf6a58d4dbae9fa5dfd68006c9a8752e5cb7108173a8506fd) [`272936e4…`](https://stellar.expert/explorer/testnet/tx/272936e499d16a0e47bf3b614d8acf91d48b766ae7cc8585adf5bdd87281bdbf) |
+| Two LPs fund the vault with 30,000 and 20,000 tUSDC | [`9c050e86…`](https://stellar.expert/explorer/testnet/tx/9c050e8687a3cf62a740458e94dcc93d12e7eef4d4f6de4d9851b3b677a007b0) [`63277d09…`](https://stellar.expert/explorer/testnet/tx/63277d094f9642211aa177b3ebe0265709b5cf40cf35d82548fc9933b5cfc323) |
+| 5,000 tTBILL redeemed for 5,199.4702941 tUSDC | [`2d04d38c…`](https://stellar.expert/explorer/testnet/tx/2d04d38cfe7d652a5238a7117318c0ec300254f9c14386b98f1efb22ef940c3a) |
+| 3,000 tTBILL redeemed for 3,119.6824247 tUSDC, to client 42001 in the custodian's shared account | [`fa13d9bb…`](https://stellar.expert/explorer/testnet/tx/fa13d9bb92f45327528f335bd4ab051c869816acea4b23782ee566caadd47a9b) |
+| One feed is pushed 15% up; an account with no role trips the breaker; it resets once the feeds agree | [`3f4657ae…`](https://stellar.expert/explorer/testnet/tx/3f4657ae6f387940bd8fdac462c61da10ea3f5d7b1a484e30709463a82fd75e9) [`6bf37999…`](https://stellar.expert/explorer/testnet/tx/6bf37999f8c83cfb712907eab2b78aaa902e37dc67c4437de292ae02945d4246) [`d4e8b9a7…`](https://stellar.expert/explorer/testnet/tx/d4e8b9a7b52ddfa468e8b50ded77f735d893529b0b39366a8b246e813b55614e) |
+| **The issuer claws back** 1,600 of the vault's 8,000 tTBILL; the loss is booked and the vault quarantined | [`fc432a28…`](https://stellar.expert/explorer/testnet/tx/fc432a28d419ccffecafd1872eebdb30ac7b1cc772cd6febd2acd1338966083a) [`24ee2d97…`](https://stellar.expert/explorer/testnet/tx/24ee2d97510d8b642dfead2d1db96bf748c2841b81afd0bf4503b2ff1f6cb819) |
+| An LP that may not hold tTBILL leaves during the quarantine: 16,668.1692962 tUSDC at once, 2,560 tTBILL kept as its claim | [`7df04718…`](https://stellar.expert/explorer/testnet/tx/7df0471804f71b5fa2d029cdf77920be534632b03869abead1b0f6450846b105) |
+| It then sells the claim for 2,662.1303518 tUSDC | [`ba50405f…`](https://stellar.expert/explorer/testnet/tx/ba50405feffdeea4a9b3aa9653d8845daaa167e0395c76efe0ac95640a9edd4f) |
+| **The issuer freezes the vault**, and another LP leaves: 3,722.7981281 tUSDC paid, 1,066.6666666 tTBILL kept as a claim | [`d2f537e8…`](https://stellar.expert/explorer/testnet/tx/d2f537e82755265b63dd54190a8336c7f65c0920200be80dd601e4a97d3e5156) [`e2144a32…`](https://stellar.expert/explorer/testnet/tx/e2144a327304d1fc8fdf1f9e11d57c19247760434cf872e8f964d830fe5806ad) |
+| After the freeze, the claim goes to its custodian | [`ba91fb25…`](https://stellar.expert/explorer/testnet/tx/ba91fb259ea25619c87ae9e99832425329b96a664d1a6db4e4db6558a55a4e66) |
+| A desk buys 2,000 tTBILL and puts 2,082.3949509 tUSDC back in the vault: 2.6050491 below the price, its reward out of earlier fees | [`73da8633…`](https://stellar.expert/explorer/testnet/tx/73da8633d3159490a793a69e7f06a7689129fd0f832bf29e2f27e8b2c52d883b) |
+| **All three feeds agree on a price 5% too high.** The guard refuses it, and refuses the admin's reset until they are back | [`b33e2014…`](https://stellar.expert/explorer/testnet/tx/b33e20141154de688259b9f8aa449cf73320879092bd5b0bb001fbad93dd9a15) [`83c3b4fc…`](https://stellar.expert/explorer/testnet/tx/83c3b4fce97ff415db7cb0d358f1cc35a470d0b7d22dcb8490b16707b4bf22df) [`a0586372…`](https://stellar.expert/explorer/testnet/tx/a05863720d3d07eab8bd03478f1ca5174bac9f9a9df23960ca42f2dc279f11c3) [`05aae120…`](https://stellar.expert/explorer/testnet/tx/05aae1206c2ee0e2ea981e8ce01628f7b5371557b41f2319c8fc1d2f0faf56ca) [`91ead0db…`](https://stellar.expert/explorer/testnet/tx/91ead0db955fb56d5611096098a9c36be3d6a0c3c4a5320aab9c81825608ef6d) |
 
 ### Real infrastructure
 
-The same vault and guard code, with nothing of ours on the redeemed side: [`CBBWAQ…OCJ4`](https://stellar.expert/explorer/testnet/contract/CBBWAQ2Y3N6RJCVDOK3YOMK4FBFWYTMFLPYXEWAETXVVZIKSIIXTOCJ4) holds **XLM through the network's own Stellar Asset Contract**, and [`CAUSQ6…EOEY`](https://stellar.expert/explorer/testnet/contract/CAUSQ6SIEUA6DCJ7F75LSAV2UQPALR3ZUECCENH473PTCVVNGWTVEOEY) prices it from the
-**live Reflector feed** alone. Its limits are its own: one feed, and 20% a day, because XLM moves like that. 1,000 XLM redeemed for 111.1181246 tUSDC at Reflector's price of that minute: [`18b6781e…`](https://stellar.expert/explorer/testnet/tx/18b6781e4dd92089a3e55d2d3eadc73b78f9b71e03f11a90b59611739f3e6fd5). When Reflector stops for more than an hour, this vault refuses to redeem, and the auditor reports it.
+The same vault and guard code, with nothing of ours on the redeemed side: [`CAPGJG…DD6N`](https://stellar.expert/explorer/testnet/contract/CAPGJGX2JJANMECL7RD4W6XEODZHLEPRAM6JWU7VTFPUIQSXFE2MDD6N) holds **XLM through the network's own Stellar Asset Contract**, and [`CBB3WG…SVZ5`](https://stellar.expert/explorer/testnet/contract/CBB3WGXNB3LTGWCLP4HG3AD5DDRTGNMLO2JWGEK5MPVLYSOKZRHWSVZ5) prices it from the
+**live Reflector feed** alone. Its limits are its own: one feed, and 20% a day, because XLM moves like that. 1,000 XLM redeemed for 110.5524373 tUSDC at Reflector's price of that minute: [`274a578f…`](https://stellar.expert/explorer/testnet/tx/274a578ffd411b796cf11d6fded0cda2e1539969ef24d650ca32371c9a23147f). When Reflector stops for more than an hour, this vault refuses to redeem, and the auditor reports it.
 
 ### On mainnet's own ledger
 
 A test asset proves the idea; it does not prove that the vault gets along with the tokens and oracles that exist. So [`tests/mainnet.rs`](contracts/clearexit_vault/tests/mainnet.rs) takes **the bytes Testnet runs**, checks their hash, and runs them on ledger entries copied from
 Stellar mainnet: Circle's USDC, Etherfuse's USTRY and Franklin Templeton's BENJI, with the flags their issuers set, and the RedStone and Reflector oracle contracts with their data.
 
-| On mainnet ledger 66,241,971 | Result |
+| On mainnet ledger 66,242,518 | Result |
 |:--|:--|
-| USTRY priced by two operators unrelated to us and to each other | Reflector $1.0836412, RedStone $1.0850590; the guard accepts them, with 8 and 14 decimals |
-| 100 USTRY redeemed, then bought back by a desk | 108.1639224 USDC to the holder; the desk pays the price minus half of the fee |
+| USTRY priced by two operators unrelated to us and to each other | Reflector $1.0836409, RedStone $1.0851140; the guard accepts them, with 8 and 14 decimals |
+| 100 USTRY redeemed, then bought back by a desk | 108.1666456 USDC to the holder; the desk pays the price minus half of the fee |
 | Etherfuse's account claws back 400 of 1,000 USTRY and freezes the vault | loss booked, quarantine, and the LP leaves with all the cash and a claim on the 600 left |
 | Both oracles go silent for two days | redemptions stop, the LP leaves whole |
 | BENJI, which admits nobody by default | the vault needs Franklin Templeton's approval; the LP never does |
 
-It runs offline with `cargo test`. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat does that twice a day. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
+It runs offline with `cargo test`. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat repeats the tests on a fresh copy. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
 No standard SEP-40 feed publishes BENJI, so there the price is ours, a flat $1.00.
 
 ### Two robots, no keys
 
 Everything a vault needs from the outside is open to anyone, so the robots have no key and no role. They run on GitHub Actions with a throwaway account, and the page shows their last run.
 
-- **[Watchman](tools/watch.mjs)**, every half hour. It books a clawback the vault has not noticed, moves the anchor of the daily price limit so that idle days do not widen it, trips the breaker if the feeds disagree, and warns a week before a NAV statement ends. It writes only when there is something to do. It works for any ClearExit vault: `node tools/watch.mjs <vault id>`.
+- **[Watchman](tools/watch.mjs)**, scheduled every half hour. It books a clawback the vault has not noticed, moves the anchor of the daily price limit so that idle days do not widen it, trips the breaker if the feeds disagree, and warns a week before a NAV statement ends. It writes only when there is something to do. It works for any ClearExit vault: `node tools/watch.mjs <vault id>`.
   We drilled it: an issuer [took 200 tokens](https://stellar.expert/explorer/testnet/tx/f4717749fc805fd237b1ad6071443e1bc803bef52b05c3df97ae00512f61a736) out of a vault and told nobody. The watchman [found it](https://github.com/AndriyAmaro/clearexit/actions/runs/52412762656) and [booked the loss](https://stellar.expert/explorer/testnet/tx/407544e78de9c5e625f62c277bc99455a31113c473c392d0a009c1acae717ec3) with an account it had just made.
-- **[Heartbeat](tools/heartbeat.mjs)**, twice a day. It plays all four roles of the page for real, then pays for 30 more days of storage.
+- **[Heartbeat](tools/heartbeat.mjs)**, scheduled twice a day. It plays all four roles of the page for real, then pays for 30 more days of storage.
 
 GitHub may start a scheduled run late, and a vault does not depend on it: every transaction books a clawback first, and the guard refuses a bad price with or without a breaker.
 
@@ -228,7 +231,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 
 ## Tested like it matters
 
-96 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Four of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), nine for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+98 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Four of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs). Four more run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
 **The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 611 ways that compile and runs the tests against each. They notice 609. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
@@ -266,7 +269,7 @@ node tools/watch.mjs                            # what the watchman sees right n
 The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
 ```bash
-cargo test                                      # 96 tests
+cargo test                                      # 98 tests
 stellar contract build
 node scripts/deploy_testnet.mjs                 # your own deployment, all scenarios included, about 5 minutes
 ```
@@ -287,6 +290,6 @@ await vault.redeem_muxed({ from, to: 'M…', rwa_amount, min_usdc_out: quote.net
 | `web` | the page: static, reads and signs from the browser |
 | `tools`, `scripts` | auditor, watchman, heartbeat, mainnet copy, deployment |
 
-**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector. Storing the code of both contracts there costs about 67 XLM, by simulation.
+**Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The contracts take any SEP-41 token and any SEP-40 feed, so none of it needs a rewrite: the [tests on mainnet's ledger](#on-mainnets-own-ledger) already run them with USDC, USTRY, RedStone and Reflector.
 
 Built for [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail) by Andri Amaro with Claude as a coding agent. [MIT license](LICENSE).

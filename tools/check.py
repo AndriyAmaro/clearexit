@@ -630,6 +630,13 @@ def audit_scenarios(a):
                f"events give {usdc} / {rwa} / {shares} / {pot}")
         return f"{amount(usdc)} tUSDC, {amount(rwa)} tTBILL, {amount(shares)} shares, {amount(pot)} for desks"
 
+    def two_to(doublings, one=10 ** 12):
+        x, term, total = doublings % one * 693_147_180_560 // one, one, one
+        for n in range(1, 13):
+            term = term * x // (one * n)
+            total += term
+        return total << doublings // one
+
     def learned():
         """Work out the fee of every trade again, from the rule and the trades before it."""
         one, day = 10 ** 12, 86_400
@@ -645,9 +652,9 @@ def audit_scenarios(a):
                 elif topic == "clawback_reconciled":
                     rwa -= d["shortfall"]
                 elif topic in ("deposited", "redeemed", "rwa_settled"):
-                    still, moved = 10_000 * day, 10_000 * day + abs(mix) * (d["timestamp"] - since)
                     if since:
-                        rate = rate * moved // still if mix > 0 else rate * still // moved
+                        factor = two_to(min(abs(mix) * (d["timestamp"] - since) * one // (10_000 * day), 3 * one))
+                        rate = rate * factor // one if mix > 0 else rate * one // factor
                     rate, since = min(max(rate, base // 2), base * 4, one // 20), d["timestamp"]
                     price = d.get("oracle_price", 0)
                     if topic == "deposited":

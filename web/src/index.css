@@ -490,6 +490,7 @@ a:hover {
 }
 
 .month path.grid,
+.month path.turn,
 .month path.cross {
   stroke: var(--border);
   stroke-width: 1;
@@ -497,6 +498,44 @@ a:hover {
 
 .month path.cross {
   stroke: var(--text-dim);
+}
+
+.month path.turn {
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.learned table.month-runs {
+  width: 100%;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+
+.learned .month-runs th {
+  color: var(--text-muted);
+}
+
+.learned .month-runs th,
+.learned .month-runs td {
+  padding: 4px 0 4px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.learned .month-runs th:first-child,
+.learned .month-runs td:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.month-runs tr:last-child {
+  font-weight: 600;
+}
+
+.learned .month-runs tr:last-child td {
+  font-weight: 600;
+  border-bottom: none;
 }
 
 .month-y,
