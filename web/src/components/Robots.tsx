@@ -16,6 +16,12 @@ const ROBOTS = [
     schedule: 'on a twice-a-day schedule',
     job: 'Runs all four journeys above for real, pays the storage of the contracts, and runs them on a fresh copy of mainnet’s ledger.',
   },
+  {
+    file: 'liquidate.yml',
+    name: 'Liquidator',
+    schedule: 'on a daily schedule',
+    job: 'Takes out a loan on the Blend market, waits until the interest makes it a bad one, then liquidates it through this vault for a profit. The issuer never approved it.',
+  },
 ];
 
 interface Run {
@@ -44,7 +50,7 @@ export function Robots() {
     <div className="card" style={{ marginTop: 14 }}>
       <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: '0.9rem' }}>
         <Bot size={16} color="#38bdf8" aria-hidden />
-        Two robots look after it. Neither has a key
+        Three robots use it and look after it. None has a key
       </h3>
       <div className="feeds-grid robots-grid">
         {ROBOTS.map((robot, i) => {

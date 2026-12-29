@@ -60,6 +60,8 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 1. Anyone opens the auction, then calls `liquidate` on the liquidator contract with the cash and the least profit it wants. It fails with `ProfitTooSmall` (3) until the auction offers enough, usually a quarter of an hour in, and a failed call costs only the network fee.
 2. If it fails inside the vault, the vault is short of cash or has no safe price: see the two sections above. A smaller `percent` takes part of the auction.
 
+[`tools/liquidate.mjs`](../tools/liquidate.mjs) is a working robot to start from: from the auction on, it does exactly this.
+
 ## The deployment is about to expire
 
 Contract storage on Stellar has to be paid for. `tools/check.py` prints the days left, and the [heartbeat](../.github/workflows/heartbeat.yml) extends it each time it runs. By hand: `node tools/heartbeat.mjs`, from any computer, without keys.

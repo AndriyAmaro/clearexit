@@ -79,7 +79,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 ## Supply chain
 
 CI builds the WASM on every push and proves that Testnet runs those exact bytes. It also scans for secrets and runs `cargo audit` and `npm audit`; the findings we accept, and why, are in
-[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the two robots need none.
+[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the three robots need none.
 
 ## Report a vulnerability
 

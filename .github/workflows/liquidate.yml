@@ -1,0 +1,31 @@
+name: Liquidator
+
+# Once a day, weekends included: a loan on the Blend market goes bad in real time, and an account the
+# issuer never approved liquidates it through the vault. No secrets: throwaway accounts only.
+on:
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: liquidator
+
+jobs:
+  liquidate:
+    name: Liquidate a real loan on Testnet
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      # One more try for a Testnet hiccup. A run takes about 40 minutes.
+      - run: node tools/liquidate.mjs || { sleep 60; node tools/liquidate.mjs; }

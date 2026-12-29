@@ -11,7 +11,9 @@ import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { ONE, PASSPHRASE, addr, bool, call, fund, i128, other, read, sdk, sleep, submit, u32, u64, vec } from './ledger.mjs';
+import {
+  BLEND_REQUEST, ONE, PASSPHRASE, addr, blendSubmit, bool, call, fund, i128, other, read, sdk, submit, u32, u64, untilAccepted, vec,
+} from './ledger.mjs';
 
 const { Address, Asset, Keypair, Operation, hash, nativeToScVal, scValToNative, xdr } = sdk;
 const root = new URL('..', import.meta.url).pathname;
@@ -140,39 +142,24 @@ await run(setup, 'insure_the_pool', 'tblnd_issuer', backstop, 'deposit', [addr(G
 await run(setup, 'activate_pool', 'pool_admin', pool, 'set_status', [u32(0)], 'Blend opens a market only once it is insured');
 
 console.log('== A loan that goes bad');
-const lend = (label, who, list, note) => run(story, label, who, pool, 'submit', [
-  addr(G[who]), addr(G[who]), addr(G[who]),
-  vec(list.map(([request_type, address, amount]) =>
-    struct({ request_type: 'u32', address: 'address', amount: 'i128' }, { address, amount, request_type }))),
-], note);
-await lend('s9_lend', 'lender', [[2, TUSDC, 9_400n * ONE]], 'a lender puts 9,400 tUSDC into the market');
+const lend = (label, who, list, note) => run(story, label, who, pool, 'submit', blendSubmit(G[who], list), note);
+await lend('s9_lend', 'lender', [[BLEND_REQUEST.supplyCollateral, TUSDC, 9_400n * ONE]], 'a lender puts 9,400 tUSDC into the market');
 const priced = (await read(feed, 'lastprice', [stellar(TBILL)])).price;
 // All the credit there is, less the 0.001% Blend insists on. The interest does the rest.
 const debt = (((COLLATERAL * priced) / ONE) * 855n * 99_998n) / 100_000_000n;
-await lend('s9_borrow', 'borrower', [[2, TBILL, COLLATERAL], [4, TUSDC, debt]],
+await lend('s9_borrow', 'borrower', [[BLEND_REQUEST.supplyCollateral, TBILL, COLLATERAL], [BLEND_REQUEST.borrow, TUSDC, debt]],
   `a borrower puts up 10,000 tTBILL and borrows ${fmt(debt)} tUSDC, all the market allows`);
 
-/** Asks every few seconds, for up to an hour, until the network would accept the call. */
-async function until_accepted(contract, method, args, onRefusal = () => {}) {
-  for (const start = Date.now(); Date.now() - start < 3_600_000; await sleep(4000)) {
-    try {
-      return await read(contract, method, args);
-    } catch (e) {
-      onRefusal(/Error\(Contract, #\d+\)/.exec(e.message)?.[0] ?? e.message);
-    }
-  }
-  throw new Error(`${method} was still refused after an hour`);
-}
 const auction = [u32(0), addr(G.borrower), vec([addr(TUSDC)]), vec([addr(TBILL)]), u32(50)];
 console.log('  waiting for the interest to pass what the collateral covers');
-await until_accepted(pool, 'new_auction', auction);
+await untilAccepted(pool, 'new_auction', auction);
 const opened = await run(story, 's9_open_auction', 'lender', pool, 'new_auction', auction,
   'the debt has outgrown the collateral: anyone may put half of the loan up for auction');
 
 const liquidate = [addr(G.liquidator), addr(pool), addr(G.borrower), u32(100), addr(VAULT), i128(CASH), i128(MIN_PROFIT)];
 let refused;
 console.log(`  waiting for a profit of ${fmt(MIN_PROFIT)} tUSDC`);
-await until_accepted(liquidator, 'liquidate', liquidate, (error) => {
+await untilAccepted(liquidator, 'liquidate', liquidate, (error) => {
   if (error === PROFIT_TOO_SMALL) refused ??= error;
 });
 if (!refused) throw new Error('an early liquidation was never refused');

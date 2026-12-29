@@ -98,6 +98,25 @@ export async function read(id, method, args) {
   return scValToNative(sim.result.retval);
 }
 
+/** Asks every few seconds, for up to an hour, until the network would accept the call. */
+export async function untilAccepted(id, method, args, onRefusal = () => {}) {
+  for (const start = Date.now(); Date.now() - start < 3_600_000; await sleep(4000)) {
+    try {
+      return await read(id, method, args);
+    } catch (e) {
+      onRefusal(/Error\(Contract, #\d+\)/.exec(e.message)?.[0] ?? e.message);
+    }
+  }
+  throw new Error(`${method} was still refused after an hour`);
+}
+
+/** Blend's own request numbers, and the arguments of `submit` for an account acting for itself. */
+export const BLEND_REQUEST = { supplyCollateral: 2, withdrawCollateral: 3, borrow: 4, repay: 5 };
+export const blendSubmit = (who, requests) => [addr(who), addr(who), addr(who), vec(requests.map(([type, asset, amount]) =>
+  nativeToScVal({ address: asset, amount, request_type: type }, {
+    type: { address: ['symbol', 'address'], amount: ['symbol', 'i128'], request_type: ['symbol', 'u32'] },
+  })))];
+
 /** The contract error a call is refused with. Refused calls never reach the ledger. */
 export async function refusal(id, method, args, expected) {
   const sim = await view(id, method, args);
