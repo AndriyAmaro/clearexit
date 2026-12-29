@@ -1,30 +1,51 @@
 import type { rpc } from '@stellar/stellar-sdk';
 
 type Call = (...args: unknown[]) => Promise<unknown>;
+type Answer = { status?: string; ledger?: number; latestLedger?: number };
 const TRIES = 6;
 
 /**
  * The public Testnet RPC sometimes answers "preflight queue full; retry later", or not at all. This
  * makes a server ask again. A contract that refuses is an answer, not an error, so it is not asked
  * twice; and sending the same signed transaction twice cannot run it twice.
+ *
+ * It is also many machines behind one address, and one of them can be a few ledgers behind: asked
+ * right after a transaction, it describes the world before it. So once a transaction is confirmed,
+ * an answer from an older ledger counts as no answer.
  */
-export function patient(server: rpc.Server): rpc.Server {
-  for (const method of ['getAccount', 'simulateTransaction', 'sendTransaction', 'getTransaction', 'getLatestLedger'] as const) {
-    const call = (server[method] as Call).bind(server);
-    const again: Call = async (...args) => {
+export function patient(server: rpc.Server, pause = 700): rpc.Server {
+  const methods = server as unknown as Record<string, Call>;
+  let confirmed = 0;
+
+  // Every read of the ledger goes through one of these two, getAccount and its sequence number included.
+  for (const method of ['simulateTransaction', '_getLedgerEntries']) {
+    const call = methods[method].bind(server);
+    methods[method] = async (...args) => {
+      const answer = (await call(...args)) as Answer;
+      if ((answer.latestLedger ?? confirmed) < confirmed) {
+        throw new Error(`it is at ledger ${answer.latestLedger}, and ${confirmed} is already confirmed`);
+      }
+      return answer;
+    };
+  }
+
+  for (const method of ['getAccount', 'getLedgerEntries', 'simulateTransaction', 'sendTransaction', 'getTransaction', 'getLatestLedger']) {
+    const call = methods[method].bind(server);
+    methods[method] = async (...args) => {
       for (let attempt = 1; ; attempt++) {
         try {
-          return await call(...args);
+          const answer = (await call(...args)) as Answer;
+          if (method === 'getTransaction' && answer.status === 'SUCCESS') confirmed = Math.max(confirmed, answer.ledger ?? 0);
+          return answer;
         } catch (err) {
           if (attempt === TRIES) {
             const reason = err instanceof Error ? err.message : (err as { message?: string } | null)?.message;
             throw new Error(`The Testnet RPC is not answering (${method}): ${reason ?? String(err)}`);
           }
-          await new Promise((resolve) => setTimeout(resolve, 700 * attempt));
+          await new Promise((resolve) => setTimeout(resolve, pause * attempt));
         }
       }
     };
-    Object.assign(server, { [method]: again });
   }
   return server;
 }
