@@ -8,6 +8,8 @@
 //! It is a copy: nothing here was sent to mainnet, and none of these companies takes part. In the
 //! copy the tests sign for the issuers, which is how they mint, claw back and freeze.
 
+#![allow(clippy::too_many_arguments)] // the liquidator's own signature
+
 use clearexit_oracle_guard::{Asset, OracleError, OracleGuardContractClient};
 use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContractClient};
 use clearexit_vault::{ClearExitVaultContractClient, SafePrice, VaultError};
