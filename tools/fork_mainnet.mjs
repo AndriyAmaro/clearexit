@@ -9,7 +9,9 @@ const { Account, Address, Asset, Contract, Keypair, Networks, TransactionBuilder
   createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
 
 const OUT = new URL('../contracts/clearexit_vault/tests/mainnet.txt', import.meta.url);
-const deployment = JSON.parse(readFileSync(new URL('../deployment/testnet.json', import.meta.url)));
+const deployed = ['testnet', 'blend'].map((name) =>
+  JSON.parse(readFileSync(new URL(`../deployment/${name}.json`, import.meta.url))).contracts);
+const contracts = Object.assign({}, ...deployed);
 const mainnet = new rpc.Server('https://mainnet.sorobanrpc.com');
 const testnet = new rpc.Server('https://soroban-testnet.stellar.org');
 
@@ -22,6 +24,11 @@ const ASSETS = {
 const FEEDS = {
   redstone: 'CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF', // SEP-40 adapter, from RedStone's own relayer manifest
   reflector: 'CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M', // Stellar DEX prices in USDC
+};
+// Etherfuse's lending pool on Blend, which takes USTRY as collateral, and the oracle it reads.
+const LENDING = {
+  blend_pool: 'CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI',
+  blend_oracle: 'CAVRP26CWW6IUEXBRA3Q2T2SHBUVBC2DF43M4E23LEZGW5ZEIB62HALS',
 };
 
 const sac = (code) => new Asset(code, ASSETS[code]).contractId(Networks.PUBLIC);
@@ -51,10 +58,18 @@ async function footprint(contract, method, ...args) {
   return [...readOnly, ...readWrite];
 }
 
-const ustry = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), new Address(sac('USTRY')).toScVal()]);
-const reads = await Promise.all(
-  Object.values(FEEDS).flatMap((feed) => [footprint(feed, 'lastprice', ustry), footprint(feed, 'decimals')]),
-);
+const token = (code) => new Address(sac(code)).toScVal();
+const priceOf = (feed, code) => footprint(feed, 'lastprice', xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), token(code)]));
+const { blend_pool, blend_oracle } = LENDING;
+const reads = await Promise.all([
+  ...Object.values(FEEDS).flatMap((feed) => [priceOf(feed, 'USTRY'), footprint(feed, 'decimals')]),
+  ...['USDC', 'USTRY'].flatMap((code) => [
+    priceOf(blend_oracle, code),
+    footprint(blend_pool, 'get_reserve', token(code)),
+    footprint(sac(code), 'balance', new Address(blend_pool).toScVal()),
+  ]),
+  footprint(blend_pool, 'get_reserve_list'),
+]);
 const wanted = [
   ...Object.keys(ASSETS).flatMap((code) => [instanceKey(sac(code)), accountKey(ASSETS[code])]),
   ...reads.flat(),
@@ -78,19 +93,24 @@ const lines = [
   '# Stellar mainnet, copied by tools/fork_mainnet.mjs. entry: live-until ledger, LedgerEntry XDR.',
   `ledger ${latestLedger} ${await closeTime(latestLedger)}`,
   ...Object.keys(ASSETS).map((code) => `address ${code} ${sac(code)}`),
-  ...Object.entries(FEEDS).map(([name, id]) => `address ${name} ${id}`),
+  ...Object.entries({ ...FEEDS, ...LENDING }).map(([name, id]) => `address ${name} ${id}`),
 ];
 for (const e of entries) {
+  // That pool is frozen and nobody asks its oracle for prices, so mainnet archived it. The network restores an
+  // archived entry for whoever uses it next, with 120 days of storage, and so does the copy.
+  const stored = e.val.switch().name.startsWith('contract');
+  const liveUntil = e.liveUntilLedgerSeq || (stored ? latestLedger + 2_073_599 : 0);
   const entry = new xdr.LedgerEntry({
     lastModifiedLedgerSeq: e.lastModifiedLedgerSeq ?? 0,
     data: e.val,
     ext: new xdr.LedgerEntryExt(0),
   });
-  lines.push(`entry ${e.liveUntilLedgerSeq ?? 0} ${entry.toXDR('hex')}`);
+  lines.push(`entry ${liveUntil} ${entry.toXDR('hex')}`);
 }
-for (const [name, key] of Object.entries({ price_feed: 'feed_a', oracle_guard: 'oracle_guard', vault: 'clearexit_vault' })) {
-  const wasm = await testnet.getContractWasmByContractId(deployment.contracts[key].contract_id);
+const OURS = { price_feed: 'feed_a', oracle_guard: 'oracle_guard', vault: 'clearexit_vault', liquidator: 'liquidator' };
+for (const [name, key] of Object.entries(OURS)) {
+  const wasm = await testnet.getContractWasmByContractId(contracts[key].contract_id);
   lines.push(`wasm ${name} ${wasm.toString('hex')}`);
 }
 writeFileSync(OUT, lines.join('\n') + '\n');
-console.log(`mainnet ledger ${latestLedger}: ${entries.length} entries, 3 contracts from Testnet`);
+console.log(`mainnet ledger ${latestLedger}: ${entries.length} entries, ${Object.keys(OURS).length} contracts from Testnet`);

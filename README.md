@@ -10,7 +10,7 @@
 [![Heartbeat: plays every role for real](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/heartbeat.yml)
 [![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CBUI4XF2R6QBIFLPISHZCPAIBCA7PPIZ46VNWZXWPKGAQD5IXVI3FMWG)
-[![Tests: 104](https://img.shields.io/badge/contract%20tests-104-23784a)](#tested-like-it-matters)
+[![Tests: 105](https://img.shields.io/badge/contract%20tests-105-23784a)](#tested-like-it-matters)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
@@ -66,7 +66,7 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 | **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet, and [a Blend market](#a-loan-that-goes-bad) beside them; [two robots](#two-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy, and [refuse a real attack](#the-sunday-somebody-moved-the-price); [`check.py`](tools/check.py) audits all of it from public data |
 | **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [**liquidation without permission**](#a-loan-that-goes-bad): anyone with cash can close a bad loan backed by a regulated fund, without ever holding it; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
 | **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents: $270K of bids for $1.5B of tokens, business-day redemption windows on one side, and lending pools with no answer to a clawback on the other. [What an LP earns](#a-fee-that-learns), with today's volumes. [Borrowing against a fund](#a-loan-that-goes-bad), with a way out when the loan goes bad |
-| **Code quality** (20) | five small contracts, 104 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
+| **Code quality** (20) | five small contracts, 105 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#ten-bugs-we-found-in-ourselves) |
 
 ## The problem
 
@@ -211,7 +211,7 @@ Our answer is that the liquidator does not need the fund. [One small contract](c
 
 **What is Blend's and what is ours.** The pool, its factory, its backstop and the backstop's exchange were created from the bytes Blend uploaded to Testnet, and the pool's are [the same its mainnet pools run](contracts/liquidator/blend/README.md); the auditor checks all four hashes. The market itself is ours, insured with a test BLND, because the public one asks for a deposit of a token only Blend can issue. The interest and the auction ran in real time.
 
-**Why on a Sunday too.** Blend refuses a price older than a day. In [the tests](contracts/liquidator/src/test.rs), a feed that stops on Friday leaves the pool blind on Sunday: nobody can liquidate. With the [attested NAV](#a-price-for-sunday) the same pool works. **What it still needs:** an issuer that approves the pool and this contract, a vault with cash, and a liquidator with enough of it for one transaction. No lending market uses this yet.
+**Why on a Sunday too.** Blend refuses a price older than a day. In [the tests](contracts/liquidator/src/test.rs), a feed that stops on Friday leaves the pool blind on Sunday: nobody can liquidate. With the [attested NAV](#a-price-for-sunday) the same pool works. **What it still needs:** an issuer that approves the pool and this contract, a vault with cash, and a liquidator with enough of it for one transaction. No lending market uses this yet, but the contract already works [on a real one](#on-mainnets-own-ledger), in a copy of mainnet: Etherfuse's pool, with its USTRY reserve.
 
 ### Real infrastructure
 
@@ -223,15 +223,17 @@ The same vault and guard code, with nothing of ours on the redeemed side: [`CAPG
 A test asset proves the idea; it does not prove that the vault gets along with the tokens and oracles that exist. So [`tests/mainnet.rs`](contracts/clearexit_vault/tests/mainnet.rs) takes **the bytes Testnet runs**, checks their hash, and runs them on ledger entries copied from
 Stellar mainnet: Circle's USDC, Etherfuse's USTRY and Franklin Templeton's BENJI, with the flags their issuers set, and the RedStone and Reflector oracle contracts with their data.
 
-| On mainnet ledger 66,242,518 | Result |
+| On mainnet ledger 66,256,008 | Result |
 |:--|:--|
-| USTRY priced by two operators unrelated to us and to each other | Reflector $1.0836409, RedStone $1.0851140; the guard accepts them, with 8 and 14 decimals |
-| 100 USTRY redeemed, then bought back by a desk | 108.1666456 USDC to the holder; the desk pays the price minus half of the fee |
+| USTRY priced by two operators unrelated to us and to each other | Reflector $1.0837200, RedStone $1.0851680; the guard accepts them, with 8 and 14 decimals |
+| 100 USTRY redeemed, then bought back by a desk | 108.1732890 USDC to the holder; the desk pays the price minus half of the fee |
 | Etherfuse's account claws back 400 of 1,000 USTRY and freezes the vault | loss booked, quarantine, and the LP leaves with all the cash and a claim on the 600 left |
 | Both oracles go silent for two days | redemptions stop, the LP leaves whole |
+| **A loan in Etherfuse's own lending pool on Blend goes bad:** 9,120 USDC against USTRY | the liquidator contract Testnet runs repays half of it, sells 4,370.7235233 USTRY to the vault and returns 166.6986974 USDC of profit |
 | BENJI, which admits nobody by default | the vault needs Franklin Templeton's approval; the LP never does |
 
 It runs offline, and `cargo test -p clearexit-vault --test mainnet -- --nocapture` prints these prices and amounts. `node tools/fork_mainnet.mjs` copies the ledger of this minute instead, and the heartbeat repeats the tests on a fresh copy. Nothing was sent to mainnet: in the copy, the tests sign for the issuers. None of these companies takes part in this project.
+That [lending pool](https://stellar.expert/explorer/public/contract/CDMAVJPFXPADND3YRL4BSM3AKZWCTFMX27GLLXCML3PD62HEQS5FPVAI) is real and takes USTRY at 90% of its value, but its admin has frozen it. In the copy the test opens it, adds a lender and lets the last prices count for a day, because nobody publishes in a copy; the pool's code, reserves, interest and oracle contract are mainnet's.
 No standard SEP-40 feed publishes BENJI, so there the price is ours, a flat $1.00.
 
 ### The Sunday somebody moved the price
@@ -285,7 +287,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 
 ## Tested like it matters
 
-104 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Five of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool. Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+105 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Six of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool. Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
 **The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 653 ways that compile and runs the tests against each. They notice 651. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
@@ -323,7 +325,7 @@ node tools/watch.mjs                            # what the watchman sees right n
 The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
 ```bash
-cargo test                                      # 104 tests
+cargo test                                      # 105 tests
 stellar contract build
 node scripts/deploy_testnet.mjs                 # your own deployment, eight scenarios included, about 5 minutes
 node scripts/deploy_blend.mjs                   # a Blend market beside it, and the liquidation, about 35 minutes

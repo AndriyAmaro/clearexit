@@ -12,18 +12,22 @@ use clearexit_oracle_guard::{Asset, OracleError, OracleGuardContractClient};
 use clearexit_price_feed::{Asset as FeedAsset, PriceFeedContractClient};
 use clearexit_vault::{ClearExitVaultContractClient, SafePrice, VaultError};
 use soroban_sdk::{
-    contract, contractimpl, contracttype,
+    contract, contractclient, contractimpl, contracttype,
     testutils::{
         Address as _, HostError, Ledger as _, LedgerInfo, SnapshotSource, SnapshotSourceInput,
     },
     token::{StellarAssetClient, TokenClient},
+    vec,
     xdr::{LedgerEntry, LedgerKey, Limits, ReadXdr},
-    Address, Bytes, Env, String, Vec,
+    Address, Bytes, Env, String, Symbol, Val, Vec,
 };
 use std::{collections::BTreeMap, rc::Rc};
 
 const LEDGER: &str = include_str!("mainnet.txt");
-const DEPLOYMENT: &str = include_str!("../../../deployment/testnet.json");
+const DEPLOYMENT: &str = concat!(
+    include_str!("../../../deployment/testnet.json"),
+    include_str!("../../../deployment/blend.json")
+);
 const ONE: i128 = 10_000_000;
 const DAY: u64 = 86_400;
 
@@ -88,7 +92,7 @@ fn at(env: &Env, name: &str) -> Address {
     Address::from_string(&String::from_str(env, record("address", name)))
 }
 
-/// The bytes Testnet runs, refused unless their hash is the one in deployment/testnet.json.
+/// The bytes Testnet runs, refused unless their hash is one of those in deployment/.
 fn deployed(env: &Env, name: &str) -> std::vec::Vec<u8> {
     let wasm = unhex(record("wasm", name));
     let hash = env
@@ -358,6 +362,165 @@ fn the_trade_that_emptied_a_lending_pool_in_february_gets_nothing_here() {
         assert!(p.vault.redeem(&who, &(84 * ONE), &0) > 84 * ONE);
         assert!(p.vault.check_invariants().all_hold);
     }
+}
+
+#[contracttype]
+struct Request {
+    request_type: u32,
+    address: Address,
+    amount: i128,
+}
+
+/// The settings of a Blend v2 pool, as it stores them.
+#[contracttype]
+struct PoolConfig {
+    bstop_rate: u32,
+    max_positions: u32,
+    min_collateral: i128,
+    oracle: Address,
+    status: u32,
+}
+
+#[contractclient(name = "BlendPoolClient")]
+#[allow(dead_code)]
+trait BlendPool {
+    fn submit(
+        env: Env,
+        from: Address,
+        spender: Address,
+        to: Address,
+        requests: Vec<Request>,
+    ) -> Val;
+    fn new_auction(
+        env: Env,
+        auction_type: u32,
+        user: Address,
+        bid: Vec<Address>,
+        lot: Vec<Address>,
+        percent: u32,
+    ) -> Val;
+}
+
+#[contractclient(name = "LiquidatorClient")]
+#[allow(dead_code)]
+trait Liquidator {
+    fn liquidate(
+        env: Env,
+        liquidator: Address,
+        pool: Address,
+        borrower: Address,
+        percent: u32,
+        vault: Address,
+        cash: i128,
+        min_profit: i128,
+    ) -> i128;
+}
+
+/// Etherfuse's lending pool on Blend takes USTRY as collateral. Its admin froze it, so in the copy
+/// the test opens it again. The rest is as mainnet has it: the pool's code, its reserves, its loans,
+/// its interest and its oracle, though the oracle wants prices of the last ten minutes, and in a
+/// copy nobody publishes new ones: here the last ones count for a day. The liquidator is the
+/// contract that Testnet runs.
+#[test]
+fn a_bad_loan_in_etherfuses_own_pool_is_liquidated_through_the_vault() {
+    const SUPPLY_COLLATERAL: u32 = 2;
+    const BORROW: u32 = 4;
+    let env = mainnet();
+    env.cost_estimate().budget().reset_unlimited(); // the recorder that mocks signatures costs more
+    let p = open_pool(&env, "USTRY", &[at(&env, "reflector")]);
+    let (pool, usdc, ustry) = (at(&env, "blend_pool"), &p.usdc.address, &p.rwa.address);
+    env.as_contract(&pool, || {
+        let (store, key) = (env.storage().instance(), Symbol::new(&env, "Config"));
+        let mut config: PoolConfig = store.get(&key).unwrap();
+        config.status = 0;
+        config.min_collateral = 0;
+        store.set(&key, &config);
+    });
+    let blend_oracle = at(&env, "blend_oracle");
+    env.as_contract(&blend_oracle, || {
+        let key = Symbol::new(&env, "MaxAge");
+        assert_eq!(env.storage().instance().get(&key), Some(600_u64));
+        env.storage().instance().set(&key, &DAY);
+    });
+    let blend = BlendPoolClient::new(&env, &pool);
+    let submit = |who: &Address, requests: &[(u32, &Address, i128)]| {
+        let mut list = Vec::new(&env);
+        for (request_type, address, amount) in requests {
+            list.push_back(Request {
+                request_type: *request_type,
+                address: (*address).clone(),
+                amount: *amount,
+            });
+        }
+        blend.try_submit(who, who, who, &list).is_ok()
+    };
+    let lender = Address::generate(&env);
+    p.usdc.mint(&lender, &(5_000 * ONE));
+    assert!(submit(&lender, &[(SUPPLY_COLLATERAL, usdc, 5_000 * ONE)]));
+
+    // Somebody borrows what the pool has left to lend, with as little USTRY as it accepts: 90% of
+    // the fund against 95% of the dollar, plus the 0.001% of margin that Blend insists on.
+    let oracle = PriceFeedContractClient::new(&env, &blend_oracle);
+    let price = |asset: &Address| {
+        oracle
+            .lastprice(&FeedAsset::Stellar(asset.clone()))
+            .unwrap()
+            .price
+    };
+    let (dollar, fund) = (price(usdc), price(ustry));
+    let borrower = Address::generate(&env);
+    p.rwa.mint(&borrower, &(20_000 * ONE));
+    let loan = (1..1_000).rev().map(|tens| tens * 10 * ONE).find(|loan| {
+        let collateral = loan * dollar / fund * 1_000_011 / 855_000;
+        submit(
+            &borrower,
+            &[
+                (SUPPLY_COLLATERAL, ustry, collateral),
+                (BORROW, usdc, *loan),
+            ],
+        )
+    });
+    let loan = loan.expect("the pool lends nothing");
+
+    let pass = |secs: u64| {
+        env.ledger().with_mut(|l| {
+            l.timestamp += secs;
+            l.sequence_number += (secs / 5) as u32;
+        })
+    };
+    let (bid, lot) = (vec![&env, usdc.clone()], vec![&env, ustry.clone()]);
+    let open_auction = || {
+        blend
+            .try_new_auction(&0, &borrower, &bid, &lot, &50)
+            .is_ok()
+    };
+    assert!(!open_auction(), "the loan is good, so Blend protects it");
+    let hours = (1..20).find(|_| {
+        pass(3_600);
+        open_auction()
+    });
+    let hours = hours.expect("the interest never made it a bad loan");
+    pass(195 * 5);
+
+    let someone = Address::generate(&env);
+    p.usdc.mint(&someone, &loan);
+    let liquidator = env.register(deployed(&env, "liquidator").as_slice(), ());
+    let profit = LiquidatorClient::new(&env, &liquidator).liquidate(
+        &someone,
+        &pool,
+        &borrower,
+        &100,
+        &p.vault.address,
+        &loan,
+        &(loan / 100),
+    );
+    assert_eq!(balance(&env, usdc, &someone), loan + profit);
+    for token in [usdc, ustry] {
+        assert_eq!(balance(&env, token, &liquidator), 0);
+    }
+    let sold = balance(&env, ustry, &p.vault.address);
+    assert!(sold > 0 && p.vault.check_invariants().all_hold);
+    println!("a loan of {loan} units of USDC went bad in {hours} hours; {sold} of USTRY sold, {profit} of profit");
 }
 
 #[test]
