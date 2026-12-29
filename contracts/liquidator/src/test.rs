@@ -4,15 +4,15 @@
 
 extern crate std;
 
-use crate::{LiquidatorContract, LiquidatorContractClient, LiquidatorError};
+use crate::{Liquidated, LiquidatorContract, LiquidatorContractClient, LiquidatorError};
 use clearexit_oracle_guard::{Asset as GuardAsset, OracleGuardContract};
 use clearexit_price_feed::{Asset, PriceFeedContract, PriceFeedContractClient};
 use clearexit_vault::{ClearExitVaultContract, ClearExitVaultContractClient};
 use soroban_sdk::{
     contract, contractimpl,
-    testutils::{Address as _, IssuerFlags, Ledger as _},
+    testutils::{Address as _, Events as _, IssuerFlags, Ledger as _},
     token::{StellarAssetClient, TokenClient},
-    vec, Address, Bytes, Env, String, Vec,
+    vec, Address, Bytes, Env, Event as _, String, Vec,
 };
 
 mod blend {
@@ -271,6 +271,10 @@ fn a_loan_is_liquidated_on_a_sunday_by_someone_the_issuer_never_approved() {
     let someone = Address::generate(&w.env);
     let cash = 6_000 * ONE;
     w.usdc.mint(&someone, &cash);
+    let rwa = TokenClient::new(&w.env, &w.rwa.address);
+    let owed_before = w.balance(&w.pool.address);
+    // Half of the loan, about 4,457 USDC, for collateral worth about 7% more, less the vault's fee.
+    let expected = 3_177_104_595;
     // The recorder that mocks the signatures spends more than the default budget. The real
     // transaction is held to the network's limits below, and on Testnet.
     w.env.cost_estimate().budget().reset_unlimited();
@@ -281,15 +285,27 @@ fn a_loan_is_liquidated_on_a_sunday_by_someone_the_issuer_never_approved() {
         &100,
         &w.vault.address,
         &cash,
-        &ONE,
+        &expected, // what it asks for is exactly what it gets
     );
+    let events = w.env.events().all();
     let used = w.env.cost_estimate().resources();
     assert!(used.instructions < 400_000_000 && used.write_entries < 200);
 
-    // Half of the loan, about 4,457 USDC, for collateral worth about 7% more, less the vault's fee.
-    assert!((300 * ONE..330 * ONE).contains(&profit), "{profit}");
+    assert_eq!(profit, expected);
     assert_eq!(w.balance(&someone), cash + profit);
-    let rwa = TokenClient::new(&w.env, &w.rwa.address);
+    let told = Liquidated {
+        pool: w.pool.address.clone(),
+        borrower: w.borrower.clone(),
+        liquidator: someone,
+        debt_repaid: w.balance(&w.pool.address) - owed_before,
+        rwa_sold: rwa.balance(&w.vault.address),
+        usdc_back: cash + profit,
+        profit,
+    };
+    assert_eq!(
+        events.filter_by_contract(&w.liquidator.address).events(),
+        [told.to_xdr(&w.env, &w.liquidator.address)]
+    );
     assert_eq!(
         (
             w.balance(&w.liquidator.address),
@@ -344,6 +360,43 @@ fn a_liquidation_that_does_not_pay_is_undone() {
     assert_eq!(w.balance(&someone), 6_000 * ONE);
 
     assert!(attempt(6_000 * ONE, 300 * ONE).unwrap() > 300 * ONE);
+}
+
+/// The vault buys one fund. If the auction also pays with something else, keeping it is not an option.
+#[test]
+fn collateral_the_vault_does_not_buy_undoes_the_liquidation() {
+    let w = Weekend::friday();
+    w.usdc.mint(&w.borrower, &(100 * ONE));
+    w.submit(
+        &w.borrower,
+        &[
+            (2, &w.usdc.address, 100 * ONE),
+            (4, &w.usdc.address, 90 * ONE),
+        ],
+    );
+    w.pass(2 * DAY);
+    w.pool.new_auction(
+        &0,
+        &w.borrower,
+        &vec![&w.env, w.usdc.address.clone()],
+        &vec![&w.env, w.rwa.address.clone(), w.usdc.address.clone()],
+        &50,
+    );
+    w.pass(200 * 5 + 5);
+    let someone = Address::generate(&w.env);
+    w.usdc.mint(&someone, &(6_000 * ONE));
+    w.env.cost_estimate().budget().reset_unlimited();
+    let refused = w.liquidator.try_liquidate(
+        &someone,
+        &w.pool.address,
+        &w.borrower,
+        &100,
+        &w.vault.address,
+        &(6_000 * ONE),
+        &0,
+    );
+    assert_eq!(refused, Err(Ok(LiquidatorError::PositionLeftOpen)));
+    assert_eq!(w.balance(&someone), 6_000 * ONE);
 }
 
 /// Blend refuses a price older than a day. A fund that publishes Friday's NAV as Friday's price
