@@ -61,7 +61,7 @@
   <tr><td align="right"><b>$166.70</b></td><td>is what our deployed liquidator earns on a bad loan in a lending pool that exists: Etherfuse's, on Blend, which takes USTRY as collateral. Its admin has it frozen, so <a href="#on-mainnets-own-ledger">the copy of mainnet</a> opens it first</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>redemptions refused out of 180 when the price of liquidity moves: <a href="#a-fee-that-learns">a fee that learns</a>, against a fixed fee that was a perfect guess until then. It is simulated on the real contract, and holders pay 0.68% on average</td></tr>
   <tr><td align="right"><b>155&nbsp;/&nbsp;155</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>665&nbsp;/&nbsp;667</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">120 contract tests</a>; the two that are not change nothing</td></tr>
+  <tr><td align="right"><b>729&nbsp;/&nbsp;731</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">120 contract tests</a>; the two that are not change nothing</td></tr>
   <tr><td align="right"><b>3&nbsp;robots</b></td><td>with no key <a href="#three-robots-no-keys">are scheduled to use it every day</a>: one plays every role, one looks after the vaults, one lets a loan go bad and closes it for a profit</td></tr>
 </table>
 
@@ -442,7 +442,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 120 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Eight of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger), two of those with [twenty funds](#twenty-funds-one-vault). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool, eleven [the repo](contracts/repo/src/test.rs). Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
-**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 667 ways that compile and runs the tests against each. They notice 665. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
+**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 731 ways that compile and runs the tests against each. They notice 729. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
 [The first run](https://github.com/AndriyAmaro/clearexit/actions/runs/52381110915) missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
 
 ### Eleven bugs we found in ourselves
