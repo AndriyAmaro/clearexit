@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
-**[Watch the video, 2:37](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
+**[Watch the video, 2:50](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [The problem](#the-problem) &nbsp;|&nbsp;
 [Use it](#take-it-it-is-yours) &nbsp;|&nbsp;
@@ -60,7 +60,7 @@
   <tr><td align="right"><b>2&nbsp;of&nbsp;3&nbsp;keys</b></td><td>stolen from the price providers, and a thief who pushes the price up and down all day <a href="#if-somebody-steals-the-keys">ends with less money</a>. Our own earlier version lost $111,764 of a million to it in four minutes, so we changed the contract</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>redemptions refused out of 180 when the price of liquidity moves: <a href="#a-fee-that-learns">a fee that learns</a>, against a fixed fee that was a perfect guess until then. It is simulated on the real contract, and holders pay 0.68% on average</td></tr>
   <tr><td align="right"><b>167&nbsp;/&nbsp;167</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>729&nbsp;/&nbsp;731</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">126 contract tests</a>; the two that are not change nothing</td></tr>
+  <tr><td align="right"><b>738&nbsp;/&nbsp;740</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">126 contract tests</a>; the two that are not change nothing</td></tr>
   <tr><td align="right"><b>3&nbsp;robots</b></td><td>with no key <a href="#three-robots-no-keys">are scheduled to use it every day</a>: one plays every role, one looks after the vaults, one lets a loan go bad and closes it for a profit</td></tr>
 </table>
 
@@ -185,7 +185,11 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 
 <p align="center"><img src="docs/exit.png" width="860" alt="The exit card of the page on 30 December 2026: of $1.6B of tokenized Treasuries, $499,575 could be sold now at 95 cents on the dollar or better. $100,000 of BENJI sells for nothing, there is no buyer; of USDY for $91,650, 8.4% less; of USTRY for $99,938."></p>
 
-Across [all twenty funds](#twenty-funds-one-vault) it is less than $1 million of $4.3 billion, in four of them: USTRY, CETES, TESOURO and USDY. The other sixteen, SAFO, BENJI and SWEEP included, have no buyer at that price. A small sale needs no help from us: about $15,000 of USDY and $330,000 of USTRY lose 1% or less. We count orders and pools against USDC, not routes through a third token, and not private desks.
+Across [all twenty funds](#twenty-funds-one-vault) it is less than $1 million of $4.3 billion, in four of them: USTRY, CETES, TESOURO and USDY. The other sixteen, SAFO, BENJI and SWEEP included, have no buyer at that price. A small sale needs no help from us: about $15,000 of USDY and $330,000 of USTRY lost 1% or less when we took that picture.
+
+**Then the buyer left.** The same card, that evening, said $120,201 instead of $499,575. Somebody had withdrawn the orders that bought USTRY, and $100,000 of it went from bringing $99,938 to bringing $91,729. Nothing had happened to the fund. An exit made of somebody else's orders lasts as long as they feel like it.
+
+We count orders and pools against USDC, not routes through a third token, and not private desks.
 
 #### What the missing exit stops
 
@@ -489,7 +493,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 126 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Eight of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger), two of those with [twenty funds](#twenty-funds-one-vault). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), thirteen for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool, eleven [the repo](contracts/repo/src/test.rs), and four hand [our keys to a thief](contracts/clearexit_vault/src/stolen_keys.rs). Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
-**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 731 ways that compile and runs the tests against each. They notice 729. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
+**The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 740 ways that compile and runs the tests against each. They notice 738. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
 [The first run](https://github.com/AndriyAmaro/clearexit/actions/runs/52381110915) missed 84, and closing them is how we found the order of the feeds and the exact limits had no test.
 
 ### Twelve bugs we found in ourselves
