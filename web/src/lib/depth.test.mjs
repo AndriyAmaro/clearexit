@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { poolBids, room, sell } from './depth.ts';
+import { parseLog, poolBids, room, sell } from './depth.ts';
 
 const book = [
   { price: 2, usdc: 100 },
@@ -38,4 +38,9 @@ test('the room is the largest sale within the loss', () => {
   assert.equal(Math.round(room(book, 0.05)), 111); // 100 at $2, then 11.11 at half: 105.56 of 111.11
   assert.ok(sell(book, room(book, 0.05)) >= room(book, 0.05) * 0.95);
   assert.equal(room([], 0.05), 0);
+});
+
+test('the log is read in order, and a broken line does not hide the others', () => {
+  const log = ['{"at":"2026-12-30T23:00:00Z","sellable":2}', '{"at":"2026-12-30T22:00:00Z","sellable":1}', '{"at":"2026', '{"at":"2026-12-30T21:00:00Z"}', ''];
+  assert.deepEqual(parseLog(log.join('\n')).map((row) => row.sellable), [1, 2]);
 });

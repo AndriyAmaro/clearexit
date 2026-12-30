@@ -3,6 +3,7 @@
 
     python3 tools/check.py                    audit the live deployment
     python3 tools/check.py --wasm DIR         also check that DIR holds the deployed WASMs
+    python3 tools/check.py --mainnet          audit the small vault on Stellar mainnet instead
 
 Reads the three files in deployment/ and trusts nothing in them:
   1. every recorded transaction is on the ledger and succeeded;
@@ -30,6 +31,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEPLOYMENT = os.environ.get("CLEAREXIT_DEPLOYMENT", os.path.join(ROOT, "deployment", "testnet.json"))
 BLEND = os.path.join(ROOT, "deployment", "blend.json")
 REPO = os.path.join(ROOT, "deployment", "repo.json")
+MAINNET = os.path.join(ROOT, "deployment", "mainnet.json")
+# On mainnet nothing is ours but the vault and its guard. Issuers: circle.com and etherfuse.com, stellar.toml.
+USDC = "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75"
+USTRY = "CBLV4ATSIWU67CFSQU2NVRKINQIKUZ2ODSZBUJTJ43VJVRSBTZYOPNUR"
+REDSTONE = "CBMGLKUQZVSAIL5CPDDAWSUY7MAKXISHMOZEVLMBUWBMFGHRJSR4WYRF"
+REFLECTOR = "CALI2BYU2JE6WVRUFYTS6MSBNEHGJ35P4AVCZYF3B6QOE3QKOB2PLE6M"
 # The WASM hashes Blend publishes: github.com/blend-capital/blend-utils, testnet.contracts.json
 BLEND_HASHES = {
     "comet": "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",
@@ -873,10 +880,77 @@ def audit_repo(a, repo, wasm_dir):
     a.check("10. the repo account kept nothing", empty)
 
 
+def audit_mainnet(tested):
+    with open(MAINNET) as f:
+        rec = json.load(f)
+    calls = [t for t in rec["transactions"] if "preimage" in t]
+    a = Audit({"network": {"rpc_url": "https://mainnet.sorobanrpc.com", "horizon_url": rec["horizon_url"]},
+               "contracts": {n: {"contract_id": c} for n, c in rec["contracts"].items()},
+               "accounts": {"demo": rec["account"]}})
+    vault, guard = a.ids["vault"], a.ids["guard"]
+    print(f"ClearExit on Stellar mainnet, {a.horizon}")
+    audit_transactions(a, {"contracts": {}, "setup_transactions": calls, "scenarios": {}}, "transactions")
+    a.section("the vault")
+    state = {}
+
+    def same_bytes(contract, crate):
+        return runs_recorded_wasm(a, {"contract_id": contract, "wasm_hash": tested["contracts"][crate]["wasm_hash"]}, None)
+
+    def wired():
+        state.update(a.call(vault, "get_state"))
+        got = (state["usdc_token"], state["rwa_token"], state["oracle_guard"])
+        expect(got == (USDC, USTRY, guard), f"wired to {got}")
+        cfg = a.call(guard, "get_config")
+        expect(cfg["feeds"] == [REDSTONE, REFLECTOR] and cfg["quorum"] == 2, "other feeds")
+        return "Circle's USDC, Etherfuse's USTRY, and RedStone and Reflector for the price"
+
+    def redeemed():
+        e = a.event("redeem", vault, "redeemed")
+        worth = e["rwa_in"] * e["oracle_price"] // 10 ** 7
+        expect(e["usdc_out"] + e["fee_usdc"] == worth, f"{e['usdc_out']} paid for {worth}")
+        return f"{amount(e['rwa_in'])} USTRY for {amount(e['usdc_out'])} USDC, after a fee of {amount(e['fee_usdc'])}"
+
+    def books():
+        put, out, back = (a.event("deposit", vault, "deposited"), a.event("redeem", vault, "redeemed"),
+                          a.event("restock", vault, "rwa_settled"))
+        cash = put["usdc_in"] - out["usdc_out"] - out["to_desks"] + back["usdc_in"] + back["reward"]
+        fund = out["rwa_in"] - back["rwa_out"]
+        if (state["total_shares"], state["total_redeemed_rwa"], state["booked_rwa"]) != (put["shares_minted"], out["rwa_in"], fund):
+            return "somebody has used the vault since, so its books say more than these events"
+        expect(state["booked_usdc"] == cash, f"{state['booked_usdc']} booked, {cash} in the events")
+        return f"{amount(cash)} USDC and {amount(fund)} USTRY, to the last unit"
+
+    def solvent():
+        expect(a.call(vault, "check_invariants")["all_hold"] is True, "an invariant is broken")
+        return "check_invariants().all_hold"
+
+    def price():
+        p = a.call(guard, "get_safe_price")
+        return f"{'$' + amount(p['median_price'])}, {p['fresh_feeds']}/{p['total_feeds']} feeds fresh, {p['spread_bps']} bps apart"
+
+    a.check("the vault runs the bytes tested on Testnet", lambda: same_bytes(vault, "clearexit_vault"))
+    a.check("the guard runs the bytes tested on Testnet", lambda: same_bytes(guard, "oracle_guard"))
+    a.check("it is wired to other people's tokens and oracles", wired)
+    a.check("a holder of USTRY was paid the oracle's price less the fee", redeemed)
+    a.check("the events rebuild the vault's books", books)
+    a.check("the vault is solvent", solvent)
+    a.check("two unrelated oracles agree on the price now", price)
+    return a
+
+
+def report(a):
+    print(f"\n{a.passed}/{a.passed + a.failed} checks passed")
+    print("RESULT: " + ("FAIL" if a.failed else "PASS"))
+    return 1 if a.failed else 0
+
+
 def main():
     wasm_dir = sys.argv[sys.argv.index("--wasm") + 1] if "--wasm" in sys.argv else None
     with open(DEPLOYMENT) as f:
-        a = Audit(json.load(f))
+        dep = json.load(f)
+    if "--mainnet" in sys.argv:
+        return report(audit_mainnet(dep))
+    a = Audit(dep)
     print(f"ClearExit on-chain auditor, {a.horizon}")
     audit_transactions(a, a.dep, "transactions")
     audit_contracts(a, wasm_dir)
@@ -887,9 +961,7 @@ def main():
             audit_blend(a, json.load(f), wasm_dir)
         with open(REPO) as f:
             audit_repo(a, json.load(f), wasm_dir)
-    print(f"\n{a.passed}/{a.passed + a.failed} checks passed")
-    print("RESULT: " + ("FAIL" if a.failed else "PASS"))
-    return 1 if a.failed else 0
+    return report(a)
 
 
 if __name__ == "__main__":

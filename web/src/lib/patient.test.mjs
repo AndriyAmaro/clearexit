@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rpc } from '@stellar/stellar-sdk';
-import { patient } from './patient.ts';
+import { patient, patientJson } from './patient.ts';
 
 /** A server whose answers to one method are given in advance; an Error is thrown. */
 function scripted(answers) {
@@ -47,4 +47,13 @@ test('after a confirmed transaction, an older ledger is not believed', async () 
   asked.simulateTransaction = 0;
   assert.equal((await server.simulateTransaction()).latestLedger, 10);
   assert.equal((await server.getLedgerEntries()).latestLedger, 11);
+});
+
+test('a busy web server is asked again, and one that says no is not', async (t) => {
+  const answers = [new Response('', { status: 429 }), new Response('', { status: 503 }), Response.json({ ok: 1 }), new Response('', { status: 404 })];
+  const asked = t.mock.method(globalThis, 'fetch', async () => answers.shift());
+  assert.deepEqual(await patientJson('https://example.org/a', undefined, 0), { ok: 1 });
+  assert.equal(asked.mock.callCount(), 3);
+  await assert.rejects(patientJson('https://example.org/a', undefined, 0), /example.org answered 404/);
+  assert.equal(asked.mock.callCount(), 4);
 });

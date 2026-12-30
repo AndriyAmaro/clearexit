@@ -1,6 +1,6 @@
 # Security
 
-ClearExit runs on Testnet and has not been audited. This page says what it defends against, what it trusts, and what it does not solve.
+ClearExit runs on Testnet, plus one small vault on mainnet with our own money, and has not been audited. Please do not deposit in it. This page says what it defends against, what it trusts, and what it does not solve.
 The steps an operator takes during an incident are in [docs/INCIDENT.md](docs/INCIDENT.md).
 
 ## What must always hold
@@ -77,11 +77,12 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 - A real fall of more than the daily limit also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
 - A holder can be paid a price up to a day old, and a desk can pay one: that is what the two prices cost honest users, about 0.01% for a fund that yields 4.2% a year. In the XLM vault, whose limit is 20% a day, it can be much more on a day that moves.
 - Nobody can replace a feed in a live guard, the admin included. If a feed key is stolen for good, the way out is a new vault ([runbook](docs/INCIDENT.md#a-feed-key-was-stolen)).
-- The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
+- The admin, the issuer and the three feed operators have different keys on Testnet, but all of them are ours. With real money the admin should be a Stellar multisig account and the feeds should belong to different companies.
 - The fee learns only as fast as time passes: after a sudden rush the vault can wait a day or two for a desk that wants much more than the last one did. If no desk is allowed to hold the token, no fee helps.
 - A clawback changes the mix of the pool without a price, so the fee takes its new direction at the next trade.
 - The desks' pot goes to the last LP out, when there is nothing left to restock.
 - A claim is only as good as the token. If the issuer never lifts a freeze, the claim cannot be delivered; it can be sold to the vault while the pool has cash for it.
+- The [vault on mainnet](README.md#on-mainnet-with-real-money) has one admin key, kept outside the repository, and a quorum of two feeds out of two: if either goes silent for a day, redemptions stop, and providers can still leave. No robot looks after it, because on mainnet one would need money to pay fees. Its price may move 1% a day from the last one used.
 - The second vault prices XLM from one feed, with a daily limit of 20%.
 - Our NAV statements last 45 days, so that this deployment outlives the judging. During that time the guard's one-hour freshness limit does not notice an operator who went silent; the expiry does. A real fund should sign one per business day.
 - The code cannot be upgraded. A fix means a new vault, and LPs move by withdrawing.
@@ -90,7 +91,7 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 ## Supply chain
 
 CI builds the WASM on every push and proves that Testnet runs those exact bytes. It also scans for secrets and runs `cargo audit` and `npm audit`; the findings we accept, and why, are in
-[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the three robots need none. Every GitHub Action is pinned to a commit, not to a tag that its owner can move.
+[tools/SECURITY_EXCEPTIONS.md](tools/SECURITY_EXCEPTIONS.md). The deployment keys live outside the repository, and the three robots need none. The exit meter writes to the branch `exit-data` with the token GitHub lends each run, in a job that installs no package. Every GitHub Action is pinned to a commit, not to a tag that its owner can move.
 
 **The page.** In February 2025 [altered JavaScript in a wallet's page](https://www.nccgroup.com/research/in-depth-technical-analysis-of-the-bybit-hack/) had Bybit's signers approve a transaction they did not mean to, and about $1.5 billion left. Two things limit that here. The page's Content-Security-Policy runs scripts from its own origin only, so an injected or third-party script does not load. And there is nothing for a signature to replace: the contracts cannot be upgraded, and no call moves the vault's funds to an address of the admin's choice. What this does not cover is somebody who can publish the page itself. A real operator should sign on a device that shows the call, and not trust any page, ours included.
 

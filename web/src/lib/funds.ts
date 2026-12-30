@@ -1,6 +1,7 @@
 // What the tested funds are worth on Stellar mainnet right now, and which tokens their oracles have
 // started to price since. Reads only; a read that fails leaves the figure of the test in place.
 import { Account, Address, Contract, Networks, TransactionBuilder, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { patient, patientJson } from './patient.ts';
 
 export interface Fund {
   code: string;
@@ -64,7 +65,7 @@ export function missing(prices: number[], asksApproval: boolean | undefined): st
   ].filter((line) => typeof line === 'string');
 }
 
-const mainnet = new rpc.Server('https://mainnet.sorobanrpc.com');
+const mainnet = patient(new rpc.Server('https://mainnet.sorobanrpc.com'));
 
 export async function read<T>(contract: string, method: string, ...args: xdr.ScVal[]): Promise<T> {
   const tx = new TransactionBuilder(new Account(NOBODY, '0'), { fee: '100', networkPassphrase: Networks.PUBLIC })
@@ -89,9 +90,7 @@ interface AssetPage {
 }
 
 async function classicShares(issuer: string): Promise<Map<string, number>> {
-  const res = await fetch(`${HORIZON}/assets?asset_issuer=${issuer}&limit=200`);
-  if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
-  const page = (await res.json()) as AssetPage;
+  const page = await patientJson<AssetPage>(`${HORIZON}/assets?asset_issuer=${issuer}&limit=200`);
   return new Map(
     page._embedded.records.map((asset) => [
       asset.contract_id,

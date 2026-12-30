@@ -19,6 +19,7 @@ import {
 } from './lib/stellar';
 import { ExitDepth } from './components/ExitDepth';
 import { FundMap } from './components/FundMap';
+import { MainnetVault } from './components/MainnetVault';
 import { LearnedFee } from './components/LearnedFee';
 import { Robots } from './components/Robots';
 import { TryIt } from './components/TryIt';
@@ -148,6 +149,8 @@ export function App() {
         <TryIt onFinished={() => void loadTelemetry()} />
 
         <ExitDepth />
+
+        <MainnetVault />
 
         <FundMap />
 

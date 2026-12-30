@@ -29,6 +29,8 @@ jobs:
       - run: for i in 1 2 3; do node tools/heartbeat.mjs && exit 0; sleep 60; done; exit 1
       - run: python3 tools/check.py
         if: always()
+      - run: python3 tools/check.py --mainnet
+        if: always()
 
   mainnet:
     name: Run the deployed contracts on today's mainnet ledger

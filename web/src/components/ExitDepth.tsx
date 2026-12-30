@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { DoorOpen } from 'lucide-react';
 import { exitDepth, sell, type ExitDepth as Depth } from '../lib/depth';
+import { ExitHistory } from './ExitHistory';
 
 const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 const dollars = (n: number) => `$${n >= 1_000_000 ? short.format(n) : Math.round(n).toLocaleString('en-US')}`;
@@ -84,6 +85,7 @@ export function ExitDepth() {
             </tbody>
           </table>
         )}
+        <ExitHistory />
         <p className="section-subtitle">
           Every USDC order on the network&rsquo;s own exchange and Aquarius&rsquo;s USDC pools, read from the ledger and valued at
           the best price. Routes through a third token are not counted, and each issuer also redeems, on its own days and terms. A ClearExit vault pays the fund&rsquo;s own

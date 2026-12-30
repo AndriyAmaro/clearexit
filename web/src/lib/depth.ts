@@ -3,6 +3,7 @@
 // Public data only. Routes through a third token are not counted.
 import { Address, xdr } from '@stellar/stellar-sdk';
 import { read } from './funds.ts';
+import { patientJson } from './patient.ts';
 
 const HORIZON = 'https://horizon.stellar.org';
 const USDC = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
@@ -105,11 +106,7 @@ interface OrderBook {
   bids: { price: string; amount: string }[];
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(HORIZON + path);
-  if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
-  return (await res.json()) as T;
-}
+const get = <T>(path: string) => patientJson<T>(HORIZON + path);
 
 /** Everything that buys a token for USDC right now, best price first. Only a classic asset has orders. */
 export async function buyers(contract: string, decimals: number, classic?: { code: string; issuer: string }): Promise<Bid[]> {
@@ -123,6 +120,37 @@ export async function buyers(contract: string, decimals: number, classic?: { cod
     return bids.map((bid) => ({ price: Number(bid.price), usdc: Number(bid.amount) }));
   };
   return (await Promise.all([orders(), pools(contract, decimals)])).flat().sort((a, b) => b.price - a.price);
+}
+
+/** One measurement of the exit, as tools/exit_log.mjs writes it: a line of JSON. Dollars. */
+export interface Measured {
+  at: string;
+  value: number;
+  sellable: number;
+}
+
+const LOG = 'https://api.github.com/repos/AndriyAmaro/clearexit/contents/exit.jsonl?ref=exit-data';
+
+/** The lines that can be read, oldest first. */
+export function parseLog(text: string): Measured[] {
+  return text
+    .split('\n')
+    .flatMap((line) => {
+      try {
+        const row = JSON.parse(line) as Measured;
+        return Number.isFinite(Date.parse(row.at)) && Number.isFinite(row.sellable) ? [row] : [];
+      } catch {
+        return [];
+      }
+    })
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** Every measurement the robot has taken since 30 December 2026. */
+export async function exitLog(): Promise<Measured[]> {
+  const res = await fetch(LOG, { headers: { Accept: 'application/vnd.github.raw+json' } });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  return parseLog(await res.text());
 }
 
 export const exitDepth = (): Promise<ExitDepth[]> =>

@@ -5,7 +5,7 @@ type Answer = { status?: string; ledger?: number; latestLedger?: number };
 const TRIES = 6;
 
 /**
- * The public Testnet RPC sometimes answers "preflight queue full; retry later", or not at all. This
+ * The public RPC sometimes answers "preflight queue full; retry later", or not at all. This
  * makes a server ask again. A contract that refuses is an answer, not an error, so it is not asked
  * twice; and sending the same signed transaction twice cannot run it twice.
  *
@@ -40,7 +40,7 @@ export function patient(server: rpc.Server, pause = 700): rpc.Server {
         } catch (err) {
           if (attempt === TRIES) {
             const reason = err instanceof Error ? err.message : (err as { message?: string } | null)?.message;
-            throw new Error(`The Testnet RPC is not answering (${method}): ${reason ?? String(err)}`);
+            throw new Error(`The public RPC is not answering (${method}): ${reason ?? String(err)}`);
           }
           await new Promise((resolve) => setTimeout(resolve, pause * attempt));
         }
@@ -48,4 +48,17 @@ export function patient(server: rpc.Server, pause = 700): rpc.Server {
     };
   }
   return server;
+}
+
+/** Fetches JSON, and asks again when the server is busy, broken or silent. */
+export async function patientJson<T>(url: string, init?: RequestInit, pause = 700): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, init).catch((err: unknown) => err as Error);
+    if (res instanceof Response && res.ok) return (await res.json()) as T;
+    const final = res instanceof Response && res.status < 500 && res.status !== 429;
+    if (final || attempt === TRIES) {
+      throw new Error(`${new URL(url).host} ${res instanceof Response ? `answered ${res.status}` : `did not answer: ${res.message}`}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, pause * attempt));
+  }
 }

@@ -614,6 +614,31 @@ a:hover {
   white-space: nowrap;
 }
 
+.exit-history {
+  margin: 20px 0 12px;
+}
+
+.exit-history .month-plot {
+  height: 120px;
+}
+
+.month i.exit-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--learns);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.mainnet-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 36px;
+  margin: 12px 0;
+}
+
 .month-tip {
   position: absolute;
   top: 0;

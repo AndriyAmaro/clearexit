@@ -60,6 +60,7 @@ You give up no control. You can take the approval back, freeze the vault or claw
 
 - `node tools/watch.mjs <vault>` books clawbacks, trips the breaker on a bad price and keeps the daily limit fresh. It needs no key. [Our schedule](../.github/workflows/watch.yml) runs it every half hour.
 - Give the admin role to a multisig account: `propose_admin`, then `accept_admin` from the new one, on the vault and on the guard.
+- On mainnet, `node scripts/deploy_mainnet.mjs` shows what a vault costs before anything is sent. The code of the vault and the guard is already on that ledger, which is most of the bill.
 - Keep the [runbook](INCIDENT.md) at hand, and read [what the vault trusts](../SECURITY.md#what-the-vault-trusts) before anybody puts money in it.
 
 ## 6. Give holders a button

@@ -75,7 +75,7 @@ export function FundMap() {
         <p className="section-subtitle">
           On a copy of mainnet&rsquo;s ledger, with each issuer&rsquo;s own contract: 500 shares redeemed at the oracle&rsquo;s price, the issuer uses
           every power it has against the vault, and the liquidity provider still leaves with all the cash and a claim on every share that is left.
-          Nothing was sent to mainnet and none of these companies takes part.
+          The test sends nothing to mainnet, and none of these companies takes part.
         </p>
         <table className="month-runs">
           <thead><tr><th>Fund</th><th>On Stellar</th><th>Who prices it on the ledger</th><th>Issuer has to approve the vault</th></tr></thead>
