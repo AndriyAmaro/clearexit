@@ -4,10 +4,10 @@ An instant-redemption vault for tokenized funds on Stellar. Start with [README.m
 
 ```bash
 python3 tools/check.py                          # audits the live deployment, standard library only
-cargo test                                      # 108 contract tests
+cargo test                                      # 120 contract tests
 cargo clippy --all-targets -- -D warnings
 npm ci --prefix web && npm run build --prefix web
-node tools/heartbeat.mjs                        # the page's four journeys on Testnet, after npm ci; Node 22.18+
+node tools/heartbeat.mjs                        # the page's five journeys on Testnet, after npm ci; Node 22.18+
 node tools/liquidate.mjs                        # a Blend loan goes bad and is liquidated, about 40 minutes
 node tools/watch.mjs                            # reads the vaults, acts only if something needs it
 node tools/ready.mjs SAFO                       # what a token on mainnet would need to have an exit; reads only
@@ -19,9 +19,10 @@ node tools/fork_mainnet.mjs                     # refreshes the mainnet copy tha
 | `contracts/clearexit_vault/src/lib.rs` | the vault. `regressions.rs` has one test per bug we shipped, `claims.rs` the exits, `decimals.rs` funds that do not count in 7 decimals, `learning.rs` the fee and the simulated month the page draws from `month.json`, `test.rs` the rest |
 | `contracts/oracle_guard`, `price_feed`, `test_issuer` | the guard, a SEP-40 feed with attested NAV, the administrator of the two test assets |
 | `contracts/liquidator` | liquidates a Blend loan through the vault. Its tests run on `blend/pool.wasm`, Blend's own bytes |
+| `contracts/repo` | a repo on a fund: one contract per borrower, one deal at a time, settled through the vault |
 | `web/src/lib/journeys.ts` | the real transactions behind the page's buttons; `tools/heartbeat.mjs` runs the same code |
 | `contracts/clearexit_vault/tests/mainnet.rs` | the deployed bytes on a copy of mainnet's ledger: USDC, twenty tokenized funds, RedStone, Reflector, XOXNO. It writes and checks `funds.json`, which the page draws; after `fork_mainnet.mjs`, run it once with `WRITE_FUNDS=1` |
-| `deployment/testnet.json`, `blend.json` | addresses, WASM hashes, every scenario transaction and its events. Written by `scripts/deploy_testnet.mjs` and `deploy_blend.mjs`; do not edit them by hand |
+| `deployment/testnet.json`, `blend.json`, `repo.json` | addresses, WASM hashes, every scenario transaction and its events. Written by `scripts/deploy_testnet.mjs`, `deploy_blend.mjs` and `deploy_repo.mjs`; do not edit them by hand |
 | `examples/redeem.mjs` | a redemption from another app, with a client built from the ledger |
 
 Rules for a change:

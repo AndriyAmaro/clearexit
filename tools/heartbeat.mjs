@@ -3,11 +3,11 @@
 //   node tools/heartbeat.mjs     (Node 22.18+, after npm ci in web/)
 //
 // Runs the page's own code (web/src/lib/journeys.ts) with a throwaway account: a holder redeems,
-// an LP the issuer never approved leaves with its whole share, and an issuer fails to trap an LP
-// in a vault of its own. Then it pays for 180 days of storage for every contract in deployment/ and
+// an LP the issuer never approved leaves with its whole share, a lender whose borrower disappears is
+// paid in dollars, and an issuer fails to trap an LP in a vault of its own. Then it pays for 180 days of storage for every contract in deployment/ and
 // for what a redemption or a loan reads: on Stellar anyone may extend anyone's TTL.
-import { BLEND, DEPLOYMENT, NETWORK_PASSPHRASE, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
-import { insiderJourney, issuerJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
+import { BLEND, DEPLOYMENT, NETWORK_PASSPHRASE, REPO, fetchAllLiveTelemetry, server } from '../web/src/lib/stellar.ts';
+import { insiderJourney, issuerJourney, lenderJourney, redeemJourney, throwawayAccount, unapprovedLpJourney } from '../web/src/lib/journeys.ts';
 import { createRequire } from 'node:module';
 
 const { Account, Contract, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } =
@@ -61,7 +61,7 @@ async function extendStorage() {
     }),
   ]);
   // Every contract and its code. The token of a classic asset has no code of its own.
-  const contracts = [DEPLOYMENT, BLEND].flatMap((d) => Object.values(d.contracts)).flatMap((c) => [
+  const contracts = [DEPLOYMENT, BLEND, REPO].flatMap((d) => Object.values(d.contracts)).flatMap((c) => [
     new Contract(c.contract_id).getFootprint(),
     ...('wasm_hash' in c ? [xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(c.wasm_hash, 'hex') }))] : []),
   ]).map((k) => k.toXDR('base64'));
@@ -94,6 +94,10 @@ ensure(paid > 1_030_000_000n, `holder was paid ${paid}`);
 console.log('An LP the issuer never approved deposits 100 tUSDC and leaves');
 const out = await unapprovedLpJourney(100, on);
 ensure(out > 997_000_000n && out <= 1_000_000_000n, `LP got ${out} back for 100 tUSDC`);
+
+console.log('A lender on a repo that nobody repays is paid in dollars');
+const lent = await lenderJourney(on);
+ensure(lent === 5_000_200_000n, `the lender got ${lent} back for 500 tUSDC`);
 
 console.log('An issuer claws back, freezes, and fails to trap the LP');
 const escaped = await issuerJourney(on);

@@ -1,10 +1,13 @@
 // What every deployment script does to Testnet: encode arguments, send a transaction and keep its
 // proof, read a contract, and record the error a call is refused with.
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { patient } from '../web/src/lib/patient.ts';
 
 export const sdk = createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
-const { Account, BASE_FEE, Contract, Keypair, Networks, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } = sdk;
+const { Account, BASE_FEE, Contract, Keypair, Networks, Operation, TransactionBuilder, authorizeEntry, nativeToScVal, rpc, scValToNative, xdr } = sdk;
 
 export const RPC_URL = 'https://soroban-testnet.stellar.org';
 export const EXPLORER = 'https://stellar.expert/explorer/testnet';
@@ -42,12 +45,48 @@ export async function fund(kp) {
   throw new Error(`friendbot did not fund ${kp.publicKey()}`);
 }
 
-export async function submit(label, signer, operation, note) {
+// Keys live outside the repository, one file for each run of a script.
+const KEY_DIR = join(homedir(), '.clearexit-keys');
+
+/** New accounts, by role, with their keys already saved. */
+export function newKeys(run, roles) {
+  const keys = Object.fromEntries(roles.map((r) => [r, Keypair.random()]));
+  const secrets = Object.fromEntries(roles.map((r) => [`clearexit-${r}`, keys[r].secret()]));
+  mkdirSync(KEY_DIR, { recursive: true, mode: 0o700 });
+  writeFileSync(join(KEY_DIR, `${run}-${Date.now()}.json`), JSON.stringify(secrets, null, 2), { mode: 0o600 });
+  return keys;
+}
+
+/** The key an earlier run saved for a role, if it is the one in `accounts`. */
+export function savedKey(accounts, role) {
+  const name = `clearexit-${role}`;
+  for (const file of readdirSync(KEY_DIR).filter((f) => f.endsWith('.json'))) {
+    const secret = JSON.parse(readFileSync(join(KEY_DIR, file)))[name];
+    if (secret && Keypair.fromSecret(secret).publicKey() === accounts[name]) return Keypair.fromSecret(secret);
+  }
+  throw new Error(`no key of ${role} in ${KEY_DIR}`);
+}
+
+/** The same call with the signature of somebody other than the account that sends it. */
+async function cosigned(operation, cosigner, build) {
+  const sim = await server.simulateTransaction(build(operation));
+  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+  const auth = await Promise.all(sim.result.auth.map((entry) =>
+    entry.credentials().switch().name === 'sorobanCredentialsSourceAccount'
+      ? entry
+      : authorizeEntry(entry, cosigner, sim.latestLedger + 100, PASSPHRASE)));
+  const func = operation.body().invokeHostFunctionOp().hostFunction();
+  return Operation.invokeHostFunction({ func, auth });
+}
+
+export async function submit(label, signer, operation, note, cosigner) {
   const source = await server.getAccount(signer.publicKey());
-  const built = new TransactionBuilder(source, { fee: MAX_FEE, networkPassphrase: PASSPHRASE })
-    .addOperation(operation)
-    .setTimeout(120)
-    .build();
+  const build = (op) =>
+    new TransactionBuilder(new Account(signer.publicKey(), source.sequenceNumber()), { fee: MAX_FEE, networkPassphrase: PASSPHRASE })
+      .addOperation(op)
+      .setTimeout(120)
+      .build();
+  const built = build(cosigner ? await cosigned(operation, cosigner, build) : operation);
   const contractCall = operation.body().switch().name === 'invokeHostFunction';
   const tx = contractCall ? await server.prepareTransaction(built) : built;
   tx.sign(signer);

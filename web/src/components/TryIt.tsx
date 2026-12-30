@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, ExternalLink, Loader2, RotateCcw } from 'lucide-react';
-import { insiderJourney, issuerJourney, redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
+import { insiderJourney, issuerJourney, lenderJourney, redeemJourney, unapprovedLpJourney, type Progress, type Step } from '../lib/journeys.ts';
 import { EXPLORER_URL, formatUnits, simulatePreviewRedeem, type RedeemPreview } from '../lib/stellar';
 
 const JOURNEYS = {
@@ -13,6 +13,11 @@ const JOURNEYS = {
     tab: 'I am an LP the issuer never approved',
     pitch: 'Fund the vault, then leave. The network refuses to pay you your share of tTBILL, so the vault keeps it in your name and buys it from you.',
     button: (n: number) => `Deposit ${n} tUSDC and leave`,
+  },
+  lender: {
+    tab: 'I lent against a fund, and nobody paid me back',
+    pitch: 'Lend 500 tUSDC on a repo backed by a fund you are not allowed to hold. The borrower disappears. See how you get your dollars back, on whatever day it is.',
+    button: () => 'Lend 500 tUSDC to somebody who will not repay',
   },
   issuer: {
     tab: 'I am the issuer, and I want my tokens back',
@@ -64,6 +69,7 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
     try {
       if (journey === 'holder') await redeemJourney(amount, Number(clientId), on);
       else if (journey === 'lp') await unapprovedLpJourney(amount, on);
+      else if (journey === 'lender') await lenderJourney(on);
       else if (journey === 'issuer') await issuerJourney(on);
       else await insiderJourney(on);
       onFinished();
@@ -164,7 +170,7 @@ export function TryIt({ onFinished }: { onFinished: () => void }) {
         <ol className="steps" aria-live="polite">
           {steps.length === 0 && !running && !error && (
             <li className="steps-empty">
-              Each step will appear here with its transaction on Stellar Expert. Takes under a minute.
+              Each step will appear here with its transaction on Stellar Expert. Takes about a minute.
             </li>
           )}
           {steps.map((s) => (

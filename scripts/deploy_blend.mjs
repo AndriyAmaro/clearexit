@@ -8,14 +8,13 @@
 // The issuer of tTBILL has to approve the pool and the liquidator contract, so this needs the keys
 // that deploy_testnet.mjs left in ~/.clearexit-keys.
 import { createHash, randomBytes } from 'node:crypto';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  BLEND_REQUEST, ONE, PASSPHRASE, addr, blendSubmit, bool, call, fund, i128, other, read, sdk, submit, u32, u64, untilAccepted, vec,
+  BLEND_REQUEST, ONE, PASSPHRASE, addr, blendSubmit, bool, call, fund, i128, newKeys, other, read, savedKey, sdk, submit, u32, u64, untilAccepted, vec,
 } from './ledger.mjs';
 
-const { Address, Asset, Keypair, Operation, hash, nativeToScVal, scValToNative, xdr } = sdk;
+const { Address, Asset, Operation, hash, nativeToScVal, scValToNative, xdr } = sdk;
 const root = new URL('..', import.meta.url).pathname;
 const main = JSON.parse(readFileSync(join(root, 'deployment/testnet.json')));
 const id = (name) => main.contracts[name].contract_id;
@@ -34,20 +33,10 @@ const CASH = 5_000n * ONE;
 const MIN_PROFIT = 100n * ONE;
 const PROFIT_TOO_SMALL = 'Error(Contract, #3)';
 
-const KEY_DIR = join(homedir(), '.clearexit-keys');
-const saved = readdirSync(KEY_DIR).map((f) => JSON.parse(readFileSync(join(KEY_DIR, f))));
-const owner = (role) => {
-  const wanted = main.accounts[`clearexit-${role}`];
-  const secret = saved.map((k) => k[`clearexit-${role}`]).find((s) => s && Keypair.fromSecret(s).publicKey() === wanted);
-  if (!secret) throw new Error(`no key of ${role} in ${KEY_DIR}`);
-  return Keypair.fromSecret(secret);
-};
 const NEW = ['pool_admin', 'pool_feed_operator', 'tblnd_issuer', 'lender', 'borrower', 'liquidator'];
-const keys = Object.fromEntries(NEW.map((r) => [r, Keypair.random()]));
-const secrets = Object.fromEntries(NEW.map((r) => [`clearexit-${r}`, keys[r].secret()]));
-writeFileSync(join(KEY_DIR, `blend-${Date.now()}.json`), JSON.stringify(secrets, null, 2), { mode: 0o600 });
+const keys = newKeys('blend', NEW);
 const G = Object.fromEntries(NEW.map((r) => [r, keys[r].publicKey()]));
-Object.assign(keys, { issuer: owner('issuer'), custodian: owner('custodian') });
+Object.assign(keys, { issuer: savedKey(main.accounts, 'issuer'), custodian: savedKey(main.accounts, 'custodian') });
 
 const setup = [];
 const story = [];

@@ -37,6 +37,9 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Price moves between signing and execution | the holder signs a minimum, a desk signs a maximum; the vault pays or takes the real price inside that limit |
 | A hostile or stolen admin key | it can pause entries, lift a quarantine and trip the guard's breaker at once. After a public delay of one day it can change the base fee (up to 5%), which restarts the learning, the quarantine limit and the cash reserve (up to 50%, which stops redemptions sooner). It has no function that moves funds, blocks a withdrawal, changes the tokens, the oracle or the price limit, or upgrades the code. The feeds and the issuer have other keys |
 | Someone uses the liquidator contract to get tTBILL, or another liquidator's cash | it holds nothing between calls and ends each one empty in both tokens. It can send the fund only to the vault named in the call, and the asset contract refuses any receiver the issuer did not approve. A caller who names a false pool or vault can lose only the cash it signed for |
+| A repo borrower does not repay, or changes the offer before the lender's transaction lands | after the deal is due the lender alone can have the shares sold to the vault, and is paid first; it signs the exact terms, so any other offer is refused, and so is one whose shares were clawed back meanwhile |
+| One side of a repo cannot receive USDC, on purpose or not | its money waits in the contract, in its name, and the other side gets its shares or its cash |
+| A clawback aimed at one repo borrower reaches another's lender | it cannot: each borrower has a contract of its own, with one deal at a time |
 | Someone configures a fresh contract before its owner does | there is no `initialize`: the constructor runs in the transaction that deploys |
 
 ## What the vault trusts
@@ -55,6 +58,8 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 | Feed operator | publish its own price or NAV statement | move the price alone, or beyond the daily limit with the others |
 | Issuer | approve, freeze and claw back its own token | touch the USDC, or stop an LP from taking its share of it |
 | Liquidator contract | nothing: it has no admin and no storage | |
+| Repo borrower | withdraw an offer nobody took, repay and take the shares back | take the shares while it owes, or change terms alone |
+| Repo lender | have the shares sold to the vault once the deal is due | touch the shares, sell them early, or choose another buyer |
 | Anyone | book a clawback, trip the breaker on a bad price, restock, liquidate, pay for storage | |
 
 ## What it is built on
@@ -65,7 +70,9 @@ The first version checked 1 to 4, passed, and lost LPs' tokens anyway. The fifth
 
 - A liquidation is only as good as the vault's cash. If it cannot buy the whole lot at a safe price, the call is undone, and Blend's auction goes on without us. A lending market should cap its loans against a fund at what the vault can absorb.
 - Our Blend market reads one feed, because Blend asks one contract for its prices. The vault that buys the collateral does not trust it: it asks its own guard.
-
+- A repo has no margin call: until the deal is due, the haircut is all that covers a fall in the price. A clawback in the middle of a deal is the lender's loss, up to what the borrower still pays.
+- A repo lender trusts the vault the borrower chose. Before lending, check that the account runs [the recorded code](deployment/repo.json) and that `get_parties` names a vault you know.
+- If the issuer freezes a repo account, or its vault has no cash or no safe price, the lender waits. The debt does not grow meanwhile.
 - A real fall of more than the daily limit also stops redemptions, until enough days pass. That is the price of the limit: holders wait, LPs do not.
 - The admin, the issuer and the three feed operators have different keys here, but all of them are ours. On mainnet the admin should be a Stellar multisig account and the feeds should belong to different companies.
 - The fee learns only as fast as time passes: after a sudden rush the vault can wait a day or two for a desk that wants much more than the last one did. If no desk is allowed to hold the token, no fee helps.

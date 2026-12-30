@@ -6,11 +6,10 @@
 // WASM_DIR defaults to target/wasm32v1-none/release. Every run generates new test accounts, funded
 // by friendbot; their keys go to ~/.clearexit-keys (mode 0600), never to the repository.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
-  EXPLORER, ONE, PASSPHRASE, RPC_URL, addr, bool, call, fund, i128, muxed, other, read, refusal, sdk, submit, u32, u64, vec,
+  EXPLORER, ONE, PASSPHRASE, RPC_URL, addr, bool, call, fund, i128, muxed, newKeys, other, read, refusal, sdk, submit, u32, u64, vec,
 } from './ledger.mjs';
 
 const {
@@ -19,7 +18,6 @@ const {
 } = sdk;
 const root = new URL('..', import.meta.url).pathname;
 const WASM_DIR = process.env.WASM_DIR || join(root, 'target/wasm32v1-none/release');
-const KEYS = join(homedir(), `.clearexit-keys/testnet-${Date.now()}.json`);
 const REFLECTOR = 'CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63';
 const DAY = 86_400;
 const MUXED_ID = 42001;
@@ -27,15 +25,7 @@ const FEEDS = ['feed_a', 'feed_b', 'feed_c'];
 // Nobody has two jobs: the vault's admin, the issuer and each feed operator have their own key.
 const ROLES = ['admin', 'issuer', 'usd_issuer', ...FEEDS, 'lp1', 'lp2', 'holder', 'demo', 'custodian'];
 
-function createKeys() {
-  const pairs = Object.fromEntries(ROLES.map((r) => [r, Keypair.random()]));
-  mkdirSync(dirname(KEYS), { recursive: true, mode: 0o700 });
-  const secrets = ROLES.map((r) => [`clearexit-${r}`, pairs[r].secret()]);
-  writeFileSync(KEYS, JSON.stringify(Object.fromEntries(secrets), null, 2), { mode: 0o600 });
-  return pairs;
-}
-
-const keys = createKeys();
+const keys = newKeys('testnet', ROLES);
 const G = Object.fromEntries(ROLES.map((r) => [r, keys[r].publicKey()]));
 console.log('== Accounts');
 await Promise.all(Object.values(keys).map(fund));

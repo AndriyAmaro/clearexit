@@ -408,6 +408,7 @@ fn after_a_clawback_the_lender_gets_what_is_left_and_is_still_owed_the_rest() {
     assert!(got > 0 && left > 0);
     assert_eq!(w.repo.get_deal().unwrap().owed, left);
     assert_eq!(w.repo.try_offer(&TERMS), Err(Ok(RepoError::DealOpen)));
+    w.rwa.set_authorized(&w.borrower, &false); // paying a debt takes no approval to hold the fund
     assert_eq!(w.repo.repay(), 0);
     assert_eq!(
         w.cash(&w.lender),

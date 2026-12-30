@@ -4,7 +4,7 @@
     python3 tools/check.py                    audit the live deployment
     python3 tools/check.py --wasm DIR         also check that DIR holds the deployed WASMs
 
-Reads deployment/testnet.json and deployment/blend.json and trusts nothing in them:
+Reads the three files in deployment/ and trusts nothing in them:
   1. every recorded transaction is on the ledger and succeeded;
   2. its recorded events are the real ones: Horizon keeps sha256(return value + events) in the
      transaction result for good, while RPC forgets events after 7 days;
@@ -29,6 +29,7 @@ import urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEPLOYMENT = os.environ.get("CLEAREXIT_DEPLOYMENT", os.path.join(ROOT, "deployment", "testnet.json"))
 BLEND = os.path.join(ROOT, "deployment", "blend.json")
+REPO = os.path.join(ROOT, "deployment", "repo.json")
 # The WASM hashes Blend publishes: github.com/blend-capital/blend-utils, testnet.contracts.json
 BLEND_HASHES = {
     "comet": "8abc28913035c07411ed5d134e6bfeab4723d97ddd4d1a22a0605d35c94d1a36",
@@ -713,6 +714,26 @@ def audit_scenarios(a):
     a.check("the fee of every trade is the one the rule gives", learned)
 
 
+def runs_recorded_wasm(a, contract, wasm_dir):
+    res = rpc(a.rpc_url, "getLedgerEntries", {"keys": [contract_instance_key(contract["contract_id"])]})
+    got = instance_wasm_hash(res["entries"][0]["xdr"])
+    expect(got == contract["wasm_hash"], f"runs {got}")
+    days = storage_days(res["entries"][0], res)
+    if wasm_dir:
+        with open(os.path.join(wasm_dir, f"{contract['wasm']}.wasm"), "rb") as f:
+            built = hashlib.sha256(f.read()).hexdigest()
+        expect(built == got, f"this build is {built}, deployed is {got}")
+    return f"{got[:12]} storage paid for {days:.0f} more days" + (", built from this source" if wasm_dir else "")
+
+
+def never_approved(a, account_id):
+    status, account = http_json(f"{a.horizon}/accounts/{account_id}")
+    expect(status == 200, "no such account")
+    held = sorted(b.get("asset_code", "XLM") for b in account["balances"])
+    expect(held == ["XLM", "tUSDC"], f"holds {held}")
+    return "it has no trustline for tTBILL, so it could not even receive it"
+
+
 def audit_blend(a, blend, wasm_dir):
     audit_transactions(a, blend, "Blend transactions")
     a.section("a Blend loan, liquidated through the vault")
@@ -730,30 +751,11 @@ def audit_blend(a, blend, wasm_dir):
         days = min(storage_days(e, res) for e in res["entries"])
         return f"{', '.join(BLEND_HASHES)}: the hashes Blend publishes, storage paid for {days:.0f} more days"
 
-    def deployed_liquidator():
-        key = contract_instance_key(ids["liquidator"])
-        res = rpc(a.rpc_url, "getLedgerEntries", {"keys": [key]})
-        got = instance_wasm_hash(res["entries"][0]["xdr"])
-        expect(got == blend["contracts"]["liquidator"]["wasm_hash"], f"runs {got}")
-        days = storage_days(res["entries"][0], res)
-        if wasm_dir:
-            with open(os.path.join(wasm_dir, "clearexit_liquidator.wasm"), "rb") as f:
-                built = hashlib.sha256(f.read()).hexdigest()
-            expect(built == got, f"this build is {built}, deployed is {got}")
-        return f"{got[:12]} storage paid for {days:.0f} more days" + (", built from this source" if wasm_dir else "")
-
     def market():
         cfg = a.call(ids["pool"], "get_config")
         expect(cfg["oracle"] == ids["pool_feed"], "another oracle")
         expect(set(a.call(ids["pool"], "get_reserve_list")) == {usdc, tbill}, "other reserves")
         return "lends tUSDC against tTBILL"
-
-    def outsider():
-        status, account = http_json(f"{a.horizon}/accounts/{who['liquidator']}")
-        expect(status == 200, "no such account")
-        held = sorted(b.get("asset_code", "XLM") for b in account["balances"])
-        expect(held == ["XLM", "tUSDC"], f"holds {held}")
-        return "it has no trustline for tTBILL, so it could not even receive it"
 
     def liquidated():
         e = a.event("s9_liquidate", ids["liquidator"], "liquidated")
@@ -790,13 +792,74 @@ def audit_blend(a, blend, wasm_dir):
         return f"{amount(e['rwa_out'])} tTBILL for {amount(e['usdc_in'])} tUSDC, {amount(e['reward'])} of reward"
 
     a.check("the market runs the bytes Blend released", blends_own_bytes)
-    a.check("the liquidator contract runs the recorded WASM", deployed_liquidator)
+    a.check("the liquidator contract runs the recorded WASM",
+            lambda: runs_recorded_wasm(a, blend["contracts"]["liquidator"], wasm_dir))
     a.check("the market is the documented one", market)
-    a.check("the issuer never approved the liquidator", outsider)
+    a.check("the issuer never approved the liquidator", lambda: never_approved(a, who["liquidator"]))
     a.check("9. loan repaid, collateral sold and profit paid in one transaction", liquidated)
     a.check("9. the liquidator contract kept nothing", nothing_left)
     a.check("9. it paid before the auction became a giveaway", in_order)
     a.check("9. a desk took the collateral off the vault", restocked)
+
+
+def audit_repo(a, repo, wasm_dir):
+    audit_transactions(a, repo, "Repo transactions")
+    a.section("a repo, rolled and repaid; and one that nobody repays")
+    contract = repo["contracts"]["repo"]
+    rid = contract["contract_id"]
+    borrower, lender = repo["accounts"]["borrower"], repo["accounts"]["lender"]
+    vault, usdc, tbill = a.ids["clearexit_vault"], a.ids["tUSDC"], a.ids["tTBILL"]
+
+    def moves(label):
+        """What each party gained in a transaction: (token, party) -> amount."""
+        net = {}
+        for x in a.events[label]:
+            if x["topics"][0] == "transfer":
+                for who, sign in ((x["topics"][1], -1), (x["topics"][2], 1)):
+                    net[x["contract"], who] = net.get((x["contract"], who), 0) + sign * x["data"]
+        return net
+
+    def parties():
+        p = a.call(rid, "get_parties")
+        expect(p == {"borrower": borrower, "vault": vault, "rwa_token": tbill, "usdc_token": usdc}, f"{p}")
+        return "the borrower, the vault and both tokens are the documented ones"
+
+    def rolled():
+        lent, owed = a.event("s10_lend", rid, "lent"), 0
+        expect(moves("s10_lend") == {(usdc, lender): -lent["cash"], (usdc, borrower): lent["cash"]}, "other payments")
+        due = lent["maturity"]
+        for n in (1, 2, 3):
+            e = a.event(f"s10_roll_{n}", rid, "rolled")
+            expect(not moves(f"s10_roll_{n}"), "something moved")
+            expect(e["maturity"] > due and e["owed"] > max(owed, lent["owed"]), "not a later, dearer hour")
+            due, owed = e["maturity"], e["owed"]
+        e = a.event("s10_repay", rid, "closed")
+        expect(e["usdc_paid"] == owed, f"{e['usdc_paid']} paid, {owed} owed")
+        net = moves("s10_repay")
+        expect((net[usdc, borrower], net[usdc, lender], net[tbill, borrower]) == (-owed, owed, e["rwa_returned"]), f"{net}")
+        return f"{amount(lent['cash'])} tUSDC lent, {amount(owed)} paid after 3 rolls, {amount(e['rwa_returned'])} tTBILL back"
+
+    def settled():
+        lent, e = a.event("s10_lend_again", rid, "lent"), a.event("s10_settle", rid, "settled")
+        sold, net = a.event("s10_settle", vault, "redeemed"), moves("s10_settle")
+        expect(e["to_lender"] == lent["owed"] and e["still_owed"] == 0, "the lender is not whole")
+        expect((net[usdc, lender], net[usdc, borrower]) == (e["to_lender"], e["to_borrower"]), f"{net}")
+        expect(sold["usdc_out"] == e["to_lender"] + e["to_borrower"], "the vault paid another amount")
+        expect((tbill, lender) not in net, "the lender touched a share")
+        expect(net[tbill, vault] == e["rwa_sold"] and net[usdc, rid] == 0, "something stayed on the way")
+        return (f"{amount(e['rwa_sold'])} tTBILL sold, {amount(e['to_lender'])} tUSDC to the lender, "
+                f"{amount(e['to_borrower'])} left for the borrower")
+
+    def empty():
+        expect(a.call(rid, "get_deal") is None, "a deal is still open")
+        return "no deal open"
+
+    a.check("the repo account runs the recorded WASM", lambda: runs_recorded_wasm(a, contract, wasm_dir))
+    a.check("the repo account is wired to the documented vault", parties)
+    a.check("the issuer never approved the lender", lambda: never_approved(a, lender))
+    a.check("10. cash for an hour, rolled three times and repaid", rolled)
+    a.check("10. nobody repaid, and the lender was paid in dollars", settled)
+    a.check("10. the repo account kept nothing", empty)
 
 
 def main():
@@ -811,6 +874,8 @@ def main():
     if "CLEAREXIT_DEPLOYMENT" not in os.environ:
         with open(BLEND) as f:
             audit_blend(a, json.load(f), wasm_dir)
+        with open(REPO) as f:
+            audit_repo(a, json.load(f), wasm_dir)
     print(f"\n{a.passed}/{a.passed + a.failed} checks passed")
     print("RESULT: " + ("FAIL" if a.failed else "PASS"))
     return 1 if a.failed else 0

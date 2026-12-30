@@ -14,7 +14,7 @@ const ROBOTS = [
     file: 'heartbeat.yml',
     name: 'Heartbeat',
     schedule: 'on a twice-a-day schedule',
-    job: 'Runs all four journeys above for real, pays the storage of the contracts, and runs them on a fresh copy of mainnet’s ledger.',
+    job: 'Runs all five journeys above for real, pays the storage of the contracts, and runs them on a fresh copy of mainnet’s ledger.',
   },
   {
     file: 'liquidate.yml',

@@ -9,11 +9,13 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import blend from '../../../deployment/blend.json' with { type: 'json' };
+import repo from '../../../deployment/repo.json' with { type: 'json' };
 import deployment from '../../../deployment/testnet.json' with { type: 'json' };
 import { patient } from './patient.ts';
 
 export const DEPLOYMENT = deployment;
 export const BLEND = blend;
+export const REPO = repo;
 export const RPC_URL = deployment.network.rpc_url;
 export const HORIZON_URL = deployment.network.horizon_url;
 export const EXPLORER_URL = deployment.network.explorer;
@@ -505,7 +507,7 @@ export async function runLiveBrowserAudit(): Promise<{ checks: AuditCheck[]; ela
   }
 
   // 2. Every scenario transaction, checked against Horizon in small batches
-  const recorded = [DEPLOYMENT.scenarios, BLEND.scenarios].flatMap(Object.values).flatMap((s) => s.transactions);
+  const recorded = [DEPLOYMENT.scenarios, BLEND.scenarios, REPO.scenarios].flatMap(Object.values).flatMap((s) => s.transactions);
   const txResults: AuditCheck[] = [];
   for (let i = 0; i < recorded.length; i += 6) {
     txResults.push(...(await Promise.all(recorded.slice(i, i + 6).map(auditTransaction))));

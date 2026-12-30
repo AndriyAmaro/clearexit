@@ -28,7 +28,8 @@ use std::{collections::BTreeMap, rc::Rc};
 const LEDGER: &str = include_str!("mainnet.txt");
 const DEPLOYMENT: &str = concat!(
     include_str!("../../../deployment/testnet.json"),
-    include_str!("../../../deployment/blend.json")
+    include_str!("../../../deployment/blend.json"),
+    include_str!("../../../deployment/repo.json")
 );
 const ONE: i128 = 10_000_000;
 const DAY: u64 = 86_400;
@@ -706,8 +707,29 @@ impl<'a> Fund<'a> {
     }
 }
 
+/// A pool for a fund. Without a public price feed, the price is the NAV that SWEEP keeps in its
+/// contract, or a dollar.
+fn pool_for(fund: &Fund, code: &str, feeds: &[&str]) -> Pool {
+    let env = fund.env;
+    env.cost_estimate().budget().reset_unlimited();
+    let feeds: std::vec::Vec<Address> = if feeds.is_empty() {
+        let admin = Address::generate(env);
+        let base = FeedAsset::Other(Symbol::new(env, "USD"));
+        let feed = env.register(
+            deployed(env, "price_feed").as_slice(),
+            (&admin, &admin, 7_u32, base),
+        );
+        let asset = FeedAsset::Stellar(fund.id.clone());
+        let now = env.ledger().timestamp();
+        PriceFeedContractClient::new(env, &feed).set_price(&admin, &asset, &fund.nav(), &now);
+        [feed].into()
+    } else {
+        feeds.iter().map(|name| at(env, name)).collect()
+    };
+    open_pool(env, code, &feeds)
+}
+
 /// Every step a fund share can go through, with the issuer's own contract and its own rules.
-/// Without a public price feed, the price is the NAV that SWEEP keeps in its contract, or a dollar.
 /// Returns what the page shows about the fund.
 fn the_whole_life_of(code: &str, rules: Rules, feeds: &[&str]) -> std::string::String {
     let sources = match rules {
@@ -715,23 +737,8 @@ fn the_whole_life_of(code: &str, rules: Rules, feeds: &[&str]) -> std::string::S
         _ => feeds.to_vec(),
     };
     let env = mainnet();
-    env.cost_estimate().budget().reset_unlimited();
     let fund = Fund::new(&env, code, rules);
-    let feeds: std::vec::Vec<Address> = if feeds.is_empty() {
-        let admin = Address::generate(&env);
-        let base = FeedAsset::Other(Symbol::new(&env, "USD"));
-        let feed = env.register(
-            deployed(&env, "price_feed").as_slice(),
-            (&admin, &admin, 7_u32, base),
-        );
-        let asset = FeedAsset::Stellar(fund.id.clone());
-        let now = env.ledger().timestamp();
-        PriceFeedContractClient::new(&env, &feed).set_price(&admin, &asset, &fund.nav(), &now);
-        [feed].into()
-    } else {
-        feeds.iter().map(|name| at(&env, name)).collect()
-    };
-    let p = open_pool(&env, code, &feeds);
+    let p = pool_for(&fund, code, feeds);
     let (vault, token) = (&p.vault.address, TokenClient::new(&env, &fund.id));
     let share = 10_i128.pow(token.decimals());
 
@@ -777,12 +784,82 @@ fn the_whole_life_of(code: &str, rules: Rules, feeds: &[&str]) -> std::string::S
     )
 }
 
-/// The page draws `funds.json`. After a new copy of the ledger, WRITE_FUNDS=1 writes it again.
-#[test]
-fn every_kind_of_fund_on_stellar_redeems_and_never_traps_the_lp() {
+#[contracttype]
+#[derive(Clone)]
+struct Terms {
+    collateral: i128,
+    cash: i128,
+    repurchase: i128,
+    term: u64,
+}
+
+#[contractclient(name = "RepoClient")]
+#[allow(dead_code)]
+trait Repo {
+    fn offer(env: Env, terms: Terms);
+    fn lend(env: Env, lender: Address, terms: Terms) -> u64;
+    fn roll(env: Env, repurchase: i128, term: u64) -> u64;
+    fn repay(env: Env) -> i128;
+    fn settle(env: Env, rwa_amount: i128, min_usdc_out: i128) -> i128;
+}
+
+/// Cash for an hour against 500 shares, from a lender the issuer never heard of. The first deal is
+/// rolled and repaid. In the second the borrower is gone, and frozen on top of it.
+fn a_repo_on(code: &str, rules: Rules, feeds: &[&str]) {
+    const HOUR: u64 = 3_600;
+    let env = mainnet();
+    let fund = Fund::new(&env, code, rules);
+    let p = pool_for(&fund, code, feeds);
+    let token = TokenClient::new(&env, &fund.id);
+    let (borrower, lender) = (Address::generate(&env), Address::generate(&env));
+    let repo = env.register(
+        deployed(&env, "repo").as_slice(),
+        (&borrower, &p.vault.address),
+    );
+    for holder in [&p.vault.address, &repo, &borrower] {
+        fund.admit(holder, true);
+    }
+    let shares = 500 * 10_i128.pow(token.decimals());
+    fund.mint(&borrower, shares);
+    let cash = 490 * p.guard.get_safe_price().median_price; // 98% of what the shares are worth
+    let terms = Terms {
+        collateral: shares,
+        cash,
+        repurchase: cash + cash / 200_000,
+        term: HOUR,
+    };
+    p.usdc.mint(&lender, &cash);
+    p.usdc.mint(&borrower, &(cash / 100));
+
+    let repo = RepoClient::new(&env, &repo);
+    repo.offer(&terms);
+    repo.lend(&lender, &terms);
+    let rolled = cash + cash / 100_000;
+    repo.roll(&rolled, &HOUR);
+    assert_eq!(repo.repay(), shares, "{code}");
+    assert_eq!(balance(&env, &p.usdc.address, &lender), rolled);
+
+    repo.offer(&terms);
+    repo.lend(&lender, &terms);
+    fund.admit(&borrower, false);
+    assert!(repo.try_settle(&shares, &0).is_err(), "not due yet");
+    env.ledger().with_mut(|l| l.timestamp += HOUR);
+    assert_eq!(repo.settle(&shares, &0), terms.repurchase, "{code}");
+    assert_eq!(
+        balance(&env, &p.usdc.address, &lender),
+        rolled - cash + terms.repurchase
+    );
+    assert_eq!(token.balance(&repo.address), 0);
+    assert!(p.vault.check_invariants().all_hold);
+}
+
+type Listed = (&'static str, Rules, &'static [&'static str]);
+
+/// Twenty tokenized funds of mainnet, and who publishes a price for each.
+fn funds() -> [Listed; 20] {
     use Rules::*;
-    let funds = [
-        ("USTRY", Classic, &["redstone", "reflector"][..]),
+    [
+        ("USTRY", Classic, &["redstone", "reflector"]),
         ("CETES", Classic, &["redstone", "reflector"]),
         ("TESOURO", Classic, &["redstone", "reflector"]),
         ("EUROB", Classic, &["redstone"]),
@@ -802,8 +879,20 @@ fn every_kind_of_fund_on_stellar_redeems_and_never_traps_the_lp() {
         ("deJAAA", Blocklist, &["redstone"]),
         ("JQQQ", Allowlist, &[]),
         ("SWEEP", Sweep, &[]),
-    ];
-    let rows = funds.map(|(code, rules, feeds)| the_whole_life_of(code, rules, feeds));
+    ]
+}
+
+#[test]
+fn a_repo_on_every_fund_pays_a_lender_no_issuer_approved() {
+    for (code, rules, feeds) in funds() {
+        a_repo_on(code, rules, feeds);
+    }
+}
+
+/// The page draws `funds.json`. After a new copy of the ledger, WRITE_FUNDS=1 writes it again.
+#[test]
+fn every_kind_of_fund_on_stellar_redeems_and_never_traps_the_lp() {
+    let rows = funds().map(|(code, rules, feeds)| the_whole_life_of(code, rules, feeds));
     let (ledger, time) = records("ledger").next().unwrap();
     let map = format!(
         "{{ \"ledger\": {ledger}, \"time\": {time}, \"funds\": [\n{}\n] }}\n",

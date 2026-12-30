@@ -18,7 +18,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import { CONTRACT_ERROR, DEPLOYMENT, NETWORK_PASSPHRASE, formatUnits, server, simulateCall, simulatePreviewRedeem } from './stellar.ts';
+import { CONTRACT_ERROR, DEPLOYMENT, NETWORK_PASSPHRASE, REPO, formatUnits, server, simulateCall, simulatePreviewRedeem } from './stellar.ts';
 
 const ONE = 10_000_000n;
 const VAULT = DEPLOYMENT.contracts.clearexit_vault.contract_id;
@@ -217,6 +217,50 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
   return total;
 }
 
+const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
+const u64 = (v: bigint) => nativeToScVal(v, { type: 'u64' });
+const yes = xdr.ScVal.scvBool(true);
+const no = xdr.ScVal.scvBool(false);
+
+/**
+ * Issues a classic Stellar asset with the flags of a regulated fund, gives 500 of it to an approved
+ * holder, and opens an account to tUSDC for each of `dollars`.
+ */
+async function issueFund(issuer: Keypair, holder: Keypair, ...dollars: [account: Keypair, amount: bigint][]) {
+  const asset = new Asset('yTBILL', issuer.publicKey());
+  const issue = async () => {
+    // The flags come first: a trustline keeps the clawback setting it was born with.
+    await send(issuer, 'set_flags', Operation.setOptions({
+      setFlags: (AuthRequiredFlag | AuthRevocableFlag | AuthClawbackEnabledFlag) as 1,
+    }));
+    const [sac] = await Promise.all([
+      send(issuer, 'deploy_asset', Operation.createStellarAssetContract({ asset })),
+      send(holder, 'trust', Operation.changeTrust({ asset })),
+    ]);
+    await send(issuer, 'issue',
+      Operation.setTrustLineFlags({ trustor: holder.publicKey(), asset, flags: { authorized: true } }),
+      Operation.payment({ destination: holder.publicKey(), asset, amount: '500' }),
+    );
+    return sac;
+  };
+  const [issued] = await Promise.all([issue(), ...dollars.map(([who, amount]) => faucet(who, [TUSDC, amount]))]);
+  return { token: asset.contractId(NETWORK_PASSPHRASE), hash: issued.hash };
+}
+
+/** A vault for that fund, priced by the tTBILL feeds, approved by its issuer and with 1,000 tUSDC of an LP. */
+async function openVault(issuer: Keypair, lp: Keypair, token: string) {
+  const { clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
+  const vault = await deploy(
+    lp, clearexit_vault.wasm_hash, address(issuer.publicKey()), address(token), address(TUSDC),
+    address(oracle_guard.contract_id), u32(25), u32(500), u32(1000), u64(86_400n),
+  );
+  await Promise.all([
+    invoke(issuer, token, 'set_authorized', address(vault.value), yes),
+    invoke(lp, vault.value, 'deposit_usdc', address(lp.publicKey()), i128(1000n * ONE)),
+  ]);
+  return vault;
+}
+
 /**
  * The issuer: a real one. The visitor issues a classic Stellar asset with clawback on and gets a
  * vault for it, priced by the tTBILL feeds, then takes 40% of the vault's tokens back and freezes
@@ -224,54 +268,22 @@ export async function unapprovedLpJourney(units: number, on: Progress): Promise<
  * can do keeps the cash from the LP.
  */
 export async function issuerJourney(on: Progress): Promise<bigint> {
-  const { clearexit_vault, oracle_guard } = DEPLOYMENT.contracts;
-  const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
-  const yes = xdr.ScVal.scvBool(true);
-  const no = xdr.ScVal.scvBool(false);
-
   on.start('Opening three accounts: you, the issuer; an LP; a holder');
   const [issuer, lp, holder] = await Promise.all([throwawayAccount(), throwawayAccount(), throwawayAccount()]);
-  const [issuerId, lpId, holderId] = [issuer, lp, holder].map((k) => address(k.publicKey()));
+  const [lpId, holderId] = [lp, holder].map((k) => address(k.publicKey()));
   on.done({ title: 'You are the issuer, with your own keys', detail: issuer.publicKey() });
 
   on.start('Issuing your own Stellar asset, with clawback on');
-  const asset = new Asset('yTBILL', issuer.publicKey());
-  const token = asset.contractId(NETWORK_PASSPHRASE);
-  const [issued] = await Promise.all([
-    (async () => {
-      // The flags come first: a trustline keeps the clawback setting it was born with.
-      await send(issuer, 'set_flags', Operation.setOptions({
-        setFlags: (AuthRequiredFlag | AuthRevocableFlag | AuthClawbackEnabledFlag) as 1,
-      }));
-      const [sac] = await Promise.all([
-        send(issuer, 'deploy_asset', Operation.createStellarAssetContract({ asset })),
-        send(holder, 'trust', Operation.changeTrust({ asset })),
-      ]);
-      await send(issuer, 'issue',
-        Operation.setTrustLineFlags({ trustor: holder.publicKey(), asset, flags: { authorized: true } }),
-        Operation.payment({ destination: holder.publicKey(), asset, amount: '500' }),
-      );
-      return sac;
-    })(),
-    faucet(lp, [TUSDC, 1000n * ONE]),
-  ]);
+  const { token, hash } = await issueFund(issuer, holder, [lp, 1000n * ONE], [holder, 0n]);
   on.done({
     title: 'You issued yTBILL, a classic Stellar asset',
     detail: 'approval required, revocable, clawback enabled: the flags of a regulated fund',
-    hash: issued.hash,
+    hash,
   });
 
   on.start('Deploying a vault for it, priced by the tTBILL feeds');
-  const vault = await deploy(
-    lp, clearexit_vault.wasm_hash, issuerId, address(token), address(TUSDC), address(oracle_guard.contract_id),
-    u32(25), u32(500), u32(1000), nativeToScVal(86_400n, { type: 'u64' }),
-  );
+  const vault = await openVault(issuer, lp, token);
   const vaultId = address(vault.value);
-  await Promise.all([
-    invoke(issuer, token, 'set_authorized', vaultId, yes),
-    invoke(lp, vault.value, 'deposit_usdc', lpId, i128(1000n * ONE)),
-    faucet(holder, [TUSDC, 0n]),
-  ]);
   on.done({ title: 'Your vault is live, funded by an LP with 1,000 tUSDC', detail: `${vault.value}, priced by the tTBILL feeds`, hash: vault.hash });
 
   on.start('A holder redeems 500 of your tokens');
@@ -316,8 +328,6 @@ export async function insiderJourney(on: Progress): Promise<bigint> {
   const { clearexit_vault, live_guard, oracle_guard, feed_a } = DEPLOYMENT.contracts;
   const PRICE_MOVED_TOO_FAST = 10; // OracleError
   const ORACLE_UNAVAILABLE = 20; // VaultError
-  const u32 = (v: number) => nativeToScVal(v, { type: 'u32' });
-  const u64 = (v: bigint) => nativeToScVal(v, { type: 'u64' });
   const xlm = Asset.native().contractId(NETWORK_PASSPHRASE);
   const asset = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), address(xlm)]);
   const base = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol('Stellar'), address(TUSDC)]);
@@ -405,4 +415,73 @@ export async function insiderJourney(on: Progress): Promise<bigint> {
     highlight: true,
   });
   return exit.value[0];
+}
+
+/**
+ * The lender of a repo whose borrower disappears. The fund's issuer approves the borrower and its
+ * repo account, and never hears of the lender, who is paid in dollars all the same.
+ */
+export async function lenderJourney(on: Progress): Promise<bigint> {
+  const NOT_DUE_YET = 8; // RepoError
+  const SECONDS = 20n;
+
+  on.start('Opening four accounts: you, the lender; a borrower; an issuer; an LP');
+  const [you, borrower, issuer, lp] = await Promise.all([1, 2, 3, 4].map(throwawayAccount));
+  const [me, borrowerId] = [you, borrower].map((k) => address(k.publicKey()));
+  on.done({ title: 'You are the lender, with cash and no approval from any issuer', detail: you.publicKey() });
+
+  on.start('An issuer creates a fund, and gives 500 shares to the borrower');
+  const cash = 500n * ONE;
+  const { token, hash } = await issueFund(issuer, borrower, [you, cash], [borrower, 0n], [lp, 1000n * ONE]);
+  on.done({
+    title: 'The borrower holds 500 yTBILL, a fund only approved accounts may hold',
+    detail: 'approval required, revocable, clawback enabled',
+    hash,
+  });
+
+  on.start('Opening a vault for the fund, and the borrower’s repo account');
+  const vault = await openVault(issuer, lp, token);
+  const repo = await deploy(borrower, REPO.contracts.repo.wasm_hash, borrowerId, address(vault.value));
+  await invoke(issuer, token, 'set_authorized', address(repo.value), yes);
+  on.done({
+    title: 'The repo account is open, and approved by the issuer',
+    detail: `${repo.value}: one more account of a client the issuer already knows`,
+    hash: repo.hash,
+  });
+
+  on.start('The borrower offers 500 yTBILL for 500 tUSDC');
+  const owed = cash + ONE / 50n;
+  const terms = nativeToScVal({ collateral: 500n * ONE, cash, repurchase: owed, term: SECONDS }, {
+    type: {
+      collateral: ['symbol', 'i128'], cash: ['symbol', 'i128'], repurchase: ['symbol', 'i128'], term: ['symbol', 'u64'],
+    },
+  });
+  const offer = await invoke(borrower, repo.value, 'offer', terms);
+  on.done({ title: `On offer: 500 yTBILL for 500 tUSDC, ${money(owed)} back in ${SECONDS} seconds`, hash: offer.hash });
+
+  on.start('You lend');
+  const lent = await invoke<bigint>(you, repo.value, 'lend', me, terms);
+  on.done({
+    title: 'Your 500 tUSDC went straight to the borrower',
+    detail: 'you signed these exact terms: with any other the call fails',
+    hash: lent.hash,
+  });
+
+  on.start(`Nobody repays. Waiting for the ${SECONDS} seconds to pass`);
+  const settle = [i128(500n * ONE), i128(owed)];
+  for (let i = 0; ; i++) {
+    const early = await simulateCall<unknown>(repo.value, 'settle', settle).then(() => null, String);
+    if (!early) break;
+    if (Number(CONTRACT_ERROR.exec(early)?.[1]) !== NOT_DUE_YET || i === 40) throw new Error(early);
+    await wait(2000);
+  }
+  on.start('You ask for your money');
+  const paid = await invoke<bigint>(you, repo.value, 'settle', ...settle);
+  on.done({
+    title: `You were paid ${money(paid.value)} tUSDC, and never touched a share`,
+    detail: 'the shares went to the vault, the dollars to you, and what was left over to the borrower, in one transaction',
+    hash: paid.hash,
+    highlight: true,
+  });
+  return paid.value;
 }

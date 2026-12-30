@@ -9,7 +9,7 @@ const { Account, Address, Asset, Contract, Keypair, Networks, TransactionBuilder
   createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
 
 const OUT = new URL('../contracts/clearexit_vault/tests/mainnet.txt', import.meta.url);
-const deployed = ['testnet', 'blend'].map((name) =>
+const deployed = ['testnet', 'blend', 'repo'].map((name) =>
   JSON.parse(readFileSync(new URL(`../deployment/${name}.json`, import.meta.url))).contracts);
 const contracts = Object.assign({}, ...deployed);
 const mainnet = new rpc.Server('https://mainnet.sorobanrpc.com');
@@ -175,7 +175,7 @@ for (const e of entries) {
   });
   lines.push(`entry ${liveUntil} ${entry.toXDR('hex')}`);
 }
-const OURS = { price_feed: 'feed_a', oracle_guard: 'oracle_guard', vault: 'clearexit_vault', liquidator: 'liquidator' };
+const OURS = { price_feed: 'feed_a', oracle_guard: 'oracle_guard', vault: 'clearexit_vault', liquidator: 'liquidator', repo: 'repo' };
 for (const [name, key] of Object.entries(OURS)) {
   const wasm = await testnet.getContractWasmByContractId(contracts[key].contract_id);
   lines.push(`wasm ${name} ${wasm.toString('hex')}`);
