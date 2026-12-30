@@ -327,6 +327,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "clearexit-repo"
+version = "0.1.0"
+dependencies = [
+ "clearexit-oracle-guard",
+ "clearexit-price-feed",
+ "clearexit-vault",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "clearexit-test-issuer"
 version = "0.1.0"
 dependencies = [

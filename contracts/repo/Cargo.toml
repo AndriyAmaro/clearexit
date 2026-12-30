@@ -1,0 +1,18 @@
+[package]
+name = "clearexit-repo"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+clearexit-price-feed = { path = "../price_feed" }
+clearexit-oracle-guard = { path = "../oracle_guard" }
+clearexit-vault = { path = "../clearexit_vault" }

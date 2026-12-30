@@ -6,6 +6,7 @@ members = [
     "contracts/test_issuer",
     "contracts/clearexit_vault",
     "contracts/liquidator",
+    "contracts/repo",
 ]
 
 [workspace.dependencies]
