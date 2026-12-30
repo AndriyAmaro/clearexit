@@ -1,6 +1,6 @@
 //! LP exits when the RWA cannot be delivered, and pricing while the fund is closed.
 
-use super::test::{Harness, Lcg, ONE, PRICE_100};
+use super::test::{deploy_vault, Harness, Lcg, ONE, PRICE_100};
 use super::*;
 use clearexit_oracle_guard::OracleError;
 use clearexit_price_feed::Asset as FeedAsset;
@@ -298,4 +298,37 @@ fn an_lp_idle_past_its_storage_ttl_still_owns_its_shares() {
         li.timestamp += 31 * 86_400;
     });
     assert_eq!(h.vault().withdraw_usdc(&lp, &shares), 10_000 * ONE);
+}
+
+/// Aquarius's pool for USDY on 30 December 2026, by its reserves, and a vault with the same cash.
+#[test]
+fn the_same_cash_buys_seventeen_times_more_of_a_fund_here_than_in_a_pool() {
+    let env = Env::default();
+    let mut h = Harness::setup(&env);
+    let tokens = (&h.rwa_addr, &h.usdc_addr, &h.guard_addr);
+    h.vault_addr = deploy_vault(&env, &h.admin, tokens, (25, 500, 1_000)); // as on Testnet
+    h.rwa().set_allowlisted(&h.vault_addr, &true);
+    h.set_all_prices(PRICE_100, env.ledger().timestamp());
+    let (lp, holder) = (Address::generate(&env), Address::generate(&env));
+    let cash = 1_024_229 * ONE;
+    h.mint_usdc(&lp, cash);
+    h.vault().deposit_usdc(&lp, &cash);
+    h.allowlist_and_mint_rwa(&holder, 20_000 * ONE);
+
+    // Dollars of the fund a pool takes before the seller has lost 5%, its fee of 0.1% included.
+    // Its reserves are worth the same on both sides: x in brings cash * x / (cash + x) out.
+    let pool_pays = |sold: i128| cash * (sold * 999 / 1_000) / (cash + sold * 999 / 1_000);
+    let mut in_pool = 0;
+    while pool_pays(in_pool + ONE) * 100 >= (in_pool + ONE) * 95 {
+        in_pool += ONE;
+    }
+    assert_eq!(in_pool / ONE, 52_881);
+
+    // The vault stops at its reserve of cash, and the seller has lost the fee and nothing else.
+    let shares = h.vault().preview_redeem(&ONE).available_usdc * ONE / PRICE_100;
+    let paid = h.vault().redeem(&holder, &shares, &0);
+    let in_vault = shares * PRICE_100 / ONE;
+    assert_eq!(paid * 10_000 / in_vault, 9_975); // 0.25%
+    assert_eq!(in_vault / ONE, 921_806);
+    assert_eq!(in_vault / in_pool, 17);
 }

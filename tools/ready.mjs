@@ -1,4 +1,5 @@
-// What would a tokenized fund need to have an exit on a Sunday? Asks Stellar mainnet. Reads only: no
+// What would a tokenized fund need to have an exit on a Sunday, and how much of it could be sold today
+// without one? Asks Stellar mainnet. Reads only: no
 // key, no account. For any token, tried here or not.
 //
 //   npm ci --prefix web                       once. Node 22.18+
@@ -7,6 +8,7 @@
 //   node tools/ready.mjs CODE:G...            any classic asset
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { buyers, room } from '../web/src/lib/depth.ts';
 import { missing, read } from '../web/src/lib/funds.ts';
 
 const { Address, Asset, Networks, xdr } = createRequire(import.meta.url)('../web/node_modules/@stellar/stellar-sdk');
@@ -36,12 +38,13 @@ const symbol = await read(contract, 'symbol');
 const decimals = await read(contract, 'decimals');
 console.log(`${symbol}${name.startsWith(`${symbol}:`) ? '' : `, ${name}`}\n  ${contract}, ${decimals} decimals`);
 
+const listed = name.match(/^(\w{1,12}):(G[A-Z2-7]{55})$/); // a classic asset's contract is named CODE:ISSUER
+
 /** Whether a new holder needs the issuer's yes: from our test, or from the flags of a classic asset. */
 async function asksApproval() {
   if (tried) return tried.asks_approval;
-  const issuer = name.match(/^\w{1,12}:(G[A-Z2-7]{55})$/)?.[1];
-  if (!issuer) return undefined;
-  const res = await fetch(`https://horizon.stellar.org/accounts/${issuer}`);
+  if (!listed) return undefined;
+  const res = await fetch(`https://horizon.stellar.org/accounts/${listed[2]}`);
   if (!res.ok) throw new Error(`Horizon answered ${res.status}`);
   return (await res.json()).flags.auth_required;
 }
@@ -62,6 +65,13 @@ for (const [operator, feed] of Object.entries(FEEDS)) {
   if (hours <= 24) prices.push(price);
   console.log(`  ${operator.padEnd(9)} $${price.toFixed(6)}, ${hours.toFixed(1)} hours old${hours > 24 ? ', too old for the guard' : ''}`);
 }
+
+const sellable = room(await buyers(contract, decimals, listed && { code: listed[1], issuer: listed[2] }), 0.05);
+console.log(
+  sellable
+    ? `\nA lender could sell $${Math.round(sellable).toLocaleString('en-US')} of it now, at 95 cents on the dollar or better.`
+    : '\nNobody on Stellar\'s exchanges buys it now: a lender who seized it could not sell it for USDC there.',
+);
 
 if (decimals > 18) console.log("\nThe vault's code does not take it: more than 18 decimals.");
 else if (tried) console.log("\nThe vault's code takes it: it went through every step, on a copy of mainnet's ledger.");

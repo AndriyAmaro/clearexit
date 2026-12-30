@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sell } from './depth.ts';
+import { poolBids, room, sell } from './depth.ts';
 
 const book = [
   { price: 2, usdc: 100 },
@@ -22,4 +22,20 @@ test('past the last order nothing more is paid', () => {
 
 test('without an order nothing is sold', () => {
   assert.equal(sell([], 1000), 0);
+});
+
+test('a pool cut into small orders pays what the pool itself would', () => {
+  // Aquarius, USDY, 30 December 2026: the contract quoted $90,991 for 86,321.3 tokens
+  const [tokens, usdc, fee] = [884_458, 1_024_229, 0.001];
+  const orders = poolBids(tokens, usdc, fee);
+  const net = 86_321.3 * (1 - fee);
+  const exact = (usdc * net) / (tokens + net);
+  assert.ok(Math.abs(sell(orders, 86_321.3 * orders[0].price) - exact) < exact * 0.001);
+  assert.ok(Math.abs(exact - 90_991) < 100);
+});
+
+test('the room is the largest sale within the loss', () => {
+  assert.equal(Math.round(room(book, 0.05)), 111); // 100 at $2, then 11.11 at half: 105.56 of 111.11
+  assert.ok(sell(book, room(book, 0.05)) >= room(book, 0.05) * 0.95);
+  assert.equal(room([], 0.05), 0);
 });

@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://andriyamaro.github.io/clearexit/"><img src="web/public/banner.png" width="100%" alt="ClearExit: cash out a tokenized Treasury on a Sunday, and if the issuer freezes or claws back the token, whoever funded the exit can still leave. Beside it, drawn to scale: a large square for the $1.5 billion of BENJI, USDY and USTRY issued on Stellar, and a dot for the $270 thousand of USDC orders waiting to buy them, 29 December 2026."></a>
+<a href="https://andriyamaro.github.io/clearexit/"><img src="web/public/banner.png" width="100%" alt="ClearExit: cash out a tokenized Treasury on a Sunday, and if the issuer freezes or claws back the token, whoever funded the exit can still leave. Beside it, drawn to scale: a large square for the $4.3 billion in twenty tokenized funds on Stellar, and a dot for the $1 million of it that could be sold on its exchanges at 95 cents on the dollar or better, 30 December 2026."></a>
 
 # ClearExit
 
@@ -11,12 +11,13 @@
 [![Liquidator: closes a bad loan every day](https://github.com/AndriyAmaro/clearexit/actions/workflows/liquidate.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/liquidate.yml)
 [![Watchman: looks after the vaults](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml/badge.svg)](https://github.com/AndriyAmaro/clearexit/actions/workflows/watch.yml)
 [![Stellar Protocol 30](https://img.shields.io/badge/Stellar-Protocol%2030-7b4dc4)](https://stellar.expert/explorer/testnet/contract/CCDPTOTZM267R4HXYRKMHGNZZVBAX4R6HR4FZXIRBMROAXBT6YQOQUMA)
-[![Tests: 120](https://img.shields.io/badge/contract%20tests-120-23784a)](#tested-like-it-matters)
+[![Tests: 121](https://img.shields.io/badge/contract%20tests-121-23784a)](#tested-like-it-matters)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
 **[Watch the video, 2:37](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
+[The problem](#the-problem) &nbsp;|&nbsp;
 [Twenty funds](#twenty-funds-one-vault) &nbsp;|&nbsp;
 [Repo](#a-repo-that-nobody-repays) &nbsp;|&nbsp;
 [Stellar's 2026](#stellars-2026-inside-this-repository) &nbsp;|&nbsp;
@@ -28,7 +29,7 @@
 
 </div>
 
-**In 2026 Stellar became a home for tokenized funds. In 2027 it wants them [put to work](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review): as collateral, in repo, in a payment. Each of the three needs a way back to dollars at that very moment, Sundays included, and today that way is narrow.** The shares trade all week, but the issuer redeems them on business days, or as far as its own stablecoins last. On 29 December 2026 the network's exchange held [$270,748 of orders](#the-problem) for the $1.5 billion of Franklin Templeton's BENJI, Ondo's USDY and Etherfuse's USTRY. Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
+**In 2026 Stellar became a home for tokenized funds. In 2027 it wants them [put to work](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review): as collateral, in repo, in a payment. Each of the three needs a way back to dollars at that very moment, Sundays included, and today that way is narrow.** The shares trade all week, but the issuer redeems them on business days, or as far as its own stablecoins last. On 30 December 2026, of [$4.3 billion in twenty funds](#the-problem), less than $1 million could be sold on Stellar's exchanges at 95 cents on the dollar or better, and nobody can lend against what nobody can sell. Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
 
 **ClearExit is an open-source project: a smart contract that buys fund shares for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** We call it the vault. It runs on Stellar Testnet today, and [the same contract takes in twenty real funds](#twenty-funds-one-vault), SAFO, SWEEP and JQQQ among them, on a copy of mainnet's ledger. It opens three exits, one for each person it is for:
 
@@ -39,7 +40,7 @@
     <th width="33%">The lender gets repaid</th>
   </tr>
   <tr>
-    <td valign="top">On a Sunday, in about <b>5 seconds</b>, at a price no single source can move. On mainnet's own exchange that day, $100,000 of USDY would have brought $3,415, and BENJI had no buyer.</td>
+    <td valign="top">On a Sunday, in about <b>5 seconds</b>, at the fund's price less a fee. With the same cash the vault buys <a href="#the-same-cash-goes-further"><b>17 times</b> more</a> of a fund than a pool does before the seller has lost 5%.</td>
     <td valign="top">The issuer takes back <b>40%</b> of the vault's tokens and freezes the rest. The provider still walks out with all the cash, and with the frozen tokens in its name.</td>
     <td valign="top">A loan or a repo against the fund goes bad. In <b>1 transaction</b> the fund becomes dollars and the lender has them, even a lender who <b>may not hold the fund</b>.</td>
   </tr>
@@ -61,7 +62,7 @@
   <tr><td align="right"><b>$166.70</b></td><td>is what our deployed liquidator earns on a bad loan in a lending pool that exists: Etherfuse's, on Blend, which takes USTRY as collateral. Its admin has it frozen, so <a href="#on-mainnets-own-ledger">the copy of mainnet</a> opens it first</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>redemptions refused out of 180 when the price of liquidity moves: <a href="#a-fee-that-learns">a fee that learns</a>, against a fixed fee that was a perfect guess until then. It is simulated on the real contract, and holders pay 0.68% on average</td></tr>
   <tr><td align="right"><b>155&nbsp;/&nbsp;155</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
-  <tr><td align="right"><b>729&nbsp;/&nbsp;731</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">120 contract tests</a>; the two that are not change nothing</td></tr>
+  <tr><td align="right"><b>729&nbsp;/&nbsp;731</b></td><td>deliberate bugs are caught by the <a href="#tested-like-it-matters">121 contract tests</a>; the two that are not change nothing</td></tr>
   <tr><td align="right"><b>3&nbsp;robots</b></td><td>with no key <a href="#three-robots-no-keys">are scheduled to use it every day</a>: one plays every role, one looks after the vaults, one lets a loan go bad and closes it for a profit</td></tr>
 </table>
 
@@ -120,7 +121,9 @@ SAFO, Spiko Amundi Overnight Swap Fund
   CDGSC6BA4TCAOVSFQCUEHDMOIIHYYVNYBT6YEARS4MX3ITAHUINVGQHX, 5 decimals
   RedStone  no price
   Reflector no price
-  XOXNO     $1.033611, 6.0 hours old
+  XOXNO     $1.033611, 5.3 hours old
+
+Nobody on Stellar's exchanges buys it now: a lender who seized it could not sell it for USDC there.
 
 The vault's code takes it: it went through every step, on a copy of mainnet's ledger.
 Before a vault with real money, it still needs:
@@ -160,8 +163,8 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 |:--|:--|
 | **Working product** (30) | the [live page](https://andriyamaro.github.io/clearexit/) runs complete journeys with real transactions, no wallet and no server; ten contracts on Testnet, with [a Blend market](#a-loan-that-goes-bad) and [a repo account](#a-repo-that-nobody-repays) beside them; [three robots](#three-robots-no-keys) use it and look after it; the same bytes run on [mainnet's own ledger](#on-mainnets-own-ledger), in a copy, and [refuse a real attack](#the-sunday-somebody-moved-the-price); [`check.py`](tools/check.py) audits all of it from public data |
 | **Innovation** (25) | [**a fee that learns**](#a-fee-that-learns): the vault finds by itself what it takes to bring cash back, and pays it out of fees; [**claims**](#how-an-lp-leaves-a-frozen-vault): a freeze or a refused approval stops an LP's tokens, but not its cash, and not its title to the tokens; a later clawback is shared by everyone still exposed; [**attested NAV**](#a-price-for-sunday): Friday's NAV earns its yield until it expires, so Sunday has an honest price; a [daily price limit](#a-price-for-sunday) that no role can lift; [**liquidation without permission**](#a-loan-that-goes-bad): anyone with cash can close a bad loan backed by a regulated fund, without ever holding it; [**a repo for lenders nobody approved**](#a-repo-that-nobody-repays): the issuer approves one account of a client it knows, and the lender is paid in dollars; [proofs that outlive RPC history](#proofs-that-do-not-expire) |
-| **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents, with [twenty real funds and $4.3 billion of them](#twenty-funds-one-vault) that the vault already takes: $270K of bids for $1.5B of tokens, business-day redemption windows on one side, and lending pools with no answer to a clawback on the other. [What an LP earns](#a-fee-that-learns), with today's volumes. [Borrowing against a fund](#a-loan-that-goes-bad), with a way out when the loan goes bad, and [the repo](#a-repo-that-nobody-repays) the network did for the first time in October |
-| **Code quality** (20) | six small contracts, 120 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#eleven-bugs-we-found-in-ourselves) |
+| **Market fit** (25) | [the problem](#the-problem), [measured on mainnet](#the-problem) and from the issuers' own documents, with [twenty real funds and $4.3 billion of them](#twenty-funds-one-vault) that the vault already takes: under $1M of it can be sold today at 95 cents or better, about [0.1% of the network's assets back a loan](#what-the-missing-exit-stops), redemptions keep business days, and lending pools have no answer to a clawback. [What an LP earns](#a-fee-that-learns), with today's volumes. [Borrowing against a fund](#a-loan-that-goes-bad), with a way out when the loan goes bad, and [the repo](#a-repo-that-nobody-repays) the network did for the first time in October |
+| **Code quality** (20) | six small contracts, 121 tests including randomized runs that check who owns every unit, clippy with warnings denied, reproducible WASM, and [our own bugs on display](#eleven-bugs-we-found-in-ourselves) |
 
 ## The problem
 
@@ -169,11 +172,33 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 [processes them only in business hours on business days](https://www.franklintempleton.com/forms-literature/download-preview/9001-P). Redeeming Ondo's USDY on Stellar is
 [manual, reviewed one by one, with a $5,000 minimum](https://docs.ondo.finance/general-access-products/usdy/minting-and-redeeming.md). A margin call on a Saturday does not wait.
 
-**The gap, measured.** On 29 December 2026, Stellar mainnet had about $1.5 billion of BENJI, USDY and USTRY issued, and $270,748 in USDC orders to buy them on its own exchange. The page asks the network again each time it opens, and shows what a sale of any size would bring ([code](web/src/lib/depth.ts)):
+**The gap, measured.** On 30 December 2026, Stellar mainnet had about $1.6 billion of BENJI, USDY and USTRY issued. $499,575 of it could be sold at 95 cents on the dollar or better, counting every USDC order on the network's own exchange and the USDC pools of Aquarius. The page asks the network again each time it opens, and shows what a sale of any size would bring ([code](web/src/lib/depth.ts)):
 
-<p align="center"><img src="docs/exit.png" width="860" alt="The exit card of the page on 29 December 2026: $270,748 stand ready to buy $1.5B of tokenized Treasuries. $100,000 of BENJI sells for nothing, there is no buyer; of USDY for $3,415, 96% less; of USTRY for $99,937."></p>
+<p align="center"><img src="docs/exit.png" width="860" alt="The exit card of the page on 30 December 2026: of $1.6B of tokenized Treasuries, $499,575 could be sold now at 95 cents on the dollar or better. $100,000 of BENJI sells for nothing, there is no buyer; of USDY for $91,650, 8.4% less; of USTRY for $99,938."></p>
 
-A small sale of USTRY needs no help from us: the exchange pays it well. Past $267,000 of USTRY, past a few thousand dollars of USDY, and for any BENJI at all, the orders run out. This counts order books, not pools inside contracts or private desks.
+Across [all twenty funds](#twenty-funds-one-vault) it is less than $1 million of $4.3 billion, in four of them: USTRY, CETES, TESOURO and USDY. The other sixteen, SAFO, BENJI and SWEEP included, have no buyer at that price. A small sale needs no help from us: about $15,000 of USDY and $330,000 of USTRY lose 1% or less. We count orders and pools against USDC, not routes through a third token, and not private desks.
+
+#### What the missing exit stops
+
+Loans. In October [RedStone Research counted](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) $3.56 billion of real-world assets on Stellar and $4.2 million of them, about 0.1%, backing a loan. 83% have no market on the ledger at all, so whoever seizes them has "nowhere onchain to sell them". These are the reasons it gives, and what this code does about each:
+
+| Why nobody lends against a gated fund | Here |
+|:--|:--|
+| A liquidator needs the issuer's approval to receive the collateral | [it never holds it](#a-loan-that-goes-bad): the issuer approves three contracts, the pool, the vault and the liquidator, and anybody with cash can do the rest |
+| Redeeming it takes a day or more | the vault pays in the same transaction |
+| The pools are shallow, and a large sale moves their price | the vault pays the fund's price, [whatever the size](#the-same-cash-goes-further), while it has cash |
+| The issuer can freeze or claw back what the lender holds | the vault [books the loss at once](#how-an-lp-leaves-a-frozen-vault), and its cash can always leave. A lending pool still has to do its own part |
+| A thin market can be pushed, as in February | [the same price, replayed](#the-sunday-somebody-moved-the-price), gets nothing from the vault |
+
+RedStone's own answer is an auction among market makers that each issuer approves, and it runs on Ethereum's family of networks today. This is another one, open to anybody's cash, and it runs on Stellar's Testnet. Neither works without the issuer's yes.
+
+People do ask at those hours: at Meridian, Spiko's chief executive said that [more than 40% of its instant redemptions](https://stellar.org/blog/foundation-news/meridian-2026-institutional-briefing), across its platform, happen in the evening, at night or on weekends. The figure is Spiko's own.
+
+#### The same cash goes further
+
+A pool finds its price by moving it, so most of its cash is never used near the real one. Aquarius's pool for USDY held $1,024,229 of USDC on 30 December, and as much again in USDY. It takes $52,881 of the fund before the seller has lost 5%. A vault with the same USDC takes $921,806, and the seller loses the fee, which starts at 0.25%: 17 times more, for a smaller loss. [A test](contracts/clearexit_vault/src/claims.rs) runs that sale on a vault with Testnet's settings, against the pool's formula.
+
+That is worth something to whoever wants a fund to be good collateral: about 90 cents of loans can find their way out for each dollar in the vault, against 5 cents in the pool. The price of it is trust in the oracles, which the pool does not need. That is why [a quorum of them has to agree](#a-price-for-sunday), and why a price that moves too far in a day stops the vault instead of draining it.
 
 **The liquidity provider.** Someone has to hold cash against those tokens on a Sunday, and on Stellar the tokens answer to their issuer: it can freeze an account, refuse one, or claw a balance back. The
 [Blend v3 proposal](https://github.com/zenith-protocols/blend-v3-proposal) says what that does to a pool today: v2 has no accounting for a clawback, so the last to withdraw absorb the loss. Money that can be trapped does not come.
@@ -185,8 +210,7 @@ A small sale of USTRY needs no help from us: the exchange pays it well. Past $26
 | | On a Sunday | Price | When the issuer claws tokens back |
 |:--|:--|:--|:--|
 | The issuer's own redemption | BENJI waits for business hours, USDY for a manual review, SWEEP pays while it has stablecoins | the fund's NAV | does not apply |
-| Stellar's exchange | open | what the orders pay: $3,415 for $100,000 of USDY | the buyer bears it |
-| A pool that does not account for clawbacks | open | the pool's | the last to leave absorb it |
+| Stellar's exchanges | open | what orders and pools pay: $91,650 for $100,000 of USDY, nothing for BENJI | the buyer bears it, and in a pool the last to leave |
 | **ClearExit** (Testnet) | about 5 seconds, while it has cash | guarded NAV, less 0.125% to 1% | booked at once, shared by all, and everyone can still leave |
 
 **Who uses it.** Custodians and desks redeeming for clients; liquidity providers who earn half of every fee; desks that earn the other half for bringing cash back; lending markets that need a buyer for the collateral of a bad loan; issuers who want weekend liquidity without giving up their compliance controls.
@@ -439,7 +463,7 @@ Operators have a [runbook](docs/INCIDENT.md); the full threat model is in [SECUR
 
 ## Tested like it matters
 
-120 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Eight of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger), two of those with [twenty funds](#twenty-funds-one-vault). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), twelve for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool, eleven [the repo](contracts/repo/src/test.rs). Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
+121 contract tests, run against the network's real asset contract with approval, revocation and clawback on. Eight of them run the deployed bytes on [mainnet's ledger](#on-mainnets-own-ledger), two of those with [twenty funds](#twenty-funds-one-vault). Ten are for [our own bugs](contracts/clearexit_vault/src/regressions.rs), thirteen for [claims](contracts/clearexit_vault/src/claims.rs), eleven for [the fee](contracts/clearexit_vault/src/learning.rs), five run [the liquidation](contracts/liquidator/src/test.rs) on the bytes of Blend's own pool, eleven [the repo](contracts/repo/src/test.rs). Four others run long random sequences of deposits, redemptions, exits, freezes and clawbacks and check after every step
 that the vault is solvent and that each unit has an owner.
 
 **The tests are tested too.** On every contract change, [cargo-mutants](https://github.com/AndriyAmaro/clearexit/actions/workflows/mutants.yml) breaks the code in 731 ways that compile and runs the tests against each. They notice 729. The two they miss change nothing: each turns `>` into `>=` where a tie gives the same result on both sides.
@@ -478,14 +502,14 @@ There are no environment variables to set and no key to provide. The rest, with 
 python3 tools/check.py                          # audit the live deployment, about a minute
 node tools/heartbeat.mjs                        # the five journeys from a terminal, about 5 minutes
 node tools/watch.mjs                            # what the watchman sees right now
-node tools/ready.mjs USTRY                      # what any token on mainnet would need to have an exit
+node tools/ready.mjs USTRY                      # how much of any token could be sold now, and what an exit still needs
 node tools/liquidate.mjs                        # a loan goes bad and is liquidated, about 40 minutes
 ```
 
 The contracts, with Rust 1.101.0 (target `wasm32v1-none`) and [Stellar CLI](https://developers.stellar.org/docs/tools/cli) 30.0.1:
 
 ```bash
-cargo test                                      # 120 tests
+cargo test                                      # 121 tests
 stellar contract build
 node scripts/deploy_testnet.mjs                 # your own deployment, eight scenarios included, about 5 minutes
 node scripts/deploy_blend.mjs                   # a Blend market beside it, and the liquidation, about 35 minutes
