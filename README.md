@@ -15,7 +15,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 **[Try it live, no wallet](https://andriyamaro.github.io/clearexit/)** &nbsp;|&nbsp;
-**[Watch the video, 2:19](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
+**[Watch the video, 2:37](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [Twenty funds](#twenty-funds-one-vault) &nbsp;|&nbsp;
 [Repo](#a-repo-that-nobody-repays) &nbsp;|&nbsp;
@@ -331,7 +331,7 @@ Our answer is that the liquidator does not need the fund. [One small contract](c
 
 In October Ascend and M1X Global did [the first institutional repo on Stellar](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review): cash against a tokenized bond, rolled 72 times, once an hour, through a weekend, and then [repaid](https://dealroom.co/news/165429-first-institutional-repo-on-stellar-runs-72-automated-rolls-at-3-98/). That is the good end. In the other one the lender holds a fund it may not be allowed to own, on a day its issuer is closed.
 
-[One small contract](contracts/repo/src/lib.rs) covers both. The borrower leaves the shares in its own repo account and says what it wants for them. Any lender signs those exact terms, and the cash goes straight to the borrower. Both can sign for one more hour, as often as they like, and nothing moves. If the borrower repays, the shares go back. If it does not, the lender calls `settle`: the shares go to the vault, the lender gets its dollars and the borrower the rest, in one transaction. **The issuer approves the account of a client it already knows, and never the lender.**
+[One small contract](contracts/repo/src/lib.rs) covers both. The borrower leaves the shares in its own repo account and says what it wants for them. Any lender signs those exact terms, and the cash goes straight to the borrower. Both can sign for another term, as often as they like, and nothing moves. If the borrower repays, the shares go back. If it does not, the lender calls `settle`: the shares go to the vault, the lender gets its dollars and the borrower the rest, in one transaction. **The issuer approves the account of a client it already knows, and never the lender.**
 
 | On the repo account [`CAWGSL…FB5D`](https://stellar.expert/explorer/testnet/contract/CAWGSLBHUIVMVAKXES3WCCW6SA3ZQ2SA432VLRSAVBXYDS4V3RMHFB5D) | Transaction |
 |:--|:--|

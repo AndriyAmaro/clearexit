@@ -105,7 +105,7 @@ export function App() {
               Vault <ExternalLink size={12} />
             </a>
             <a href={VIDEO_URL} target="_blank" rel="noreferrer" className="btn btn-sm">
-              Video, 2 min <ExternalLink size={12} />
+              Video, 2:37 <ExternalLink size={12} />
             </a>
             <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="btn btn-sm">
               GitHub <ExternalLink size={12} />
