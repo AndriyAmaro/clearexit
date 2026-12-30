@@ -18,20 +18,16 @@
 **[Watch the video, 2:37](https://andriyamaro.github.io/clearexit/demo.mp4)** &nbsp;|&nbsp;
 [For the judges](#what-the-judges-asked-for-and-where-it-is) &nbsp;|&nbsp;
 [The problem](#the-problem) &nbsp;|&nbsp;
-[Twenty funds](#twenty-funds-one-vault) &nbsp;|&nbsp;
-[Repo](#a-repo-that-nobody-repays) &nbsp;|&nbsp;
-[Stellar's 2026](#stellars-2026-inside-this-repository) &nbsp;|&nbsp;
 [Use it](#take-it-it-is-yours) &nbsp;|&nbsp;
 [Hard questions](#hard-questions) &nbsp;|&nbsp;
 [Contract IDs](#on-the-ledger) &nbsp;|&nbsp;
-[When something breaks](#when-something-breaks) &nbsp;|&nbsp;
 [How to run](#how-to-run)
 
 </div>
 
 **In 2026 Stellar became a home for tokenized funds. In 2027 it wants them [put to work](https://stellar.org/blog/foundation-news/stellar-2026-year-in-review): as collateral, in repo, in a payment. Each of the three needs a way back to dollars at that very moment, Sundays included, and today that way is narrow.** The shares trade all week, but the issuer redeems them on business days, or as far as its own stablecoins last. On 30 December 2026, of [$4.3 billion in twenty funds](#the-problem), less than $1 million could be sold on Stellar's exchanges at 95 cents on the dollar or better, and nobody can lend against what nobody can sell. Few people fund a better exit, because on Stellar the issuer can freeze or take back the very tokens an exit has just bought, and in a lending pool today [the last to leave pays for it](https://github.com/zenith-protocols/blend-v3-proposal).
 
-**ClearExit is an open-source project: a smart contract that buys fund shares for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** We call it the vault. It runs on Stellar Testnet today, and [the same contract takes in twenty real funds](#twenty-funds-one-vault), SAFO, SWEEP and JQQQ among them, on a copy of mainnet's ledger. It opens three exits, one for each person it is for:
+**ClearExit is an open-source project: a smart contract that buys fund shares for USDC in one transaction, on any day, built so that the money in it can leave whatever the issuer does.** We call it the vault. It runs on Stellar Testnet today, and [the same contract takes in twenty real funds](#twenty-funds-one-vault), SAFO, SWEEP and JQQQ among them, on a copy of mainnet's ledger. One contract opens three exits, and everything else in this repository, the price guard, the liquidator, the repo account, the robots, is there to serve or to test it:
 
 <table>
   <tr>
@@ -158,6 +154,8 @@ they show the guard at work, not independent data. Our NAV statement is valid fo
 asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liquidity provider has committed to this.
 
 ## What the judges asked for, and where it is
+
+**Built during the hackathon.** Building opened on 14 December 2026. This repository starts on 28 December, and [every commit](https://github.com/AndriyAmaro/clearexit/commits/main) since is public.
 
 | Asked for | Where it is |
 |:--|:--|
