@@ -131,6 +131,15 @@ Before a vault with real money, it still needs:
   - an independent audit of this code
 ```
 
+Then open a vault for it. There is nothing to compile and no key to ask for: the contracts are created from the code that is already on Testnet, and they are yours.
+
+```
+$ node examples/open_vault.mjs
+Your vault  CDXK37UC3JY7TWZ4R5BSBP5G3R4W7CAAF5J23LMNXUG7YYSSSMNMAN4B
+```
+
+**[Put it in front of your fund](docs/ADOPT.md)** is the whole path in six steps, and what to think about before choosing each number.
+
 | If you | Take | And you get |
 |:--|:--|:--|
 | issue a fund | [the vault](contracts/clearexit_vault/src/lib.rs), one per fund | a weekend exit that keeps your approval, your freeze and your clawback working |
@@ -518,6 +527,7 @@ python3 tools/check.py                          # audit the live deployment, abo
 node tools/heartbeat.mjs                        # the five journeys from a terminal, about 5 minutes
 node tools/watch.mjs                            # what the watchman sees right now
 node tools/ready.mjs USTRY                      # how much of any token could be sold now, and what an exit still needs
+node examples/open_vault.mjs                    # a vault of your own on Testnet, in under a minute
 node tools/liquidate.mjs                        # a loan goes bad and is liquidated, about 40 minutes
 ```
 
@@ -548,7 +558,7 @@ await redemption.signAndSend();
 | `contracts/repo` | cash against shares until a date, and dollars for the lender if nobody repays |
 | `contracts/price_feed` | a SEP-40 feed with attested NAV |
 | `contracts/test_issuer` | administers the two test assets: faucet, approval, clawback |
-| `web`, `examples` | the page: static, reads and signs from the browser; a redemption from another app |
+| `web`, `examples` | the page: static, reads and signs from the browser; a redemption from another app; a vault of your own |
 | `tools`, `scripts` | auditor, watchman, heartbeat, liquidator, mainnet copy, deployment to Testnet, plan for mainnet |
 
 **Going to mainnet** takes an audit, feeds operated by independent providers, an issuer that approves the vault, a multisig admin, and LPs. The vault takes a SEP-41 token of up to 18 decimals and any SEP-40 feed, so none of it needs a rewrite: [twenty funds](#twenty-funds-one-vault) already go through it on mainnet's ledger. `node scripts/deploy_mainnet.mjs` checks both oracles, asks the network what a small vault would cost there and sends nothing; the same script, run for real with `--testnet --send`, is how we rehearsed it: [deploy](https://stellar.expert/explorer/testnet/tx/f806c422e46fe122aad018ce7f029b5fc3fda8c90adc97c48380cd6f036d8e28), [deposit](https://stellar.expert/explorer/testnet/tx/6bd07983a5ee1c346aab7aa5c6b774030b99d1f01d18bdab0acf9d9063fbe012), [redeem](https://stellar.expert/explorer/testnet/tx/dd5c9135deb3e9e9369ee199e1f173131edd9074d983fd8045f947fe83c1022a), [restock](https://stellar.expert/explorer/testnet/tx/1e3213ff31d2cf8e6807241876f59b7bcd29ef7f23e410cca4e3793fdb01259e), [withdraw](https://stellar.expert/explorer/testnet/tx/c769fac708fcd7d2adf2e402f7f523dbeeeaea328bb3fd72449febc093955d03).

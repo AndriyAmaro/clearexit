@@ -70,3 +70,5 @@ jobs:
         run: node tools/heartbeat.mjs
       - name: Redeem from another app, with a client built from the ledger
         run: node examples/redeem.mjs
+      - name: Open a vault of one's own, from the code on the ledger
+        run: node examples/open_vault.mjs
