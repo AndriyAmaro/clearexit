@@ -26,7 +26,7 @@ const JOURNEYS = {
   },
   insider: {
     tab: 'I control every price feed, and I lie',
-    pitch: 'Take the keys of all three price providers and the admin role. Make every feed say the same thing, ten times the real price, and try to empty the vault with it.',
+    pitch: 'Take the keys of all three price providers and the admin role. Push the price up to sell and down to buy back, then make every feed say ten times the real price, and try to empty the vault with it.',
     button: () => 'Lie on all three feeds and try to cash out',
   },
 };

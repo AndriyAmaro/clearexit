@@ -20,6 +20,15 @@ Who acts, with which call, and what stays open meanwhile. Withdrawals stay open 
 2. The feed operators check the NAV against the fund. If it is wrong, each corrects its feed, and the admin calls `reset_circuit_breaker()`.
 3. If the fund really moved, nobody can force the price through. The limit grows by 0.5% for each day since the anchor; once it covers the move, the admin resets the breaker. LPs can leave the whole time.
 
+## A feed key was stolen
+
+**Signal:** a feed publishes a price its operator did not sign, or the median climbs or falls by close to 0.5% every day with no news from the fund.
+
+1. The admin calls `manual_trip()` on the guard. Redemptions, sales to desks and deposits that need a price stop at once.
+2. The operator moves its feed to a new key and publishes the right price. The admin calls `reset_circuit_breaker()`.
+3. If the operator cannot get its feed back, leave the breaker tripped. Nobody can replace a feed in a live guard, so the way out is a new guard and a new vault, and LPs move by withdrawing, which never asks for a price.
+4. Publish what happened and how much was sold at the wrong price: every redemption is an event, with its price.
+
 ## The issuer claws tokens back
 
 **Signal:** `check_invariants().no_unreconciled_clawback` is false.
