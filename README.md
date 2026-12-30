@@ -50,7 +50,7 @@
 
 <p align="center">
 <a href="https://andriyamaro.github.io/clearexit/"><img src="docs/demo.webp" width="860" alt="Three recordings. A visitor with no wallet redeems 100 tTBILL and is paid 104.02 tUSDC in 3.8 seconds. The visitor plays the issuer, takes 200 tokens out of a vault and freezes the other 300, and the liquidity provider is still paid 480.03 tUSDC. A bad loan is liquidated in one transaction, with 147.30 tUSDC of profit for an account that was never approved."></a>
-<br><sub>Real Testnet transactions, sent from the page by a visitor with no wallet; the last one is <a href="https://stellar.expert/explorer/testnet/tx/6e6cac422325e5065c70db8683ba533968218b24b18b544c1435e68d5de4aaa9">6e6cac42…</a>. Waits between ledgers are cut. Recorded on the deployment before the current one.</sub>
+<br><sub>Real Testnet transactions, sent from the page by a visitor with no wallet; the last one is <a href="https://stellar.expert/explorer/testnet/tx/6e6cac422325e5065c70db8683ba533968218b24b18b544c1435e68d5de4aaa9">6e6cac42…</a>. Waits between ledgers are cut. Recorded on an earlier deployment of the same page.</sub>
 </p>
 
 <table>
