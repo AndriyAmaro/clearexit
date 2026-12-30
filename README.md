@@ -155,7 +155,7 @@ asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liq
 
 ## What the judges asked for, and where it is
 
-**Built during the hackathon.** Building opened on 14 December 2026. This repository starts on 28 December, and [every commit](https://github.com/AndriyAmaro/clearexit/commits/main) since is public.
+**Built during the hackathon.** Building opened on 14 December 2026, and all of this was written from scratch after that. The repository starts on 28 December, and [every commit](https://github.com/AndriyAmaro/clearexit/commits/main) since is public.
 
 | Asked for | Where it is |
 |:--|:--|
