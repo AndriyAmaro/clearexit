@@ -373,9 +373,26 @@ export async function insiderJourney(on: Progress): Promise<bigint> {
     hash: vault.hash,
   });
 
+  const everyFeedSays = (price: bigint) => Promise.all(operators.map((operator, i) => publish(operator, feeds[i].value, price)));
+  const lot = 50n * ONE / honest; // about 50 dollars of XLM
+  const small = i128(lot * ONE);
+  await faucet(you, [TUSDC, 100n * ONE]); // cash of your own, to buy back with
+  on.start(`A small lie first: every feed 15% up, and you sell ${lot} XLM`);
+  await everyFeedSays((honest * 115n) / 100n);
+  const sold = await invoke<bigint>(you, vault.value, 'redeem', me, small, i128(0n));
+  on.start('Every feed 15% down, and you buy them back');
+  await everyFeedSays((honest * 85n) / 100n);
+  const back = await invoke<bigint>(you, vault.value, 'settle_rwa', me, small, i128(sold.value * 2n));
+  if (back.value <= sold.value) throw new Error('Going up and down with the feeds paid');
+  on.done({
+    title: `You sold high, bought back low, and lost ${formatUnits(back.value - sold.value, 7, 4)} tUSDC`,
+    detail: 'inside a day the vault buys at the lower and sells at the higher of your price and the one the day started with',
+    hash: back.hash,
+  });
+
   const lie = honest * 10n;
-  on.start('All three of your feeds tell the same lie');
-  const [told] = await Promise.all(operators.map((operator, i) => publish(operator, feeds[i].value, lie)));
+  on.start('A big one: all three of your feeds say ten times the price');
+  const [told] = await everyFeedSays(lie);
   on.done({
     title: `Your three feeds now say $${formatUnits(lie, 7, 4)}, ten times more`,
     detail: 'they agree perfectly, so a median and a spread check both pass',

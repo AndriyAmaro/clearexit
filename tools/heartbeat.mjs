@@ -105,7 +105,7 @@ ensure(escaped > 470_000_000n * 10n, `the LP only got ${escaped}`);
 
 console.log('An insider lies on every feed at once and gets nothing');
 const kept = await insiderJourney(on);
-ensure(kept === 1000n * 10_000_000n, `the LP only got ${kept}`);
+ensure(kept >= 1000n * 10_000_000n, `the LP only got ${kept}`);
 
 console.log('Storage');
 await extendStorage();

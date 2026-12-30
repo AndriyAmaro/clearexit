@@ -39,6 +39,7 @@ const TTL_THRESHOLD: u32 = TTL_EXTEND_TO - DAY_LEDGERS;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SafePrice {
     pub median_price: i128,
+    pub anchor_price: i128,
     pub min_price: i128,
     pub max_price: i128,
     pub spread_bps: u32,
@@ -815,7 +816,7 @@ impl ClearExitVaultContract {
             return Err(VaultError::InvalidAmount);
         }
 
-        let price = Self::oracle_price(env)?;
+        let (price, _) = Self::oracle_prices(env)?;
         let rate = Self::current_rate(env)?;
         let (_, fee_usdc, net_usdc) =
             Self::compute_redemption_amounts(env, rwa_amount, price, rate)?;
@@ -932,9 +933,16 @@ impl ClearExitVaultContract {
 
     /// The guarded median. Whatever the guard's reason to refuse (stale feeds, too wide a spread,
     /// tripped breaker), the vault answers with one error of its own; the guard has the details.
-    fn oracle_price(env: &Env) -> Result<i128, VaultError> {
+    ///
+    /// Returns (what the vault pays, what it charges) for a share. Within a day it buys at the lower
+    /// and sells at the higher of the median and the price the day started with, so nobody who moves
+    /// the feeds inside the daily limit can sell to it high, buy back low and do it again.
+    fn oracle_prices(env: &Env) -> Result<(i128, i128), VaultError> {
         match OracleGuardClient::new(env, &Self::get_oracle_guard(env)?).try_check_and_get_price() {
-            Ok(Ok(price)) => Ok(price.median_price),
+            Ok(Ok(p)) => Ok((
+                p.median_price.min(p.anchor_price),
+                p.median_price.max(p.anchor_price),
+            )),
             _ => Err(VaultError::OracleUnavailable),
         }
     }
@@ -1048,7 +1056,7 @@ impl ClearExitVaultContract {
         let price = if booked_rwa == 0 {
             0
         } else {
-            Self::oracle_price(&env)?
+            Self::oracle_prices(&env)?.1 // a deposit buys into the shares the vault holds
         };
         let shares_minted = if total_shares == 0 {
             usdc_amount
@@ -1253,7 +1261,7 @@ impl ClearExitVaultContract {
             return Err(VaultError::InsufficientRwaBalance);
         }
 
-        let oracle_price = Self::oracle_price(&env)?;
+        let (_, oracle_price) = Self::oracle_prices(&env)?;
         let (usdc_required, reward) = Self::settlement(&env, rwa_amount, oracle_price)?;
 
         if usdc_required > max_usdc_in {
@@ -1561,7 +1569,7 @@ impl ClearExitVaultContract {
         if rwa_amount <= 0 {
             return Err(VaultError::InvalidAmount);
         }
-        let oracle_price = Self::oracle_price(&env)?;
+        let (_, oracle_price) = Self::oracle_prices(&env)?;
         let (usdc_in, reward) = Self::settlement(&env, rwa_amount, oracle_price)?;
         Ok(SettlePreview {
             rwa_out: rwa_amount,
@@ -1575,7 +1583,7 @@ impl ClearExitVaultContract {
         if rwa_amount <= 0 {
             return Err(VaultError::InvalidAmount);
         }
-        let Ok(oracle_price) = Self::oracle_price(&env) else {
+        let Ok((oracle_price, _)) = Self::oracle_prices(&env) else {
             // No safe price is an answer, not a failure: nothing can be redeemed right now.
             return Ok(RedeemPreview {
                 rwa_in: rwa_amount,
@@ -1730,5 +1738,7 @@ mod decimals;
 mod learning;
 #[cfg(test)]
 mod regressions;
+#[cfg(test)]
+mod stolen_keys;
 #[cfg(test)]
 mod test;

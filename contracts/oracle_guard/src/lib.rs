@@ -43,6 +43,9 @@ pub trait Sep40Feed {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SafePrice {
     pub median_price: i128,
+    /// The price the day started with. Whoever trades on the median should not give a better
+    /// price than this one: otherwise it can be sold to high and bought from low, all day long.
+    pub anchor_price: i128,
     pub min_price: i128,
     pub max_price: i128,
     pub spread_bps: u32,
@@ -165,10 +168,11 @@ impl OracleGuardContract {
     /// was taken. No role can lift this, so the admin and every feed operator together still
     /// cannot reprice the vault at will. A step just before the anchor rolls and one just after it
     /// make two steps the most that fits in 24 hours of use; days without use add up.
-    fn check_daily_move(env: &Env, median: i128) -> Result<(), OracleError> {
+    /// Returns the anchor this price is to be held against: a day old, the price replaces it.
+    fn check_daily_move(env: &Env, median: i128) -> Result<i128, OracleError> {
         let store = env.storage().instance();
         let Some(anchor) = store.get::<_, PriceData>(&DataKey::Anchor) else {
-            return Ok(()); // only while the constructor takes the first price
+            return Ok(median); // only while the constructor takes the first price
         };
         let limit: u32 = store
             .get(&DataKey::MaxDailyMoveBps)
@@ -185,7 +189,7 @@ impl OracleGuardContract {
         if moved > allowed {
             return Err(OracleError::PriceMovedTooFast);
         }
-        Ok(())
+        Ok(if days == 0 { anchor.price } else { median })
     }
 
     fn set_anchor(env: &Env, price: i128) {
@@ -295,10 +299,12 @@ impl OracleGuardContract {
             ));
         }
 
-        Self::check_daily_move(env, median_price).map_err(|e| (e, fresh_feeds, spread_bps))?;
+        let anchor_price =
+            Self::check_daily_move(env, median_price).map_err(|e| (e, fresh_feeds, spread_bps))?;
 
         Ok(SafePrice {
             median_price,
+            anchor_price,
             min_price,
             max_price,
             spread_bps,

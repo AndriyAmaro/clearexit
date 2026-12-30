@@ -297,6 +297,7 @@ impl Believer {
         let price = last.price / 10_000_000; // 14 decimals to 7
         SafePrice {
             median_price: price,
+            anchor_price: price,
             min_price: price,
             max_price: price,
             spread_bps: 0,

@@ -181,6 +181,20 @@ await run(s7, 's7_evaluate_and_trip', 'demo', C.oracle_guard, 'evaluate_and_trip
 const resetError = await refusal(C.oracle_guard, 'reset_circuit_breaker', [], 10);
 for (const feed of FEEDS) await attest(s7, `s7_${feed}_restored`, feed, NAV[feed], `${feed} restored`);
 await run(s7, 's7_reset_circuit_breaker', 'admin', C.oracle_guard, 'reset_circuit_breaker', [], 'the admin can reset only now');
+// A smaller lie passes the limit, in both directions. It must not pay to go there and back.
+const lieBy = async (label, thousandths) => {
+  for (const feed of FEEDS) {
+    await attest(s7, `s7_${feed}_${label}`, feed, (NAV[feed] * thousandths) / 1000n, `${feed} published ${label.replaceAll('_', ' ')}`);
+  }
+};
+await lieBy('slightly_up', 1004n);
+const soldHigh = await run(s7, 's7_sell_on_the_lie', 'holder', V, 'redeem', redeemArgs(1_000n));
+s7.at(-1).note = `the feeds say 0.4% more, and 1,000 tTBILL still sell at the price the day started with: ${fmt(soldHigh)} tUSDC`;
+await lieBy('slightly_down', 996n);
+const boughtLow = await run(s7, 's7_buy_back_on_the_lie', 'holder', V, 'settle_rwa', [addr(G.holder), i128(1_000n * ONE), i128(2_000n * ONE)]);
+if (boughtLow <= soldHigh) throw new Error('going up and down with the feeds paid');
+s7.at(-1).note = `the feeds say 0.4% less, and buying them back costs ${fmt(boughtLow)}: the round trip lost ${fmt(boughtLow - soldHigh)} tUSDC`;
+for (const feed of FEEDS) await attest(s7, `s7_${feed}_honest_again`, feed, NAV[feed], `${feed} restored`);
 
 console.log('== Live stack: real XLM Stellar Asset Contract, real Reflector price');
 const live = [];
@@ -249,7 +263,7 @@ const manifest = {
       transactions: s6,
     },
     scenario_7_every_feed_lies_together: {
-      description: 'All three operators publish the same price, 5% too high. They agree, so a median would accept it. The guard refuses: the price may move 0.5% a day, and not even the admin can lift that.',
+      description: 'All three operators publish the same price, 5% too high. They agree, so a median would accept it. The guard refuses: the price may move 0.5% a day, and not even the admin can lift that. Then they lie by 0.4%, up and down, and the holder who sells and buys back on it ends with less.',
       transactions: s7,
       refused_simulation: {
         submitted_on_chain: false,

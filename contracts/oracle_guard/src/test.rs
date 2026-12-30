@@ -367,6 +367,26 @@ fn two_steps_are_the_most_that_fits_in_24_hours_of_use() {
     }
 }
 
+/// The vault holds every trade against the price the day started with, so it must be told which.
+#[test]
+fn a_price_comes_with_the_one_the_day_started_with() {
+    let env = Env::default();
+    let h = Harness::setup(&env);
+    h.later(DAY - 1, 1_005_000_000);
+    let safe = h.guard().check_and_get_price();
+    assert_eq!(
+        (safe.median_price, safe.anchor_price),
+        (1_005_000_000, 1_001_000_000)
+    );
+    h.later(1, 1_006_000_000); // a new day: the price is its own anchor, before and after it is used
+    for safe in [h.guard().get_safe_price(), h.guard().check_and_get_price()] {
+        assert_eq!(
+            (safe.median_price, safe.anchor_price),
+            (1_006_000_000, 1_006_000_000)
+        );
+    }
+}
+
 #[test]
 fn a_real_move_during_a_quiet_week_is_accepted_once_enough_days_pass() {
     let env = Env::default();

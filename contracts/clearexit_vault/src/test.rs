@@ -96,14 +96,14 @@ impl<'a> Harness<'a> {
             &1_000_000_000,
             &now,
         );
-        // Feed 2 (8 dec): $100.10
+        // Feed 2 (8 dec): $100.00
         PriceFeedContractClient::new(env, &feed2_addr).set_price(
             &updater,
             &asset_feed,
-            &10_010_000_000,
+            &10_000_000_000,
             &now,
         );
-        // Feed 3 (14 dec, Reflector-style): $100.20
+        // Feed 3 (14 dec, Reflector-style): $100.20; the day starts at the median, $100.00
         PriceFeedContractClient::new(env, &feed3_addr).set_price(
             &updater,
             &asset_feed,

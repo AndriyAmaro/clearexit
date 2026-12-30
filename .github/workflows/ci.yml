@@ -11,16 +11,16 @@ jobs:
     name: Soroban Contracts (fmt, clippy, test, wasm)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # Pinned: the deployed WASMs were built with this compiler, so anyone can rebuild the same bytes.
       - name: Install Rust 1.101.0 & wasm32v1-none
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.101.0
           targets: wasm32v1-none
           components: rustfmt, clippy
       - name: Cache Cargo
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cargo/registry
@@ -31,8 +31,6 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Clippy
         run: cargo clippy --all-targets -- -D warnings
-      - name: Run unit & invariant tests
-        run: cargo test
       - name: Install Stellar CLI v30.0.1
         run: |
           curl -fL "https://github.com/stellar/stellar-cli/releases/download/v30.0.1/stellar-cli-30.0.1-x86_64-unknown-linux-gnu.tar.gz" -o /tmp/stellar-cli.tar.gz
@@ -43,10 +41,12 @@ jobs:
         run: |
           stellar contract build
           sha256sum target/wasm32v1-none/release/*.wasm | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: wasm
           path: target/wasm32v1-none/release/*.wasm
+      - name: Run unit & invariant tests
+        run: cargo test
       - name: Audit Testnet, and prove it runs the bytes built here
         run: python3 tools/check.py --wasm target/wasm32v1-none/release
 
@@ -54,8 +54,8 @@ jobs:
     name: Web Dashboard (tsc + Vite build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm

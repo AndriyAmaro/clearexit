@@ -622,6 +622,16 @@ def audit_scenarios(a):
         a.event("s7_reset_circuit_breaker", guard, "circuit_breaker_reset")
         return f"3 of 3 agree on +5%, spread {e['spread_bps']} bps, and the guard still refuses"
 
+    def small_lie_costs():
+        said = {way: a.event(f"s7_feed_a_slightly_{way}", a.ids["feed_a"], "nav_attested")["nav"] for way in ("up", "down")}
+        sold = a.event("s7_sell_on_the_lie", vault, "redeemed")
+        back = a.event("s7_buy_back_on_the_lie", vault, "rwa_settled")
+        expect(said["down"] < sold["oracle_price"] <= back["oracle_price"] < said["up"], "traded at the price of the lie")
+        expect(sold["from"] == back["settler"] and sold["rwa_in"] == back["rwa_out"], "not a round trip")
+        lost = back["usdc_in"] - sold["usdc_out"]
+        expect(lost > 0, "the round trip paid")
+        return f"feeds at +0.4%, then -0.4%: {amount(sold['rwa_in'])} tTBILL sold and bought back, {amount(lost)} tUSDC lost"
+
     def replay():
         """Rebuild the vault's books from nothing but its own ledger-verified events."""
         usdc = rwa = shares = pot = 0
@@ -708,6 +718,7 @@ def audit_scenarios(a):
     a.check("5. after the freeze, the claim reaches lp1's custodian", delivered)
     a.check("6. a desk turns inventory back into USDC", settled)
     a.check("7. three feeds that lie together cannot move the price", every_feed_lies)
+    a.check("7. a lie small enough to pass pays nothing, up or down", small_lie_costs)
     a.check("8. real XLM redeemed at Reflector's price",
             lambda: redeem("live_redeem_xlm", contract=a.ids["live_vault"], symbol="XLM"))
     a.check("events replayed from zero rebuild the vault's books", replay)

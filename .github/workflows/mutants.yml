@@ -19,18 +19,18 @@ jobs:
       matrix:
         shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: 1.101.0
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2
         with:
           tool: cargo-mutants
       # Survivors do not fail the job: they are listed below, and the README counts them.
       - run: cargo mutants --workspace --test-workspace=true --shard ${{ matrix.shard }}/16 --in-place --timeout 300 || [ $? -eq 2 ] || [ $? -eq 3 ]
       - if: always()
         run: for f in caught missed timeout unviable; do echo "$f $(wc -l < mutants.out/$f.txt)"; done | tee -a "$GITHUB_STEP_SUMMARY"; cat mutants.out/missed.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: mutants-${{ matrix.shard }}

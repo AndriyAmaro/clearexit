@@ -74,6 +74,7 @@ export interface InvariantReport {
 
 export interface SafePrice {
   median_price: bigint;
+  anchor_price: bigint;
   min_price: bigint;
   max_price: bigint;
   spread_bps: number;
@@ -305,6 +306,7 @@ export async function fetchAllLiveTelemetry(): Promise<LiveTelemetry> {
 
   const safePrice: SafePrice = {
     median_price: toBigInt(rawSafe.median_price),
+    anchor_price: toBigInt(rawSafe.median_price),
     min_price: toBigInt(rawSafe.min_price),
     max_price: toBigInt(rawSafe.max_price),
     spread_bps: toNum(rawSafe.spread_bps),
