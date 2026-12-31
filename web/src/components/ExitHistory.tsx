@@ -1,5 +1,6 @@
-import { useEffect, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { exitLog, type Measured } from '../lib/depth';
+import { useAnswer } from '../lib/useAnswer';
 
 const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const when = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
@@ -12,11 +13,8 @@ const ceiling = (n: number) => {
 
 /** What the robot of .github/workflows/exit.yml has measured, one point an hour. Nothing until there are two. */
 export function ExitHistory() {
-  const [rows, setRows] = useState<Measured[]>([]);
+  const rows = useAnswer(exitLog).answer ?? [];
   const [at, setAt] = useState<number | null>(null);
-  useEffect(() => {
-    exitLog().then(setRows, () => undefined);
-  }, []);
   const first = rows[0];
   const last = rows.at(-1);
   if (!first || !last || first === last) return null;

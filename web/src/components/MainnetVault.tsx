@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
 import { ExternalLink, Landmark } from 'lucide-react';
 import record from '../../../deployment/mainnet.json';
 import { read } from '../lib/funds';
 import { formatUnits, shortId } from '../lib/stellar';
+import { useAnswer } from '../lib/useAnswer';
 
 const EXPLORER = 'https://stellar.expert/explorer/public';
 const { vault, guard } = record.contracts;
@@ -27,12 +27,8 @@ async function readVault(): Promise<Now> {
 
 /** The one vault with real money in it, read from mainnet when the page opens. */
 export function MainnetVault() {
-  const [now, setNow] = useState<Now | null>(null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    readVault().then(setNow, () => setFailed(true));
-  }, []);
-  const waiting = failed ? 'no answer' : '…';
+  const { answer: now, busy } = useAnswer(readVault);
+  const waiting = busy ? 'server busy, asking again…' : '…';
   const figures = [
     ['Holds now', now ? `${formatUnits(now.usdc, 7, 2)} USDC and ${formatUnits(now.ustry, 7, 2)} USTRY` : waiting],
     ['USTRY is worth', now ? (now.price ? `$${formatUnits(now.price.median_price, 7, 4)}` : 'the oracles disagree or are late') : waiting],

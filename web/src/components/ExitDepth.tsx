@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { DoorOpen } from 'lucide-react';
 import { exitDepth, sell, type ExitDepth as Depth } from '../lib/depth';
+import { useAnswer } from '../lib/useAnswer';
 import { ExitHistory } from './ExitHistory';
 
 const short = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
@@ -28,12 +29,8 @@ function Offer({ fund, worth }: { fund: Depth; worth: number }) {
 
 /** The gap this project fills, read from Stellar mainnet when the page opens. */
 export function ExitDepth() {
-  const [funds, setFunds] = useState<Depth[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { answer: funds, busy } = useAnswer(exitDepth);
   const [worth, setWorth] = useState(100_000);
-  useEffect(() => {
-    exitDepth().then(setFunds, () => setFailed(true));
-  }, []);
 
   return (
     <section className="section">
@@ -46,8 +43,7 @@ export function ExitDepth() {
           {funds && <ToScale value={total(funds, 'value')} sellable={total(funds, 'sellable')} />}
           <div>
             <p className="depth-line" role="status">
-              {failed && 'Stellar mainnet did not answer. Reload the page to ask again.'}
-              {!failed && !funds && 'Reading Stellar mainnet…'}
+              {!funds && (busy ? 'Stellar’s public server is busy. Asking again…' : 'Reading Stellar mainnet…')}
               {funds && (
                 <>
                   Of <strong className="mono">{dollars(total(funds, 'value'))}</strong> of tokenized Treasuries,{' '}

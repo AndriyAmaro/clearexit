@@ -129,7 +129,7 @@ export interface Measured {
   sellable: number;
 }
 
-const LOG = 'https://api.github.com/repos/AndriyAmaro/clearexit/contents/exit.jsonl?ref=exit-data';
+const LOG = 'https://raw.githubusercontent.com/AndriyAmaro/clearexit/exit-data/exit.jsonl';
 
 /** The lines that can be read, oldest first. */
 export function parseLog(text: string): Measured[] {
@@ -148,7 +148,7 @@ export function parseLog(text: string): Measured[] {
 
 /** Every measurement the robot has taken since 30 December 2026. */
 export async function exitLog(): Promise<Measured[]> {
-  const res = await fetch(LOG, { headers: { Accept: 'application/vnd.github.raw+json' } });
+  const res = await fetch(LOG);
   if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
   return parseLog(await res.text());
 }
