@@ -21,6 +21,7 @@
 [Use it](#take-it-it-is-yours) &nbsp;|&nbsp;
 [If keys are stolen](#if-somebody-steals-the-keys) &nbsp;|&nbsp;
 [Hard questions](#hard-questions) &nbsp;|&nbsp;
+[Real or mocked](#real-mocked-unfinished) &nbsp;|&nbsp;
 [Contract IDs](#on-the-ledger) &nbsp;|&nbsp;
 [On mainnet](#on-mainnet-with-real-money) &nbsp;|&nbsp;
 [How to run](#how-to-run)
@@ -56,9 +57,9 @@
 
 <table>
   <tr><td align="right"><b>Live&nbsp;on&nbsp;mainnet</b></td><td>since 30 December 2026: 2 USTRY, Etherfuse's tokenized Treasury, became <a href="https://stellar.expert/explorer/public/tx/f80bc54e3c948ce65040746e716b8853f3327af7c3a0290c36817a5e156d5116">2.1637 USDC</a> in one transaction, at a price RedStone and Reflector agreed on. The vault is <a href="#on-mainnet-with-real-money">small and the money in it is ours</a></td></tr>
-  <tr><td align="right"><b>$4.3&nbsp;billion</b></td><td>of tokenized funds on Stellar work with this vault's code as it is: <a href="#twenty-funds-one-vault">twenty of them, tried one by one</a> on a copy of mainnet, with each issuer's own contract, its freeze and its clawback</td></tr>
-  <tr><td align="right"><b>$0</b></td><td>is what the attack of February gets from us. One $5.35 trade let somebody borrow about $10 million against USTRY on a Sunday; <a href="#the-sunday-somebody-moved-the-price">we replay it</a> on the bytes we deployed, on a copy of mainnet's ledger, with the same asset and the same oracle</td></tr>
-  <tr><td align="right"><b>$166.50</b></td><td>is what our deployed liquidator earns on a bad loan in a lending pool that exists: Etherfuse's, on Blend, which takes USTRY as collateral. Its admin has it frozen, so <a href="#on-mainnets-own-ledger">the copy of mainnet</a> opens it first</td></tr>
+  <tr><td align="right"><b>$4.3&nbsp;billion</b></td><td>of tokenized funds on Stellar go through this vault without a change to its code: <a href="#twenty-funds-one-vault">twenty of them, tried one by one</a> on a copy of mainnet, with each issuer's own contract, its freeze and its clawback. The sum leaves out JQQQ, which has no price on the ledger. With real money, eleven would need a signature from their issuer</td></tr>
+  <tr><td align="right"><b>$0</b></td><td>is what the attack of February gets from us, in a copy of mainnet. One $5.35 trade let somebody borrow about $10 million against USTRY on a Sunday; <a href="#the-sunday-somebody-moved-the-price">we replay it</a> on the bytes we deployed, with the same asset and the same oracle</td></tr>
+  <tr><td align="right"><b>$166.50</b></td><td>is what our deployed liquidator earns, in <a href="#on-mainnets-own-ledger">a copy of mainnet</a>, on a bad loan in Etherfuse's pool on Blend, which takes USTRY as collateral. The real pool is frozen by its admin, so the test opens it first</td></tr>
   <tr><td align="right"><b>2&nbsp;of&nbsp;3&nbsp;keys</b></td><td>stolen from the price providers, and a thief who pushes the price up and down all day <a href="#if-somebody-steals-the-keys">ends with less money</a>. Our own earlier version lost $111,764 of a million to it in four minutes, so we changed the contract</td></tr>
   <tr><td align="right"><b>6&nbsp;vs&nbsp;65</b></td><td>redemptions refused out of 180 when the price of liquidity moves: <a href="#a-fee-that-learns">a fee that learns</a>, against a fixed fee that was a perfect guess until then. It is simulated on the real contract, and holders pay 0.68% on average</td></tr>
   <tr><td align="right"><b>167&nbsp;/&nbsp;167</b></td><td>public checks pass in <code>tools/check.py</code>, which rebuilds the vault's books and the fee of every trade from ledger events, and trusts nothing in this repository</td></tr>
@@ -82,7 +83,7 @@ A vault that works with a test token proves little: every issuer writes its own 
 | EUROB, GILTS and KTB, Etherfuse, just starting | $5K | 7 | RedStone | no | works |
 | **JQQQ**, Janus Henderson | 5.0M shares | 18 | nobody yet, taken at $1.00 | yes | works |
 
-Shares in circulation times the price on the ledger, mainnet ledger 66,275,210, 30 December 2026. JQQQ is not in the $4.3 billion. deJAAA and deJTRSY can be frozen but not clawed back. The [page](https://andriyamaro.github.io/clearexit/#funds) draws its table from the file this test writes and checks, **reads the sizes from mainnet again each time it opens**, and names any new token those oracles start to price as not tried yet ([code](web/src/lib/funds.ts)).
+Shares in circulation times the price on the ledger, mainnet ledger 66,275,210, 30 December 2026. JQQQ is not in the $4.3 billion, because nobody prices it on the ledger; BENJI is, at $1.00 a share. deJAAA and deJTRSY can be frozen but not clawed back. The [page](https://andriyamaro.github.io/clearexit/#funds) draws its table from the file this test writes and checks, **reads the sizes from mainnet again each time it opens**, and names any new token those oracles start to price as not tried yet ([code](web/src/lib/funds.ts)).
 
 **What the exercise taught us.** Our first vault assumed 7 decimals, which is what every classic Stellar asset has. SAFO has 5, so it would have paid a hundredth of its price; JQQQ has 18, so a crumb of it would have emptied the cash. Both are fixed, and the vault now refuses a token it cannot count.
 
@@ -160,12 +161,15 @@ Your vault  CDXK37UC3JY7TWZ4R5BSBP5G3R4W7CAAF5J23LMNXUG7YYSSSMNMAN4B
 3. **Rebuild it.** `stellar contract build && python3 tools/check.py --wasm target/wasm32v1-none/release` proves the live contracts run the code you just read. CI does this on every push.
 4. **Read the two files that matter:** the vault, [`clearexit_vault/src/lib.rs`](contracts/clearexit_vault/src/lib.rs), and the twelve bugs we found in ourselves, [`regressions.rs`](contracts/clearexit_vault/src/regressions.rs).
 
-**What is real.** The transactions, on Testnet. [The vault on mainnet](#on-mainnet-with-real-money): its USDC, its USTRY and its two oracles are other people's. The asset controls: tTBILL is a classic Stellar asset whose issuer account requires approval, can revoke it and can claw back, so every freeze and clawback here is
-done by the network's own asset contract, not by a token we wrote. The XLM and the Reflector price in the [second vault](#real-infrastructure). The USDC, the twenty funds and the oracle entries in the [mainnet copy](#on-mainnets-own-ledger), though what the tests do with them happens in the copy only.
+## Real, mocked, unfinished
 
-**What is not.** The money on Testnet: tTBILL and tUSDC are our test assets, and one click approves you to hold tTBILL, in place of an issuer's KYC. The NAV: three operators with separate keys sign it, and we are all three, so
-they show the guard at work, not independent data. Our NAV statement is valid for 45 days, so the page outlives the judging; a real fund would sign one per business day, valid to the next. When you play the issuer, your
-asset is priced by the tTBILL feeds. The code is unaudited, and no issuer or liquidity provider has committed to this.
+| | |
+|:--|:--|
+| **Real** | Every Testnet transaction. [The vault on mainnet](#on-mainnet-with-real-money), whose USDC, USTRY and two oracles are other people's. The asset controls: tTBILL is a classic Stellar asset whose issuer account requires approval, can revoke it and can claw back, so every freeze and clawback here is done by the network's own asset contract, not by a token we wrote. The XLM and the Reflector price in the [second vault](#real-infrastructure) |
+| **A copy** | The [twenty funds](#twenty-funds-one-vault), the [February attack](#the-sunday-somebody-moved-the-price) and the loan in [Etherfuse's pool](#on-mainnets-own-ledger). The tokens, the oracles and their data are mainnet's; what our tests do with them happens in the copy only |
+| **Mocked** | The money on Testnet: tTBILL and tUSDC are our test assets, and one click approves you to hold tTBILL, in place of an issuer's KYC. Its NAV: three operators with separate keys sign it, and we are all three, so they show the guard at work, not independent data. The statement is valid for 45 days, so that the page outlives the judging; a real fund would sign one per business day. When you play the issuer, your asset is priced by the tTBILL feeds. The Blend market is ours |
+| **Simulated** | The month behind [the fee that learns](#a-fee-that-learns), on the real contract, with holders and a desk we wrote |
+| **Unfinished** | No outside audit. No issuer, liquidity provider or lending market has committed to this. One key is the admin, not a multisig: it can pause redemptions and deposits, never an exit. Eleven of the twenty funds need a signature from their issuer, and only three have two independent prices |
 
 ## What the judges asked for, and where it is
 
