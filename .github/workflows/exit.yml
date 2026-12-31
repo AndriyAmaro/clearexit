@@ -1,10 +1,16 @@
 name: Exit meter
 
-# Every hour, weekends included: how much of Stellar's tokenized Treasuries could be sold right now.
+# How much of Stellar's tokenized Treasuries could be sold right now, weekends included. Asked for every
+# half hour and after each run of the other robots: GitHub skips most scheduled runs, so in practice this
+# is several times a day.
 # The lines are public data, in the branch exit-data. No secrets.
 on:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '7,37 * * * *'
+  workflow_run:
+    workflows: [Watchman, Heartbeat, Liquidator]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -11,7 +11,7 @@ const ceiling = (n: number) => {
   return Math.ceil(n / unit) * unit;
 };
 
-/** What the robot of .github/workflows/exit.yml has measured, one point an hour. Nothing until there are two. */
+/** What the robot of .github/workflows/exit.yml has measured, one point a run. Nothing until there are two. */
 export function ExitHistory() {
   const rows = useAnswer(exitLog).answer ?? [];
   const [at, setAt] = useState<number | null>(null);
@@ -43,7 +43,7 @@ export function ExitHistory() {
   return (
     <figure className="month exit-history">
       <figcaption>
-        <strong>What could be sold at 95&cent; or better, measured every hour</strong>
+        <strong>What could be sold at 95&cent; or better, measured by a robot</strong>
         <span className="month-legend">from {dollars(least.sellable)} to {dollars(most.sellable)} so far</span>
       </figcaption>
       <div className="month-plot">

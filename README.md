@@ -155,7 +155,7 @@ Your vault  CDXK37UC3JY7TWZ4R5BSBP5G3R4W7CAAF5J23LMNXUG7YYSSSMNMAN4B
 | run a lending market | [the liquidator](contracts/liquidator/src/lib.rs) and [the guard](contracts/oracle_guard/src/lib.rs) | liquidators who need cash and not the issuer's approval, and a price that one bad trade cannot move |
 | build a wallet or a custodian | [forty lines](examples/redeem.mjs) | a "cash out now" button, paid down to the client's number |
 | publish prices | [the feed](contracts/price_feed/src/lib.rs) | a NAV that earns its yield over the weekend and says when it expires |
-| study or grow this market | [the exit meter](https://github.com/AndriyAmaro/clearexit/tree/exit-data) | how much of BENJI, USDY and USTRY could be sold, hour by hour, in one file anybody can read |
+| study or grow this market | [the exit meter](https://github.com/AndriyAmaro/clearexit/tree/exit-data) | how much of BENJI, USDY and USTRY could be sold, several times a day, in one file anybody can read |
 | write any contract for regulated tokens | [the mainnet copy](contracts/clearexit_vault/tests/mainnet.rs) | twenty real funds in `cargo test`, with their approvals, freezes and clawbacks |
 
 ## Check it in 5 minutes
@@ -199,7 +199,7 @@ Your vault  CDXK37UC3JY7TWZ4R5BSBP5G3R4W7CAAF5J23LMNXUG7YYSSSMNMAN4B
 
 Across [all twenty funds](#twenty-funds-one-vault) it is less than $1 million of $4.3 billion, in four of them: USTRY, CETES, TESOURO and USDY. The other sixteen, SAFO, BENJI and SWEEP included, have no buyer at that price. A small sale needs no help from us: about $15,000 of USDY and $330,000 of USTRY lost 1% or less when we took that picture.
 
-**Then the buyer left.** The same card, that evening, said $120,201 instead of $499,575. Somebody had withdrawn the orders that bought USTRY, and $100,000 of it went from bringing $99,938 to bringing $91,729. Nothing had happened to the fund. An exit made of somebody else's orders lasts as long as they feel like it. We know of nobody who publishes that number over time, so now [a robot measures it every hour](.github/workflows/exit.yml), the page draws it, and [every measurement is open data](https://github.com/AndriyAmaro/clearexit/blob/exit-data/exit.jsonl).
+**Then the buyer left.** The same card, that evening, said $120,201 instead of $499,575. Somebody had withdrawn the orders that bought USTRY, and $100,000 of it went from bringing $99,938 to bringing $91,729. Nothing had happened to the fund. An exit made of somebody else's orders lasts as long as they feel like it. We know of nobody who publishes that number over time, so now [a robot measures it several times a day](.github/workflows/exit.yml), the page draws it, and [every measurement is open data](https://github.com/AndriyAmaro/clearexit/blob/exit-data/exit.jsonl).
 
 We count orders and pools against USDC, not routes through a third token, and not private desks.
 
