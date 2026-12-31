@@ -890,6 +890,8 @@ def audit_mainnet(tested):
     vault, guard = a.ids["vault"], a.ids["guard"]
     print(f"ClearExit on Stellar mainnet, {a.horizon}")
     audit_transactions(a, {"contracts": {}, "setup_transactions": calls, "scenarios": {}}, "transactions")
+    exits = [t["label"] for t in calls if t["label"].startswith("withdraw_")]
+    left = [a.event(label, vault, "withdrawn") for label in exits]
     a.section("the vault")
     state = {}
 
@@ -913,12 +915,22 @@ def audit_mainnet(tested):
     def books():
         put, out, back = (a.event("deposit", vault, "deposited"), a.event("redeem", vault, "redeemed"),
                           a.event("restock", vault, "rwa_settled"))
-        cash = put["usdc_in"] - out["usdc_out"] - out["to_desks"] + back["usdc_in"] + back["reward"]
-        fund = out["rwa_in"] - back["rwa_out"]
-        if (state["total_shares"], state["total_redeemed_rwa"], state["booked_rwa"]) != (put["shares_minted"], out["rwa_in"], fund):
+        cash = put["usdc_in"] - out["usdc_out"] - out["to_desks"] + back["usdc_in"] + back["reward"] - sum(e["usdc_out"] for e in left)
+        fund = out["rwa_in"] - back["rwa_out"] - sum(e["rwa_out"] + e["rwa_claimed"] for e in left)
+        shares = put["shares_minted"] - sum(e["shares_burned"] for e in left)
+        if shares == 0:
+            cash += out["to_desks"] - back["reward"]  # the last provider takes what was waiting for desks
+        if (state["total_shares"], state["total_redeemed_rwa"], state["booked_rwa"]) != (shares, out["rwa_in"], fund):
             return "somebody has used the vault since, so its books say more than these events"
         expect(state["booked_usdc"] == cash, f"{state['booked_usdc']} booked, {cash} in the events")
         return f"{amount(cash)} USDC and {amount(fund)} USTRY, to the last unit"
+
+    def provider_left():
+        cash, fund, shares = (sum(e[k] for e in left) for k in ("usdc_out", "rwa_out", "shares_burned"))
+        paid = sum(e["data"] for label in exits for e in a.events[label]
+                   if e["topics"][0] == "transfer" and e["contract"] == USDC and e["topics"][1] == vault)
+        expect(paid == cash, f"{paid} moved, {cash} in the vault's event")
+        return f"{amount(cash)} USDC and {amount(fund)} USTRY for {amount(shares)} shares"
 
     def solvent():
         expect(a.call(vault, "check_invariants")["all_hold"] is True, "an invariant is broken")
@@ -932,6 +944,8 @@ def audit_mainnet(tested):
     a.check("the guard runs the bytes tested on Testnet", lambda: same_bytes(guard, "oracle_guard"))
     a.check("it is wired to other people's tokens and oracles", wired)
     a.check("a holder of USTRY was paid the oracle's price less the fee", redeemed)
+    if exits:
+        a.check("a provider left, and took its part of both assets", provider_left)
     a.check("the events rebuild the vault's books", books)
     a.check("the vault is solvent", solvent)
     a.check("two unrelated oracles agree on the price now", price)

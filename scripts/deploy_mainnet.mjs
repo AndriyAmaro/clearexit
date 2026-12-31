@@ -4,6 +4,7 @@
 //   node scripts/deploy_mainnet.mjs G...            shows the plan and what it costs. Sends nothing
 //   node scripts/deploy_mainnet.mjs --send          does it, signing with CLEAREXIT_SECRET
 //   node scripts/deploy_mainnet.mjs --withdraw      takes the liquidity back out of the vault
+//   node scripts/deploy_mainnet.mjs --withdraw 20   takes 20% of it
 //   add --testnet to any of them to rehearse with test assets
 //
 // Use an account made for this, with little in it. Each step is recorded as soon as it is on the
@@ -111,7 +112,11 @@ async function send(label, operations, note) {
   }
   if (got.status !== 'SUCCESS') throw new Error(`${label}: ${got.status}. Look at ${sent.hash} before running this again`);
   const value = got.returnValue && scValToNative(got.returnValue);
-  record.transactions.push({ label, hash: sent.hash, ledger: got.ledger, note: note?.(value) });
+  // RPC forgets events after 7 days; the ledger keeps the hash of this for good, so tools/check.py can prove it.
+  const preimage = isCall
+    ? new xdr.InvokeHostFunctionSuccessPreImage({ returnValue: got.returnValue, events: got.events.contractEventsXdr.flat() }).toXDR('base64')
+    : undefined;
+  record.transactions.push({ label, hash: sent.hash, ledger: got.ledger, note: note?.(value), preimage });
   if (label.startsWith('deploy_')) record.contracts[label.slice(7)] = value;
   save();
   console.log(`  ${label.padEnd(16)} ${sent.hash} ${note?.(value) ?? ''}`);
@@ -153,7 +158,10 @@ const call = (id, method, ...a) => new Contract(id).call(method, ...a);
 
 if (args.includes('--withdraw')) {
   const vault = record.contracts.vault;
-  const shares = await read(vault, 'shares_of', addr(owner));
+  const asked = args[args.indexOf('--withdraw') + 1];
+  const percent = !asked || asked.startsWith('--') ? 100 : Number(asked);
+  if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw new Error('--withdraw takes a whole percentage, from 1 to 100');
+  const shares = ((await read(vault, 'shares_of', addr(owner))) * BigInt(percent)) / 100n;
   await send(`withdraw_${Date.now()}`, [call(vault, 'withdraw_pro_rata', addr(owner), i128(shares))],
     ([usdc, fund]) => `${fmt(usdc)} USDC and ${fmt(fund)} fund shares back`);
   process.exit(0);
