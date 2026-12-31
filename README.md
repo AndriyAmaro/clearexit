@@ -444,7 +444,7 @@ git clone https://github.com/AndriyAmaro/clearexit && cd clearexit
 npm ci --prefix web && npm start --prefix web   # then open http://localhost:4173/clearexit/
 ```
 
-There are no environment variables to set and no key to provide. The rest, with Python 3 as well:
+There are no environment variables to set and no key to provide. [AGENTS.md](AGENTS.md) says how long each command takes and how it ends. The rest, with Python 3 as well:
 
 ```bash
 python3 tools/check.py                          # audit the live deployment, about a minute
