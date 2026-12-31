@@ -34,7 +34,7 @@ jobs:
       - name: Add the demo video
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download demo-video-5 --pattern clearexit-demo.mp4 --output web/dist/demo.mp4
+        run: gh release download demo-video-6 --pattern clearexit-demo.mp4 --output web/dist/demo.mp4
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         with:
