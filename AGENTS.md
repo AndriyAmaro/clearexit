@@ -1,10 +1,11 @@
 # ClearExit for agents
 
-An instant-redemption vault for tokenized funds on Stellar. Start with [README.md](README.md). Nothing below needs a key, a wallet or an environment variable.
+An instant-redemption vault for tokenized funds on Stellar. Start with [README.md](README.md); the reasons are in [docs/DESIGN.md](docs/DESIGN.md) and the transactions in [docs/EVIDENCE.md](docs/EVIDENCE.md). Nothing below needs a key, a wallet or an environment variable.
 
 ```bash
 python3 tools/check.py                          # audits the live deployment, standard library only
-cargo test                                      # 120 contract tests
+python3 tools/check.py --mainnet                # audits the vault on mainnet
+cargo test                                      # 126 contract tests
 cargo clippy --all-targets -- -D warnings
 npm ci --prefix web && npm run build --prefix web
 node tools/heartbeat.mjs                        # the page's five journeys on Testnet, after npm ci; Node 22.18+
@@ -23,7 +24,8 @@ node tools/fork_mainnet.mjs                     # refreshes the mainnet copy tha
 | `web/src/lib/journeys.ts` | the real transactions behind the page's buttons; `tools/heartbeat.mjs` runs the same code |
 | `contracts/clearexit_vault/tests/mainnet.rs` | the deployed bytes on a copy of mainnet's ledger: USDC, twenty tokenized funds, RedStone, Reflector, XOXNO. It writes and checks `funds.json`, which the page draws; after `fork_mainnet.mjs`, run it once with `WRITE_FUNDS=1` |
 | `deployment/testnet.json`, `blend.json`, `repo.json` | addresses, WASM hashes, every scenario transaction and its events. Written by `scripts/deploy_testnet.mjs`, `deploy_blend.mjs` and `deploy_repo.mjs`; do not edit them by hand |
-| `examples/redeem.mjs` | a redemption from another app, with a client built from the ledger |
+| `deployment/mainnet.json` | the vault on mainnet, written by `scripts/deploy_mainnet.mjs`. That script spends real money: only the owner runs it |
+| `examples/redeem.mjs`, `open_vault.mjs` | a redemption from another app, with a client built from the ledger; a vault of your own on Testnet |
 
 Rules for a change:
 
