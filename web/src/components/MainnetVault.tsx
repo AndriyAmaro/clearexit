@@ -6,7 +6,7 @@ import { useAnswer } from '../lib/useAnswer';
 
 const EXPLORER = 'https://stellar.expert/explorer/public';
 const { vault, guard } = record.contracts;
-const tx = (label: string) => `${EXPLORER}/tx/${record.transactions.find((t) => t.label === label)?.hash}`;
+const tx = (label: string) => `${EXPLORER}/tx/${record.transactions.find((t) => t.label.startsWith(label))?.hash}`;
 
 interface Now {
   usdc: bigint;
@@ -44,11 +44,13 @@ export function MainnetVault() {
         </h2>
         <p className="depth-line">
           On 30 December 2026 this vault bought 2 USTRY, Etherfuse&rsquo;s tokenized Treasury, for <strong className="mono">2.1637 USDC</strong>.
+          The next day its provider took out a fifth of what the vault held.
         </p>
         <p className="section-subtitle">
           Circle&rsquo;s USDC, a price that RedStone and Reflector have to agree on, and the same bytes the journeys above run on Testnet.{' '}
           <a href={tx('deposit')} target="_blank" rel="noreferrer">Deposit</a>, <a href={tx('redeem')} target="_blank" rel="noreferrer">redemption</a>,{' '}
-          <a href={tx('restock')} target="_blank" rel="noreferrer">sale back</a>.
+          <a href={tx('restock')} target="_blank" rel="noreferrer">sale back</a>,{' '}
+          <a href={tx('withdraw')} target="_blank" rel="noreferrer">withdrawal</a>.
         </p>
         <dl className="mainnet-now" role="status">
           {figures.map(([label, value]) => (

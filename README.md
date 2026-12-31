@@ -57,7 +57,7 @@
 </p>
 
 <table>
-  <tr><td align="right"><b>Live&nbsp;on&nbsp;mainnet</b></td><td>since 30 December 2026: 2 USTRY, Etherfuse's tokenized Treasury, became <a href="https://stellar.expert/explorer/public/tx/f80bc54e3c948ce65040746e716b8853f3327af7c3a0290c36817a5e156d5116">2.1637 USDC</a> in one transaction, at a price RedStone and Reflector agreed on. The vault is <a href="#on-mainnet-with-real-money">small and the money in it is ours</a></td></tr>
+  <tr><td align="right"><b>Live&nbsp;on&nbsp;mainnet</b></td><td>since 30 December 2026: 2 USTRY, Etherfuse's tokenized Treasury, became <a href="https://stellar.expert/explorer/public/tx/f80bc54e3c948ce65040746e716b8853f3327af7c3a0290c36817a5e156d5116">2.1637 USDC</a> in one transaction, at a price RedStone and Reflector agreed on. The next day its provider <a href="https://stellar.expert/explorer/public/tx/d527a407f733cebf40fd65288a8bd2e8febf40f629444d3e5530fb95fb9e6b3c">took out a fifth</a> of what the vault held. The vault is <a href="#on-mainnet-with-real-money">small and the money in it is ours</a></td></tr>
   <tr><td align="right"><b>$4.3&nbsp;billion</b></td><td>of tokenized funds on Stellar go through this vault without a change to its code: <a href="#twenty-funds-one-vault">twenty of them, tried one by one</a> on a copy of mainnet, with each issuer's own contract, its freeze and its clawback. The sum leaves out JQQQ, which has no price on the ledger. With real money, eleven would need a signature from their issuer</td></tr>
   <tr><td align="right"><b>$0</b></td><td>is what the attack of February gets from us, in a copy of mainnet. One $5.35 trade let somebody borrow about $10 million against USTRY on a Sunday; <a href="#the-sunday-somebody-moved-the-price">we replay it</a> on the bytes we deployed, with the same asset and the same oracle</td></tr>
   <tr><td align="right"><b>2&nbsp;of&nbsp;3&nbsp;keys</b></td><td>stolen from the price providers, and a thief who pushes the price up and down all day <a href="#if-somebody-steals-the-keys">ends with less money</a>. Our own earlier version lost $111,764 of a million to it in four minutes, so we changed the contract</td></tr>
@@ -162,7 +162,7 @@ Your vault  CDXK37UC3JY7TWZ4R5BSBP5G3R4W7CAAF5J23LMNXUG7YYSSSMNMAN4B
 
 1. **Be the issuer.** Open the page at [*I am the issuer, and I want my tokens back*](https://andriyamaro.github.io/clearexit/#issuer) and press the button. You issue a real Stellar
    asset with clawback on and get a vault for it, you claw back 200 of its 500 tokens and freeze the rest, and the LP still leaves with all the cash, 480 of the 1,000 it put in, and its frozen tokens in its name. What you clawed back is a loss, shown as one. Then be the insider: [*I control every price feed, and I lie*](https://andriyamaro.github.io/clearexit/#insider). Or [*lend to somebody who will not repay*](https://andriyamaro.github.io/clearexit/#lender). The other two tabs redeem 100 tTBILL and take an unapproved LP in and out.
-2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about a minute). It ends with `167/167 checks passed`; step 3 adds four and ends with 171. `python3 tools/check.py --mainnet` does the same for the vault with real money, in 14 checks.
+2. **Audit it.** `python3 tools/check.py` (standard library only, no key, about a minute). It ends with `167/167 checks passed`; step 3 adds four and ends with 171. `python3 tools/check.py --mainnet` does the same for the vault with real money, in 16 checks.
 3. **Rebuild it.** `stellar contract build && python3 tools/check.py --wasm target/wasm32v1-none/release` proves the live contracts run the code you just read. CI does this on every push.
 4. **Read the two files that matter:** the vault, [`clearexit_vault/src/lib.rs`](contracts/clearexit_vault/src/lib.rs), and the twelve bugs we found in ourselves, [`regressions.rs`](contracts/clearexit_vault/src/regressions.rs).
 
@@ -362,8 +362,9 @@ On 30 December 2026 the bytes Testnet runs were created on mainnet too, as a sma
 | 5 USDC go in | [41788be5…](https://stellar.expert/explorer/public/tx/41788be517700167e6a3783a89617ab25bacbbba88ddf61d187ff7c0407f775f) |
 | **A holder redeems 2 USTRY and is paid 2.1637239 USDC,** the oracles' price less a fee of 0.25% | [f80bc54e…](https://stellar.expert/explorer/public/tx/f80bc54e3c948ce65040746e716b8853f3327af7c3a0290c36817a5e156d5116) |
 | A desk buys 1 USTRY back for 1.0832177 USDC, 0.0013556 under its price, out of that fee | [41af5ccd…](https://stellar.expert/explorer/public/tx/41af5ccd7f11647f99e4713aa046f8a14cdcc998586f15eb8b8ac0160159cc28) |
+| **The provider takes out 20%,** on 31 December: 0.7836276 USDC and 0.2 USTRY, its part of both, with no price asked | [d527a407…](https://stellar.expert/explorer/public/tx/d527a407f733cebf40fd65288a8bd2e8febf40f629444d3e5530fb95fb9e6b3c) |
 
-`python3 tools/check.py --mainnet` proves it from public data: the vault runs the recorded bytes, the events are the ledger's, and they rebuild its books to the last unit, 3.9181381 USDC and 1 USTRY that evening. The [page](https://andriyamaro.github.io/clearexit/#mainnet) reads it live.
+`python3 tools/check.py --mainnet` proves it from public data: the vault runs the recorded bytes, the events are the ledger's, and they rebuild its books to the last unit, 3.1345105 USDC and 0.8 USTRY after the withdrawal. The [page](https://andriyamaro.github.io/clearexit/#mainnet) reads it live.
 
 **What it is not.** A service. The holder, the desk and the provider were all us, with about $7 of our own; one key administers it; the code has no outside audit. Please do not deposit. Its code is on mainnet's ledger now, so whoever does have an audit, an issuer and a multisig can create a vault from it without uploading anything.
 
@@ -413,7 +414,7 @@ Redemptions stop when the price is not safe or the cash is low. **Withdrawals st
 | Repo lender | the interest both sides signed | a clawback in the middle of the deal |
 | Us | nothing: no owner's cut, no token | |
 
-**Is it ready for real money?** For [about $7 of ours](#on-mainnet-with-real-money), yes. For anybody else's, no. It has not been audited by a third party, the admin is one key and not a multisig, and no issuer has approved it. [What mainnet takes](#how-to-run) is listed, and none of it is a rewrite.
+**Is it ready for real money?** For [a few dollars of ours](#on-mainnet-with-real-money), yes. For anybody else's, no. It has not been audited by a third party, the admin is one key and not a multisig, and no issuer has approved it. [What mainnet takes](#how-to-run) is listed, and none of it is a rewrite.
 
 ## Tested like it matters
 

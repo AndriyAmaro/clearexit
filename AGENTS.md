@@ -41,6 +41,7 @@ Testnet and the public RPC servers are shared. If one is busy the tools wait and
 | Vault, Testnet | [`CCXX4F4K2LA7YTULKPIWEZBMFWMBYM2Y54UEKVQHFJ7D5N7F4S2GF4OB`](https://stellar.expert/explorer/testnet/contract/CCXX4F4K2LA7YTULKPIWEZBMFWMBYM2Y54UEKVQHFJ7D5N7F4S2GF4OB) |
 | Vault, mainnet | [`CA45DYHTDEHMB4K7S63QBE372PGNXVW6TFYIWBBOAQKQUYSSS6WLWV4J`](https://stellar.expert/explorer/public/contract/CA45DYHTDEHMB4K7S63QBE372PGNXVW6TFYIWBBOAQKQUYSSS6WLWV4J) |
 | Mainnet: 2 USTRY redeemed for 2.1637239 USDC | [`f80bc54e…`](https://stellar.expert/explorer/public/tx/f80bc54e3c948ce65040746e716b8853f3327af7c3a0290c36817a5e156d5116) |
+| Mainnet: the provider takes out 20%, 0.7836276 USDC and 0.2 USTRY | [`d527a407…`](https://stellar.expert/explorer/public/tx/d527a407f733cebf40fd65288a8bd2e8febf40f629444d3e5530fb95fb9e6b3c) |
 | Testnet: 5,000 tTBILL redeemed for 5,199.4697953 tUSDC | [`c0da87ff…`](https://stellar.expert/explorer/testnet/tx/c0da87ff3a3fce377f8d96487cecd297e46b8df0af42cc5d2aadf13737b90350) |
 | Testnet: the issuer claws back 1,600 tTBILL from the vault | [`f6e6a1e2…`](https://stellar.expert/explorer/testnet/tx/f6e6a1e2cebdf239db0e524fb4ffd210855277ba13ad6baf984e65a9edff25c4) |
 | Testnet: a provider leaves during the quarantine that follows | [`bba745fc…`](https://stellar.expert/explorer/testnet/tx/bba745fc7ee2777cc1718c4e46f19b7b3956f3e365ed22e87d5885b73e45683a) |
