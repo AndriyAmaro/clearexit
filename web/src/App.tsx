@@ -32,7 +32,7 @@ const LiveAuditor = lazy(() =>
 );
 
 const GITHUB_URL = 'https://github.com/AndriyAmaro/clearexit';
-const VIDEO_URL = 'https://andriyamaro.github.io/clearexit/demo.mp4';
+const VIDEO_URL = 'https://youtu.be/qhckw6tk8NM';
 
 export function App() {
   const [telemetry, setTelemetry] = useState<LiveTelemetry | null>(null);
